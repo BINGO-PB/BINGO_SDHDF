@@ -110,6 +110,19 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- CI/CD & packaging (Phase 9): CI now runs a `lint` job (ruff, module
+  headers, mypy) plus a `test` matrix on Python 3.10–3.13, and a
+  `legacy-sdhdf-27` job inside a `python:2.7-slim` container that runs a new
+  py2.7-compatible round-trip selftest (`sdhdf_27/_selftest.py`) and a
+  Python-3-only syntax guard — the Python 2.7 runtime verification deferred
+  from Phase 6. A new `release.yml` enforces tag↔`pyproject` version↔
+  `CHANGELOG.md` section alignment, builds/twine-checks wheel+sdist, and
+  publishes to PyPI via trusted publishing. The wheel now bundles `schemas/`
+  as package data (hatch `force-include`), and
+  `JsonSchemaRepository.DEFAULT_SCHEMAS_DIR` resolves to the bundled schemas
+  when installed or the repo-root `schemas/` in a source checkout — fixing
+  an empty default schema registry in wheel installs.
+
 - `[tool.mypy] python_version` raised to 3.12 and pre-commit mypy hook now
   installs `numpy` as an additional dependency: numpy's bundled type stubs
   (>= 2.1) use PEP 695 `type` statements that require a 3.12 target. The

@@ -360,12 +360,40 @@ Phase 9 (CI).
   fences are illustrative, and ruff's newer markdown formatting conflicts
   with the pinned pre-commit ruff).
 
-### Phase 9 — CI/CD & packaging
+### Phase 9 — CI/CD & packaging ✅ delivered
 - Matrix CI: `sdhdf_3x` tested on supported modern Python versions;
   `sdhdf_27` tested in a Python 2.7 container/tox environment kept isolated
   from the main matrix.
 - Build/publish pipeline (wheel/sdist), version tagging tied to
   `CHANGELOG.md`.
+
+**Delivered:**
+- **CI (`.github/workflows/ci.yml`)** — three jobs:
+  - `lint` (Python 3.12): ruff check + format, module-header check, mypy.
+  - `test` matrix on **Python 3.10 / 3.11 / 3.12 / 3.13** (`fail-fast:
+    false`), running the full pytest suite (unit/integration/performance/
+    legacy).
+  - `legacy-sdhdf-27`: runs **inside a `python:2.7-slim` container**,
+    isolated from the modern matrix — installs py2.7-compatible
+    `h5py==2.10.0`/`numpy==1.16.6`, runs a grep guard against Python-3-only
+    syntax, and executes the new py2.7-compatible round-trip selftest
+    `sdhdf_27/_selftest.py` (no pytest, no modern imports).
+- **Release (`.github/workflows/release.yml`)** — on `v*` tags:
+  `verify-and-build` asserts the tag equals `v<pyproject version>` **and**
+  that `CHANGELOG.md` has a `## [<version>]` section (tagging tied to the
+  changelog), builds wheel+sdist (`python -m build`), `twine check`, a
+  smoke-install of the wheel, then uploads `dist/`; `publish-pypi` publishes
+  to PyPI via trusted publishing (`environment: pypi`) gated on the tag.
+- **Packaging fix (real bug found by the smoke test):** the wheel did not
+  bundle `schemas/`, so a wheel-installed `JsonSchemaRepository()` had an
+  empty registry. Fixed by force-including `schemas/` into the wheel as
+  package data (`[tool.hatch.build.targets.wheel.force-include]`) and making
+  `DEFAULT_SCHEMAS_DIR` resolve robustly (bundled `bingo_sdhdf/schemas/` when
+  installed, repo-root `schemas/` in a source checkout). Verified end-to-end:
+  wheel install → `available_versions() == ('4.0','bingo-1.0')`,
+  `create_sdhdf`/`validate_sdhdf`/`visualize_sdhdf` work.
+- Local packaging verified: `python -m build` → wheel + sdist, `twine check`
+  PASSED, sdist carries `schemas/`, `docs/`, `AGENTS.md`, `mkdocs.yml`.
 
 ### Phase 10 — BINGO validation & rollout
 - Validate against real BINGO data samples (not just the empty template).
@@ -418,6 +446,11 @@ Phase 9 (CI).
    source of truth), a user guide (quickstart, schema customization, legacy
    line, SDFITS migration), and finalized/cross-linked repo docs
    (`README.md`, `CONTRIBUTING.md`, `LICENSE`, `MANIFEST.in`).
-8. **Next:** Phase 9 CI/CD & packaging — matrix CI (modern Python versions +
-   a py2.7 container check for `sdhdf_27`), wheel/sdist publish, version
-   tagging tied to `CHANGELOG.md`.
+8. ✅ Phase 9 CI/CD & packaging delivered — matrix CI on Python 3.10–3.13, a
+   Python 2.7 container job for `sdhdf_27` (selftest + syntax guard), a
+   release workflow that enforces tag↔version↔CHANGELOG alignment and
+   publishes to PyPI via trusted publishing, and a packaging fix so the
+   wheel bundles the schemas.
+9. **Next:** Phase 10 BINGO validation & rollout — validate against real
+   BINGO data samples, collect collaboration feedback on the schema overlay,
+   and prepare the handover checklist (maintainers, issue triage, support).

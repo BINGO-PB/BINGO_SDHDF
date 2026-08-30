@@ -13,7 +13,25 @@ from pathlib import Path
 
 from bingo_sdhdf.domain.schema_model import SdhdfSchema
 
-DEFAULT_SCHEMAS_DIR = Path(__file__).resolve().parents[4] / "schemas"
+_PKG_DIR = Path(__file__).resolve().parents[2]  # .../bingo_sdhdf
+_REPO_ROOT = Path(__file__).resolve().parents[4]  # repo root in a source checkout
+
+
+def _default_schemas_dir() -> Path:
+    """Locate the JSON schema directory for both install modes.
+
+    - installed wheel: schemas are bundled as package data under
+      ``bingo_sdhdf/schemas/``;
+    - source checkout: the canonical top-level ``schemas/`` at the repo root
+      (the single source of truth).
+    """
+    bundled = _PKG_DIR / "schemas"
+    if bundled.is_dir():
+        return bundled
+    return _REPO_ROOT / "schemas"
+
+
+DEFAULT_SCHEMAS_DIR = _default_schemas_dir()
 
 
 class JsonSchemaRepository:

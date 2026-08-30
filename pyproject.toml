@@ -46,6 +46,13 @@ Repository = "https://github.com/bingo-collaboration/bingo-sdhdf"
 [tool.hatch.build.targets.wheel]
 packages = ["src/bingo_sdhdf"]
 
+# The engine is schema-driven: the JSON structural schemas are required at
+# runtime, so they are bundled as package data inside the wheel (copied at
+# build time from the top-level schemas/ — the single source of truth stays
+# at the repository root). See JsonSchemaRepository.DEFAULT_SCHEMAS_DIR.
+[tool.hatch.build.targets.wheel.force-include]
+"schemas" = "bingo_sdhdf/schemas"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra -q --cov=bingo_sdhdf --cov-report=term-missing"

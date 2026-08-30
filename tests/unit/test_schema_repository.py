@@ -14,12 +14,28 @@ from pathlib import Path
 import pytest
 
 from bingo_sdhdf.adapters.json_schema import JsonSchemaRepository
+from bingo_sdhdf.adapters.json_schema.repository import DEFAULT_SCHEMAS_DIR
 from bingo_sdhdf.domain import SdhdfSchema
 
 
 @pytest.fixture
 def repository(schemas_dir: Path) -> JsonSchemaRepository:
     return JsonSchemaRepository(schemas_dir)
+
+
+def test_default_schemas_dir_resolves_and_contains_schemas() -> None:
+    # the default repository (no explicit dir) must resolve to an existing
+    # directory holding the structural schemas, in both source and installed
+    # layouts (see _default_schemas_dir).
+    assert DEFAULT_SCHEMAS_DIR.is_dir()
+    assert (DEFAULT_SCHEMAS_DIR / "sdhdf_v4.0.json").is_file()
+    assert (DEFAULT_SCHEMAS_DIR / "bingo_sdhdf_v1.0.json").is_file()
+
+
+def test_default_repository_serves_schemas() -> None:
+    repository = JsonSchemaRepository()
+    assert {"4.0", "bingo-1.0"} <= set(repository.available_versions())
+    assert repository.get("4.0").root.sdhdf_class == "sdhdf_file"
 
 
 def test_available_versions_includes_v4(repository: JsonSchemaRepository) -> None:
