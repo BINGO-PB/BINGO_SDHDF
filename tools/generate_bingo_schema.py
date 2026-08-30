@@ -9,8 +9,14 @@ The BINGO schema inherits the full v4.0 tree and only:
 - sets BINGO-typical defaults on standard fields (``primary_header``,
   ``beam_parameters``, ``band_parameters``);
 - replaces the placeholder configuration and observation tables (whose only
-  column in v4.0 is ``"0"``, with no contract) with real BINGO fields;
-- adds a few BINGO fields to ``beam_parameters`` / ``band_parameters``.
+  column in v4.0 is ``"0"``, with no contract) with real BINGO fields:
+  backend (name/model/serial, bitstream, connection type), receiver
+  (incl. diagram file + hash) and observation parameters;
+- adds a ``controller_configuration`` table describing the acquisition
+  controller (host/network, OS and toolchain, acquisition software and
+  library versions);
+- adds BINGO fields to ``beam_parameters`` / ``band_parameters`` and
+  project metadata (real user, project) to ``primary_header``.
 
 BINGO files therefore stay valid SDHDF v4.0 while carrying BINGO metadata.
 See ``docs/bingo_schema.md`` for the full proposal (status: for review).
@@ -90,6 +96,7 @@ _INSTRUMENT_CONFIGURATION = [
     "datasets",
     "instrument_configuration",
 ]
+_CONFIGURATION = ["root", "groups", "configuration"]
 
 
 def _field(
@@ -140,6 +147,15 @@ FIELD_DEFAULTS: list[tuple[list[str], str, str]] = [
 
 # (dataset path, fields...) — append BINGO fields to an existing table.
 ADD_FIELDS: list[tuple[list[str], list[dict[str, str | None]]]] = [
+    (
+        _PRIMARY_HEADER,
+        [
+            _field("REAL_USER", "|S32", description="Real (human) observer name"),
+            _field("PROJECT_NAME", "|S64", description="Project name"),
+            _field("PROJECT_DESCRIPTION", "|S256", description="Project description"),
+            _field("PROJECT_PI", "|S64", description="Principal investigator"),
+        ],
+    ),
     (
         _BEAM_PARAMETERS,
         [
@@ -237,11 +253,31 @@ REPLACE_FIELDS: list[tuple[list[str], list[dict[str, str | None]]]] = [
                 default="2",
                 description="Number of polarisations per feed",
             ),
+            _field("DIAGRAM_FILE", "|S128", description="Receiver diagram file name"),
+            _field("DIAGRAM_HASH", "|S64", description="SHA256 hash of the receiver diagram file"),
         ],
     ),
     (
         _INSTRUMENT_CONFIGURATION,
         [
+            _field("NAME", "|S32", description="Backend name"),
+            _field(
+                "MODEL",
+                "|S32",
+                description="Backend model (e.g. Skarab, USRB, Callisto)",
+            ),
+            _field("SN", "|S32", description="Backend serial number"),
+            _field(
+                "BITSTREAM_NAME",
+                "|S64",
+                description="FPGA bitstream file name (declares the processing chain)",
+            ),
+            _field("BITSTREAM_HASH", "|S64", description="SHA256 hash of the bitstream file"),
+            _field(
+                "CONNECTION_TYPE",
+                "|S16",
+                description="Physical connection to controller (1GbE, 40GbE, USB, SERIAL, ...)",
+            ),
             _field(
                 "CORRELATOR_TYPE",
                 "|S16",
@@ -328,6 +364,44 @@ REPLACE_FIELDS: list[tuple[list[str], list[dict[str, str | None]]]] = [
     ),
 ]
 
+# (parent group path, dataset name, sdhdf_class, description, fields...) — add
+# a BINGO-specific table to the base tree.
+ADD_DATASETS: list[tuple[list[str], str, str, str, list[dict[str, str | None]]]] = [
+    (
+        _CONFIGURATION,
+        "controller_configuration",
+        "sdhdf_table",
+        "Acquisition controller configuration",
+        [
+            _field("IP", "|S16", description="Controller IP address"),
+            _field("MAC", "|S32", description="Controller MAC address"),
+            _field("HOSTNAME", "|S64", description="Controller hostname"),
+            _field("USER", "|S32", description="Controller user account"),
+            _field("OS", "|S32", description="Operating system"),
+            _field("CPU", "|S128", description="CPU model"),
+            _field("KERNEL", "|S64", description="Kernel version"),
+            _field("PYTHON", "|S32", description="Python version"),
+            _field("GCC", "|S32", description="GCC version"),
+            _field("ACQUISITION_SOFTWARE_NAME", "|S64", description="Acquisition software name"),
+            _field(
+                "ACQUISITION_SOFTWARE_VERSION",
+                "|S32",
+                description="Acquisition software version",
+            ),
+            _field(
+                "ACQUISITION_SOFTWARE_HASH",
+                "|S64",
+                description="Acquisition software source hash",
+            ),
+            _field("HDF_VERSION", "|S32", description="HDF5 library version"),
+            _field("ASTROPY_VERSION", "|S32", description="Astropy version"),
+            _field("NUMPY_VERSION", "|S32", description="NumPy version"),
+            _field("OTHER_PYTHON_LIBRARIES", "|S256", description="Other Python libraries used"),
+            _field("OTHER_C_LIBRARIES", "|S256", description="Other C libraries used"),
+        ],
+    ),
+]
+
 
 def _get(schema: dict[str, object], path: list[str]) -> dict[str, object]:
     node: dict[str, object] = schema
@@ -362,6 +436,27 @@ def _extend_fields(dataset: dict[str, object], new_fields: list[dict[str, str | 
         existing.add(field["name"])
 
 
+def _add_dataset(
+    parent: dict[str, object],
+    name: str,
+    sdhdf_class: str,
+    description: str,
+    fields: list[dict[str, str | None]],
+) -> None:
+    datasets = parent.get("datasets")
+    if not isinstance(datasets, dict):
+        raise ValueError("group has no datasets dict")
+    if name in datasets:
+        raise ValueError(f"dataset {name!r} already exists")
+    datasets[name] = {
+        "kind": "dataset",
+        "sdhdf_class": sdhdf_class,
+        "description": description,
+        "attributes": {},
+        "fields": fields,
+    }
+
+
 def _apply(schema: dict[str, object]) -> None:
     schema["version"] = BINGO_VERSION
     for path, name, default in FIELD_DEFAULTS:
@@ -370,6 +465,8 @@ def _apply(schema: dict[str, object]) -> None:
         _extend_fields(_get(schema, path), fields)
     for path, fields in REPLACE_FIELDS:
         _get(schema, path)["fields"] = fields
+    for path, name, sdhdf_class, description, fields in ADD_DATASETS:
+        _add_dataset(_get(schema, path), name, sdhdf_class, description, fields)
 
 
 def main() -> None:

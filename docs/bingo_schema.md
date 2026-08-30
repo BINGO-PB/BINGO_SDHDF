@@ -98,6 +98,16 @@ BINGO specifics mapped onto this tree:
 
 ### 4.1 BINGO-specific fields added to standard tables
 
+**`metadata/primary_header`** — added fields (`PROJECT_ID` already exists in
+v4.0):
+
+| Field                | dtype   | description                |
+|----------------------|---------|----------------------------|
+| `REAL_USER`          | `|S32`  | Real (human) observer name |
+| `PROJECT_NAME`       | `|S64`  | Project name               |
+| `PROJECT_DESCRIPTION`| `|S256` | Project description        |
+| `PROJECT_PI`         | `|S64`  | Principal investigator     |
+
 **`metadata/beam_parameters`** — added fields:
 
 | Field       | dtype   | unit     | description                          |
@@ -134,16 +144,49 @@ schema replaces them with real fields.
 | `NOISE_DIODE_TEMPERATURE`  | `float64`| `K`  | `0.0`            | Noise diode equivalent temperature   |
 | `NUMBER_OF_FEEDS`          | `int64`  | —    | `28`             | Number of feed horns                 |
 | `NUMBER_OF_POLARISATIONS`  | `int64`  | —    | `2`              | Number of polarisations per feed     |
+| `DIAGRAM_FILE`             | `|S128`  | —    | —                | Receiver diagram file name           |
+| `DIAGRAM_HASH`             | `|S64`   | —    | —                | SHA256 hash of the receiver diagram  |
 
-**`configuration/instrument_configuration`**
+**`configuration/instrument_configuration`** — the digital backend (usually a
+Skarab; a USRB or Callisto when used for Uirapuru observations). The bitstream
+file declares the processing chain; its name and hash are registered.
 
 | Field                        | dtype    | unit | default          | description                            |
 |------------------------------|----------|------|------------------|----------------------------------------|
+| `NAME`                       | `|S32`   | —    | —                | Backend name                           |
+| `MODEL`                      | `|S32`   | —    | —                | Backend model (Skarab, USRB, Callisto) |
+| `SN`                         | `|S32`   | —    | —                | Backend serial number                  |
+| `BITSTREAM_NAME`             | `|S64`   | —    | —                | FPGA bitstream file name (processing chain) |
+| `BITSTREAM_HASH`             | `|S64`   | —    | —                | SHA256 hash of the bitstream file      |
+| `CONNECTION_TYPE`            | `|S16`   | —    | —                | Physical connection to controller (1GbE, 40GbE, USB, SERIAL, ...) |
 | `CORRELATOR_TYPE`            | `|S16`   | —    | `BINGO Correlator` | Digital backend correlator            |
 | `FFT_LENGTH`                 | `int64`  | —    | `0`              | FFT length in spectral channels        |
 | `CHANNEL_BANDWIDTH`          | `float64`| `Hz` | `0.0`            | Spectral channel bandwidth             |
 | `NUMBER_OF_SPECTRAL_CHANNELS`| `int64`  | —    | `1500`           | Number of spectral channels per band   |
 | `DUMP_TIME`                  | `float64`| `s`  | `1.0`            | Integration dump time                  |
+
+**`configuration/controller_configuration`** — *new BINGO table*: the
+acquisition controller computer and its software environment.
+
+| Field                        | dtype    | description                        |
+|------------------------------|----------|------------------------------------|
+| `IP`                         | `|S16`   | Controller IP address              |
+| `MAC`                        | `|S32`   | Controller MAC address             |
+| `HOSTNAME`                   | `|S64`   | Controller hostname                |
+| `USER`                       | `|S32`   | Controller user account            |
+| `OS`                         | `|S32`   | Operating system                   |
+| `CPU`                        | `|S128`  | CPU model                          |
+| `KERNEL`                     | `|S64`   | Kernel version                     |
+| `PYTHON`                     | `|S32`   | Python version                     |
+| `GCC`                        | `|S32`   | GCC version                        |
+| `ACQUISITION_SOFTWARE_NAME`  | `|S64`   | Acquisition software name          |
+| `ACQUISITION_SOFTWARE_VERSION`| `|S32`  | Acquisition software version       |
+| `ACQUISITION_SOFTWARE_HASH`  | `|S64`   | Acquisition software source hash   |
+| `HDF_VERSION`                | `|S32`   | HDF5 library version               |
+| `ASTROPY_VERSION`            | `|S32`   | Astropy version                    |
+| `NUMPY_VERSION`              | `|S32`   | NumPy version                      |
+| `OTHER_PYTHON_LIBRARIES`     | `|S256`  | Other Python libraries used        |
+| `OTHER_C_LIBRARIES`          | `|S256`  | Other C libraries used             |
 
 ### 4.3 Placeholder observation tables filled for BINGO
 
@@ -157,8 +200,9 @@ schema replaces them with real fields.
 
 ## 5. What is NOT changed
 
-- Group/dataset **structure** (which groups and datasets exist) is identical to
-  v4.0 — no new groups or datasets are introduced in v1.0.
+- Group/dataset **structure** is identical to v4.0 except for one new BINGO
+  table, `configuration/controller_configuration` (§4.2). No v4.0 node is
+  removed or renamed.
 - Data-array contracts (`sdhdf_waterfall`, `sdhdf_frequency`, `sdhdf_flags`,
   `sdhdf_weights`) and their dimension scales are inherited unchanged.
 - `history` and `software_versions` table contracts are inherited unchanged.
@@ -171,12 +215,19 @@ schema replaces them with real fields.
    correlator `FFT_LENGTH` / `CHANNEL_BANDWIDTH`.
 3. **Polarisation products:** `XXYY` vs a fuller product set
    (`XX, YY, XY, YX` / Stokes `IQUV`)? Does `NUMBER_OF_POLARISATIONS` stay `2`?
-4. **`FEED_ID` / `BEAM_FWHM` / `SYSTEM_TEMPERATURE`:** names and units are
-   proposals — align with BINGO data-production conventions.
-5. **Calibration model:** does BINGO need `metadata/calibrator_beam_parameters`
-   (mirroring `calibrator_band_parameters`)? Currently not in v1.0 to stay
-   structurally identical to v4.0.
-6. **`HEADER_DEFINITION_VERSION`:** BINGO files still declare `4.0` (they are
+4. **Backend/bitstream:** confirm `MODEL` values (`Skarab`, `USRB`, `Callisto`)
+   and that `BITSTREAM_NAME`/`BITSTREAM_HASH` (SHA256) match the firmware
+   registry. Is the backend ↔ controller `CONNECTION_TYPE` vocabulary
+   (`1GbE`, `40GbE`, `USB`, `SERIAL`) complete?
+5. **Controller:** are all toolchain/library versions needed as individual
+   fields, or should `OTHER_PYTHON_LIBRARIES` / `OTHER_C_LIBRARIES` be free
+   text (key=value) lists?
+6. **Project metadata:** should `REAL_USER`, `PROJECT_NAME`,
+   `PROJECT_DESCRIPTION`, `PROJECT_PI` live in `primary_header` (as here) or in
+   a dedicated project table?
+7. **Calibration model:** does BINGO need `metadata/calibrator_beam_parameters`
+   (mirroring `calibrator_band_parameters`)? Currently not in v1.0.
+8. **`HEADER_DEFINITION_VERSION`:** BINGO files still declare `4.0` (they are
    SDHDF v4.0 files); the registry key for the BINGO variant is `bingo-1.0`.
    Confirm this is the intended mechanism rather than a distinct
    `HEADER_DEFINITION` value.

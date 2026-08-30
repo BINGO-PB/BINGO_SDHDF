@@ -142,16 +142,46 @@ def test_calibrator_band_parameters_match(bingo: SdhdfSchema) -> None:
                 "NOISE_DIODE_TEMPERATURE",
                 "NUMBER_OF_FEEDS",
                 "NUMBER_OF_POLARISATIONS",
+                "DIAGRAM_FILE",
+                "DIAGRAM_HASH",
             ],
         ),
         (
             "instrument_configuration",
             [
+                "NAME",
+                "MODEL",
+                "SN",
+                "BITSTREAM_NAME",
+                "BITSTREAM_HASH",
+                "CONNECTION_TYPE",
                 "CORRELATOR_TYPE",
                 "FFT_LENGTH",
                 "CHANNEL_BANDWIDTH",
                 "NUMBER_OF_SPECTRAL_CHANNELS",
                 "DUMP_TIME",
+            ],
+        ),
+        (
+            "controller_configuration",
+            [
+                "IP",
+                "MAC",
+                "HOSTNAME",
+                "USER",
+                "OS",
+                "CPU",
+                "KERNEL",
+                "PYTHON",
+                "GCC",
+                "ACQUISITION_SOFTWARE_NAME",
+                "ACQUISITION_SOFTWARE_VERSION",
+                "ACQUISITION_SOFTWARE_HASH",
+                "HDF_VERSION",
+                "ASTROPY_VERSION",
+                "NUMPY_VERSION",
+                "OTHER_PYTHON_LIBRARIES",
+                "OTHER_C_LIBRARIES",
             ],
         ),
     ],
@@ -165,6 +195,28 @@ def test_configuration_tables_replaced(
     assert names == expected_fields
 
 
+def test_backend_bitstream_and_connection(bingo: SdhdfSchema) -> None:
+    instrument = bingo.root.group("configuration").dataset("instrument_configuration")
+    assert instrument.field("BITSTREAM_NAME").dtype == "|S64"
+    assert instrument.field("BITSTREAM_HASH").dtype == "|S64"
+    assert instrument.field("CONNECTION_TYPE").dtype == "|S16"
+    assert instrument.field("SN").dtype == "|S32"
+
+
+def test_receiver_diagram_contract(bingo: SdhdfSchema) -> None:
+    receiver = bingo.root.group("configuration").dataset("receiver_configuration")
+    assert receiver.field("DIAGRAM_FILE").dtype == "|S128"
+    assert receiver.field("DIAGRAM_HASH").dtype == "|S64"
+
+
+def test_primary_header_project_fields(bingo: SdhdfSchema) -> None:
+    header = bingo.root.group("metadata").dataset("primary_header")
+    for name in ("PROJECT_ID", "REAL_USER", "PROJECT_NAME", "PROJECT_DESCRIPTION", "PROJECT_PI"):
+        assert header.field(name).name == name
+    assert header.field("REAL_USER").dtype == "|S32"
+    assert header.field("PROJECT_DESCRIPTION").dtype == "|S256"
+
+
 def test_observation_parameters_replaced(bingo: SdhdfSchema) -> None:
     observation = (
         bingo.root.group("beam").group("band").group("metadata").dataset("observation_parameters")
@@ -174,8 +226,17 @@ def test_observation_parameters_replaced(bingo: SdhdfSchema) -> None:
     assert names == ["UTC", "INTEGRATION_TIME", "SYSTEM_TEMPERATURE"]
 
 
+# BINGO-specific datasets added on top of the v4.0 tree.
+_BINGO_ONLY_PATHS = {"/configuration/controller_configuration"}
+
+
 def test_structure_is_identical_to_base(bingo: SdhdfSchema, base: SdhdfSchema) -> None:
-    assert _tree_summary(bingo) == _tree_summary(base)
+    bingo_summary = _tree_summary(bingo)
+    base_summary = _tree_summary(base)
+    for path in _BINGO_ONLY_PATHS:
+        assert path in bingo_summary, f"expected BINGO-only path {path}"
+        del bingo_summary[path]
+    assert bingo_summary == base_summary
 
 
 def test_data_contracts_inherited(bingo: SdhdfSchema, base: SdhdfSchema) -> None:

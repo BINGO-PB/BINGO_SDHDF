@@ -691,10 +691,179 @@
       "configuration": {
         "attributes": {},
         "datasets": {
+          "controller_configuration": {
+            "attributes": {},
+            "description": "Acquisition controller configuration",
+            "fields": [
+              {
+                "default": null,
+                "description": "Controller IP address",
+                "dtype": "|S16",
+                "name": "IP",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Controller MAC address",
+                "dtype": "|S32",
+                "name": "MAC",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Controller hostname",
+                "dtype": "|S64",
+                "name": "HOSTNAME",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Controller user account",
+                "dtype": "|S32",
+                "name": "USER",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Operating system",
+                "dtype": "|S32",
+                "name": "OS",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "CPU model",
+                "dtype": "|S128",
+                "name": "CPU",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Kernel version",
+                "dtype": "|S64",
+                "name": "KERNEL",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Python version",
+                "dtype": "|S32",
+                "name": "PYTHON",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "GCC version",
+                "dtype": "|S32",
+                "name": "GCC",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Acquisition software name",
+                "dtype": "|S64",
+                "name": "ACQUISITION_SOFTWARE_NAME",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Acquisition software version",
+                "dtype": "|S32",
+                "name": "ACQUISITION_SOFTWARE_VERSION",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Acquisition software source hash",
+                "dtype": "|S64",
+                "name": "ACQUISITION_SOFTWARE_HASH",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "HDF5 library version",
+                "dtype": "|S32",
+                "name": "HDF_VERSION",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Astropy version",
+                "dtype": "|S32",
+                "name": "ASTROPY_VERSION",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "NumPy version",
+                "dtype": "|S32",
+                "name": "NUMPY_VERSION",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Other Python libraries used",
+                "dtype": "|S256",
+                "name": "OTHER_PYTHON_LIBRARIES",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Other C libraries used",
+                "dtype": "|S256",
+                "name": "OTHER_C_LIBRARIES",
+                "unit": null
+              }
+            ],
+            "kind": "dataset",
+            "sdhdf_class": "sdhdf_table"
+          },
           "instrument_configuration": {
             "attributes": {},
             "description": "Digital backend instrument configuration",
             "fields": [
+              {
+                "default": null,
+                "description": "Backend name",
+                "dtype": "|S32",
+                "name": "NAME",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Backend model (e.g. Skarab, USRB, Callisto)",
+                "dtype": "|S32",
+                "name": "MODEL",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Backend serial number",
+                "dtype": "|S32",
+                "name": "SN",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "FPGA bitstream file name (declares the processing chain)",
+                "dtype": "|S64",
+                "name": "BITSTREAM_NAME",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "SHA256 hash of the bitstream file",
+                "dtype": "|S64",
+                "name": "BITSTREAM_HASH",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Physical connection to controller (1GbE, 40GbE, USB, SERIAL, ...)",
+                "dtype": "|S16",
+                "name": "CONNECTION_TYPE",
+                "unit": null
+              },
               {
                 "default": "BINGO Correlator",
                 "description": "Digital backend correlator",
@@ -771,6 +940,20 @@
                 "description": "Number of polarisations per feed",
                 "dtype": "int64",
                 "name": "NUMBER_OF_POLARISATIONS",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Receiver diagram file name",
+                "dtype": "|S128",
+                "name": "DIAGRAM_FILE",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "SHA256 hash of the receiver diagram file",
+                "dtype": "|S64",
+                "name": "DIAGRAM_HASH",
                 "unit": null
               }
             ],
@@ -1042,6 +1225,34 @@
                 "description": "Number of beams",
                 "dtype": "int64",
                 "name": "NUMBER_OF_BEAMS",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Real (human) observer name",
+                "dtype": "|S32",
+                "name": "REAL_USER",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Project name",
+                "dtype": "|S64",
+                "name": "PROJECT_NAME",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Project description",
+                "dtype": "|S256",
+                "name": "PROJECT_DESCRIPTION",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "Principal investigator",
+                "dtype": "|S64",
+                "name": "PROJECT_PI",
                 "unit": null
               }
             ],

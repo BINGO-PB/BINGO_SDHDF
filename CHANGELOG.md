@@ -32,6 +32,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
   placeholder configuration/observation tables, and BINGO-specific fields in
   `beam_parameters` / `band_parameters`. Design proposal in
   `docs/bingo_schema.md` (for collaboration review).
+- BINGO hardware/software metadata: backend identity and firmware
+  (`NAME`/`MODEL`/`SN`, `BITSTREAM_NAME`/`BITSTREAM_HASH`, `CONNECTION_TYPE`)
+  and receiver diagram (`DIAGRAM_FILE`/`DIAGRAM_HASH`) in `configuration`;
+  a new `configuration/controller_configuration` table (host, OS/toolchain,
+  acquisition software and library versions); project metadata
+  (`REAL_USER`, `PROJECT_NAME`, `PROJECT_DESCRIPTION`, `PROJECT_PI`) in
+  `primary_header`.
 - Unit tests for the data model and schema attribute contract; integration
   tests for round-trip fidelity against `refs/sdhdf_template_v4.0.hdf`; unit
   tests for the BINGO schema variant (defaults, extensions, structural
