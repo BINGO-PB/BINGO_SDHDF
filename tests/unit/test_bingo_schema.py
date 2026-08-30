@@ -1,0 +1,217 @@
+"""tests/unit/test_bingo_schema.py
+
+Unit tests for the BINGO SDHDF schema variant (``bingo-1.0``): BINGO defaults,
+extended/replaced tables, structural identity with the base v4.0 schema, and
+generator reproducibility (no schema drift).
+
+# BINGO Collaboration
+# @BINGO-PB
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+from bingo_sdhdf.adapters.json_schema import JsonSchemaRepository
+from bingo_sdhdf.domain import GroupSchema, SdhdfSchema
+
+_BINGO = "bingo-1.0"
+
+
+@pytest.fixture
+def repository(schemas_dir: Path) -> JsonSchemaRepository:
+    return JsonSchemaRepository(schemas_dir)
+
+
+@pytest.fixture
+def bingo(repository: JsonSchemaRepository) -> SdhdfSchema:
+    return repository.get(_BINGO)
+
+
+@pytest.fixture
+def base(repository: JsonSchemaRepository) -> SdhdfSchema:
+    return repository.get("4.0")
+
+
+def _load_tool(tools_dir: Path) -> ModuleType:
+    path = tools_dir / "generate_bingo_schema.py"
+    spec = importlib.util.spec_from_file_location("generate_bingo_schema", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _tree_summary(schema: SdhdfSchema) -> dict[str, tuple[str, str]]:
+    """Map every group/dataset path to its (kind, sdhdf_class)."""
+    summary: dict[str, tuple[str, str]] = {}
+
+    def walk(node: GroupSchema, path: str) -> None:
+        summary[path] = (node.kind, node.sdhdf_class)
+        for name, child in node.groups.items():
+            walk(child, f"{path}/{name}")
+        for name, dataset in node.datasets.items():
+            summary[f"{path}/{name}"] = (dataset.kind, dataset.sdhdf_class)
+
+    walk(schema.root, "")
+    return summary
+
+
+def test_bingo_version_registered(repository: JsonSchemaRepository) -> None:
+    assert _BINGO in repository.available_versions()
+    assert isinstance(repository.get(_BINGO), SdhdfSchema)
+
+
+def test_bingo_top_level_fields(bingo: SdhdfSchema) -> None:
+    assert bingo.version == _BINGO
+    assert bingo.header_definition == "SDHDF"
+    assert bingo.file_format == "HDF"
+    assert bingo.file_format_version == "5.0"
+
+
+def test_primary_header_bingo_defaults(bingo: SdhdfSchema) -> None:
+    header = bingo.root.group("metadata").dataset("primary_header")
+    expected = {
+        "INSTRUMENT": "BINGO",
+        "OBSERVER": "BINGO",
+        "PROJECT_ID": "BINGO",
+        "RECEIVER": "BINGO",
+        "TELESCOPE": "BINGO",
+        "OBSERVATION_TYPE": "SCAN",
+        "CALIBRATION_MODE": "ON",
+        "NUMBER_OF_BEAMS": "28",
+    }
+    for name, default in expected.items():
+        assert header.field(name).default == default
+
+
+def test_beam_parameters_bingo_extensions(bingo: SdhdfSchema) -> None:
+    beam_parameters = bingo.root.group("metadata").dataset("beam_parameters")
+    assert beam_parameters.field("NUMBER_OF_BANDS").default == "2"
+    feed_id = beam_parameters.field("FEED_ID")
+    assert feed_id.dtype == "|S4"
+    beam_fwhm = beam_parameters.field("BEAM_FWHM")
+    assert beam_fwhm.dtype == "float64"
+    assert beam_fwhm.unit == "arcmin"
+
+
+def test_band_parameters_bingo_defaults(bingo: SdhdfSchema) -> None:
+    band_parameters = bingo.root.group("beam").group("metadata").dataset("band_parameters")
+    expected = {
+        "CENTRE_FREQUENCY": "1120.0",
+        "LOW_FREQUENCY": "980.0",
+        "HIGH_FREQUENCY": "1260.0",
+        "NUMBER_OF_CHANNELS": "1500",
+        "NUMBER_OF_POLARISATIONS": "2",
+        "POLARISATION_TYPE": "XXYY",
+        "REQUESTED_INTEGRATION_TIME": "1.0",
+        "NUMBER_OF_BINS": "1",
+    }
+    for name, default in expected.items():
+        assert band_parameters.field(name).default == default
+    channel_width = band_parameters.field("CHANNEL_WIDTH")
+    assert channel_width.unit == "kHz"
+    assert channel_width.dtype == "float64"
+
+
+def test_calibrator_band_parameters_match(bingo: SdhdfSchema) -> None:
+    band = bingo.root.group("beam").group("metadata").dataset("band_parameters")
+    calibrator = bingo.root.group("beam").group("metadata").dataset("calibrator_band_parameters")
+    assert [f.name for f in calibrator.fields or ()] == [f.name for f in band.fields or ()]
+    assert calibrator.field("CENTRE_FREQUENCY").default == "1120.0"
+    assert calibrator.field("CHANNEL_WIDTH").unit == "kHz"
+
+
+@pytest.mark.parametrize(
+    ("dataset_name", "expected_fields"),
+    [
+        (
+            "telescope_configuration",
+            ["TELESCOPE_TYPE", "APERTURE", "MOUNT_TYPE", "FOCAL_PLANE_FEEDS"],
+        ),
+        (
+            "receiver_configuration",
+            [
+                "RECEIVER_NAME",
+                "RECEIVER_TEMPERATURE",
+                "NOISE_DIODE_TEMPERATURE",
+                "NUMBER_OF_FEEDS",
+                "NUMBER_OF_POLARISATIONS",
+            ],
+        ),
+        (
+            "instrument_configuration",
+            [
+                "CORRELATOR_TYPE",
+                "FFT_LENGTH",
+                "CHANNEL_BANDWIDTH",
+                "NUMBER_OF_SPECTRAL_CHANNELS",
+                "DUMP_TIME",
+            ],
+        ),
+    ],
+)
+def test_configuration_tables_replaced(
+    bingo: SdhdfSchema, dataset_name: str, expected_fields: list[str]
+) -> None:
+    dataset = bingo.root.group("configuration").dataset(dataset_name)
+    names = [field.name for field in dataset.fields or ()]
+    assert "0" not in names
+    assert names == expected_fields
+
+
+def test_observation_parameters_replaced(bingo: SdhdfSchema) -> None:
+    observation = (
+        bingo.root.group("beam").group("band").group("metadata").dataset("observation_parameters")
+    )
+    names = [field.name for field in observation.fields or ()]
+    assert "0" not in names
+    assert names == ["UTC", "INTEGRATION_TIME", "SYSTEM_TEMPERATURE"]
+
+
+def test_structure_is_identical_to_base(bingo: SdhdfSchema, base: SdhdfSchema) -> None:
+    assert _tree_summary(bingo) == _tree_summary(base)
+
+
+def test_data_contracts_inherited(bingo: SdhdfSchema, base: SdhdfSchema) -> None:
+    for group_path in (
+        "beam/band/astronomy_data",
+        "beam/band/calibrator_data",
+    ):
+        bingo_group = bingo.root
+        base_group = base.root
+        for part in group_path.split("/"):
+            bingo_group = bingo_group.group(part)
+            base_group = base_group.group(part)
+        assert set(bingo_group.datasets) == set(base_group.datasets)
+        for dataset_name in bingo_group.datasets:
+            assert (
+                bingo_group.dataset(dataset_name).sdhdf_class
+                == base_group.dataset(dataset_name).sdhdf_class
+            )
+            assert (
+                bingo_group.dataset(dataset_name).dimension_labels
+                == base_group.dataset(dataset_name).dimension_labels
+            )
+
+
+def test_history_and_software_versions_unchanged(bingo: SdhdfSchema, base: SdhdfSchema) -> None:
+    for name in ("history", "software_versions", "schedule"):
+        bingo_ds = bingo.root.group("metadata").dataset(name)
+        base_ds = base.root.group("metadata").dataset(name)
+        assert [f.name for f in bingo_ds.fields or ()] == [f.name for f in base_ds.fields or ()]
+
+
+def test_generated_schema_is_reproducible(schemas_dir: Path) -> None:
+    tools_dir = schemas_dir.parent / "tools"
+    tool = _load_tool(tools_dir)
+    base_data = json.loads((schemas_dir / "sdhdf_v4.0.json").read_text())
+    derived = dict(base_data)
+    tool._apply(derived)
+    committed = json.loads((schemas_dir / "bingo_sdhdf_v1.0.json").read_text())
+    assert derived == committed

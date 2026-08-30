@@ -1,0 +1,384 @@
+"""tools/generate_bingo_schema.py
+
+One-off script: derive ``schemas/bingo_sdhdf_v1.0.json`` from the base SDHDF
+v4.0 schema (``schemas/sdhdf_v4.0.json``) by applying BINGO-specific defaults
+and metadata extensions.
+
+The BINGO schema inherits the full v4.0 tree and only:
+
+- sets BINGO-typical defaults on standard fields (``primary_header``,
+  ``beam_parameters``, ``band_parameters``);
+- replaces the placeholder configuration and observation tables (whose only
+  column in v4.0 is ``"0"``, with no contract) with real BINGO fields;
+- adds a few BINGO fields to ``beam_parameters`` / ``band_parameters``.
+
+BINGO files therefore stay valid SDHDF v4.0 while carrying BINGO metadata.
+See ``docs/bingo_schema.md`` for the full proposal (status: for review).
+
+Re-run manually if the base schema changes:
+
+    python tools/generate_bingo_schema.py
+
+# BINGO Collaboration
+# @BINGO-PB
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+BASE_PATH = REPO_ROOT / "schemas" / "sdhdf_v4.0.json"
+OUTPUT_PATH = REPO_ROOT / "schemas" / "bingo_sdhdf_v1.0.json"
+
+BINGO_VERSION = "bingo-1.0"
+
+# Paths (relative to the schema root) to the datasets the BINGO spec touches.
+_PRIMARY_HEADER = ["root", "groups", "metadata", "datasets", "primary_header"]
+_BEAM_PARAMETERS = ["root", "groups", "metadata", "datasets", "beam_parameters"]
+_BAND_PARAMETERS = ["root", "groups", "beam", "groups", "metadata", "datasets", "band_parameters"]
+_CAL_BAND_PARAMETERS = [
+    "root",
+    "groups",
+    "beam",
+    "groups",
+    "metadata",
+    "datasets",
+    "calibrator_band_parameters",
+]
+_OBSERVATION_PARAMETERS = [
+    "root",
+    "groups",
+    "beam",
+    "groups",
+    "band",
+    "groups",
+    "metadata",
+    "datasets",
+    "observation_parameters",
+]
+_CAL_OBSERVATION_PARAMETERS = [
+    "root",
+    "groups",
+    "beam",
+    "groups",
+    "band",
+    "groups",
+    "metadata",
+    "datasets",
+    "calibrator_observation_parameters",
+]
+_TELESCOPE_CONFIGURATION = [
+    "root",
+    "groups",
+    "configuration",
+    "datasets",
+    "telescope_configuration",
+]
+_RECEIVER_CONFIGURATION = [
+    "root",
+    "groups",
+    "configuration",
+    "datasets",
+    "receiver_configuration",
+]
+_INSTRUMENT_CONFIGURATION = [
+    "root",
+    "groups",
+    "configuration",
+    "datasets",
+    "instrument_configuration",
+]
+
+
+def _field(
+    name: str,
+    dtype: str,
+    *,
+    unit: str | None = None,
+    default: str | None = None,
+    description: str | None = None,
+) -> dict[str, str | None]:
+    return {
+        "name": name,
+        "dtype": dtype,
+        "unit": unit,
+        "default": default,
+        "description": description,
+    }
+
+
+# (dataset path, field name, default) — override a standard field's default.
+FIELD_DEFAULTS: list[tuple[list[str], str, str]] = [
+    (_PRIMARY_HEADER, "CALIBRATION_MODE", "ON"),
+    (_PRIMARY_HEADER, "INSTRUMENT", "BINGO"),
+    (_PRIMARY_HEADER, "OBSERVER", "BINGO"),
+    (_PRIMARY_HEADER, "OBSERVATION_TYPE", "SCAN"),
+    (_PRIMARY_HEADER, "PROJECT_ID", "BINGO"),
+    (_PRIMARY_HEADER, "RECEIVER", "BINGO"),
+    (_PRIMARY_HEADER, "TELESCOPE", "BINGO"),
+    (_PRIMARY_HEADER, "NUMBER_OF_BEAMS", "28"),
+    (_BEAM_PARAMETERS, "NUMBER_OF_BANDS", "2"),
+    (_BAND_PARAMETERS, "CENTRE_FREQUENCY", "1120.0"),
+    (_BAND_PARAMETERS, "LOW_FREQUENCY", "980.0"),
+    (_BAND_PARAMETERS, "HIGH_FREQUENCY", "1260.0"),
+    (_BAND_PARAMETERS, "NUMBER_OF_CHANNELS", "1500"),
+    (_BAND_PARAMETERS, "NUMBER_OF_POLARISATIONS", "2"),
+    (_BAND_PARAMETERS, "POLARISATION_TYPE", "XXYY"),
+    (_BAND_PARAMETERS, "REQUESTED_INTEGRATION_TIME", "1.0"),
+    (_BAND_PARAMETERS, "NUMBER_OF_BINS", "1"),
+    (_CAL_BAND_PARAMETERS, "CENTRE_FREQUENCY", "1120.0"),
+    (_CAL_BAND_PARAMETERS, "LOW_FREQUENCY", "980.0"),
+    (_CAL_BAND_PARAMETERS, "HIGH_FREQUENCY", "1260.0"),
+    (_CAL_BAND_PARAMETERS, "NUMBER_OF_CHANNELS", "1500"),
+    (_CAL_BAND_PARAMETERS, "NUMBER_OF_POLARISATIONS", "2"),
+    (_CAL_BAND_PARAMETERS, "POLARISATION_TYPE", "XXYY"),
+    (_CAL_BAND_PARAMETERS, "REQUESTED_INTEGRATION_TIME", "1.0"),
+    (_CAL_BAND_PARAMETERS, "NUMBER_OF_BINS", "1"),
+]
+
+# (dataset path, fields...) — append BINGO fields to an existing table.
+ADD_FIELDS: list[tuple[list[str], list[dict[str, str | None]]]] = [
+    (
+        _BEAM_PARAMETERS,
+        [
+            _field("FEED_ID", "|S4", description="Feed horn identifier (0-27)"),
+            _field(
+                "BEAM_FWHM",
+                "float64",
+                unit="arcmin",
+                default="0.0",
+                description="Beam full width at half maximum",
+            ),
+        ],
+    ),
+    (
+        _BAND_PARAMETERS,
+        [
+            _field(
+                "CHANNEL_WIDTH",
+                "float64",
+                unit="kHz",
+                default="0.0",
+                description="Frequency channel width",
+            )
+        ],
+    ),
+    (
+        _CAL_BAND_PARAMETERS,
+        [
+            _field(
+                "CHANNEL_WIDTH",
+                "float64",
+                unit="kHz",
+                default="0.0",
+                description="Frequency channel width",
+            )
+        ],
+    ),
+]
+
+# (dataset path, fields...) — replace the placeholder ``"0"`` column with real
+# BINGO fields.
+REPLACE_FIELDS: list[tuple[list[str], list[dict[str, str | None]]]] = [
+    (
+        _TELESCOPE_CONFIGURATION,
+        [
+            _field(
+                "TELESCOPE_TYPE",
+                "|S16",
+                default="transit",
+                description="Telescope type (transit, alt-az, equatorial)",
+            ),
+            _field(
+                "APERTURE",
+                "float64",
+                unit="m",
+                default="0.0",
+                description="Primary reflector aperture",
+            ),
+            _field(
+                "MOUNT_TYPE",
+                "|S16",
+                default="fixed",
+                description="Mount type (fixed, steerable)",
+            ),
+            _field(
+                "FOCAL_PLANE_FEEDS",
+                "int64",
+                default="28",
+                description="Number of feed horns in the focal plane",
+            ),
+        ],
+    ),
+    (
+        _RECEIVER_CONFIGURATION,
+        [
+            _field("RECEIVER_NAME", "|S16", default="BINGO Receiver", description="Receiver name"),
+            _field(
+                "RECEIVER_TEMPERATURE",
+                "float64",
+                unit="K",
+                default="0.0",
+                description="Receiver noise temperature",
+            ),
+            _field(
+                "NOISE_DIODE_TEMPERATURE",
+                "float64",
+                unit="K",
+                default="0.0",
+                description="Noise diode equivalent temperature",
+            ),
+            _field("NUMBER_OF_FEEDS", "int64", default="28", description="Number of feed horns"),
+            _field(
+                "NUMBER_OF_POLARISATIONS",
+                "int64",
+                default="2",
+                description="Number of polarisations per feed",
+            ),
+        ],
+    ),
+    (
+        _INSTRUMENT_CONFIGURATION,
+        [
+            _field(
+                "CORRELATOR_TYPE",
+                "|S16",
+                default="BINGO Correlator",
+                description="Digital backend correlator",
+            ),
+            _field(
+                "FFT_LENGTH",
+                "int64",
+                default="0",
+                description="FFT length in spectral channels",
+            ),
+            _field(
+                "CHANNEL_BANDWIDTH",
+                "float64",
+                unit="Hz",
+                default="0.0",
+                description="Spectral channel bandwidth",
+            ),
+            _field(
+                "NUMBER_OF_SPECTRAL_CHANNELS",
+                "int64",
+                default="1500",
+                description="Number of spectral channels per band",
+            ),
+            _field(
+                "DUMP_TIME",
+                "float64",
+                unit="s",
+                default="1.0",
+                description="Integration dump time",
+            ),
+        ],
+    ),
+    (
+        _OBSERVATION_PARAMETERS,
+        [
+            _field(
+                "UTC",
+                "|S19",
+                unit="YYYY-MM-DD-hh:mm:ss",
+                description="UTC time of integration",
+            ),
+            _field(
+                "INTEGRATION_TIME",
+                "float64",
+                unit="s",
+                default="0.0",
+                description="Integration time",
+            ),
+            _field(
+                "SYSTEM_TEMPERATURE",
+                "float64",
+                unit="K",
+                default="0.0",
+                description="System temperature",
+            ),
+        ],
+    ),
+    (
+        _CAL_OBSERVATION_PARAMETERS,
+        [
+            _field(
+                "UTC",
+                "|S19",
+                unit="YYYY-MM-DD-hh:mm:ss",
+                description="UTC time of integration",
+            ),
+            _field(
+                "INTEGRATION_TIME",
+                "float64",
+                unit="s",
+                default="0.0",
+                description="Integration time",
+            ),
+            _field(
+                "SYSTEM_TEMPERATURE",
+                "float64",
+                unit="K",
+                default="0.0",
+                description="System temperature",
+            ),
+        ],
+    ),
+]
+
+
+def _get(schema: dict[str, object], path: list[str]) -> dict[str, object]:
+    node: dict[str, object] = schema
+    for part in path:
+        child = node[part]
+        if not isinstance(child, dict):
+            raise KeyError(f"{part!r} in {path!r} is not a JSON object")
+        node = child
+    return node
+
+
+def _set_field_default(dataset: dict[str, object], name: str, default: str) -> None:
+    fields = dataset["fields"]
+    if not isinstance(fields, list):
+        raise ValueError(f"dataset {name!r} has no field list")
+    for field in fields:
+        if isinstance(field, dict) and field.get("name") == name:
+            field["default"] = default
+            return
+    raise KeyError(f"no field {name!r} in dataset")
+
+
+def _extend_fields(dataset: dict[str, object], new_fields: list[dict[str, str | None]]) -> None:
+    fields = dataset["fields"]
+    if not isinstance(fields, list):
+        raise ValueError("dataset has no field list")
+    existing = {f["name"] for f in fields if isinstance(f, dict)}
+    for field in new_fields:
+        if field["name"] in existing:
+            raise ValueError(f"duplicate field {field['name']!r}")
+        fields.append(field)
+        existing.add(field["name"])
+
+
+def _apply(schema: dict[str, object]) -> None:
+    schema["version"] = BINGO_VERSION
+    for path, name, default in FIELD_DEFAULTS:
+        _set_field_default(_get(schema, path), name, default)
+    for path, fields in ADD_FIELDS:
+        _extend_fields(_get(schema, path), fields)
+    for path, fields in REPLACE_FIELDS:
+        _get(schema, path)["fields"] = fields
+
+
+def main() -> None:
+    schema = json.loads(BASE_PATH.read_text())
+    _apply(schema)
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT_PATH.write_text(json.dumps(schema, indent=2, sort_keys=True) + "\n")
+    print(f"Wrote {OUTPUT_PATH}")
+
+
+if __name__ == "__main__":
+    main()

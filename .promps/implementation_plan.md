@@ -136,8 +136,12 @@ concrete, testable deliverable before moving on.
 - `tests/unit/test_schema_repository.py` — 9 passing tests covering version
   lookup, repeatable groups (`beam`, `band`), nested groups, table field
   lookup, and error paths.
-- `bingo_extensions.json` overlay mechanism: **not yet implemented** — first
-  real BINGO metadata requirements should drive its shape (next step below).
+- **BINGO schema variant** (`schemas/bingo_sdhdf_v1.0.json`, registry key
+  `bingo-1.0`) — a complete, standalone SDHDF schema derived from the v4.0
+  base via `tools/generate_bingo_schema.py`, plus `docs/bingo_schema.md`
+  (proposal for review). Decision: a full BINGO variant was chosen over the
+  `bingo_extensions.json` overlay mechanism; the overlay can be revisited if
+  per-file customization is needed later.
 
 ### Phase 2 — I/O engine (`sdhdf_3x`, h5py adapter) ✅ delivered
 - Reader: HDF5 → domain tree, lazy dataset loading (avoid materializing
@@ -168,8 +172,9 @@ concrete, testable deliverable before moving on.
   (strict), and all pre-commit hooks green.
 
 **Not yet in scope:** schema-driven empty-file creation (`create_sdhdf` from
-the schema contract) and BINGO metadata overlay (`bingo_extensions.json`),
-which should be driven by the first real BINGO metadata requirements.
+the schema contract). The BINGO schema variant is delivered (Phase 1); a
+per-file `bingo_extensions.json` overlay remains an option if runtime
+customization is needed, but no longer a Phase 1 blocker.
 
 ### Phase 3 — Validation & introspection tools
 - Schema validator: check an arbitrary `.hdf`/`.h5` file against
@@ -256,8 +261,9 @@ which should be driven by the first real BINGO metadata requirements.
 2. ✅ Draft `schemas/sdhdf_v4.0.json` from the structure captured in §2 and
    keep it in sync via `tools/generate_v4_schema.py`.
 3. ✅ Phase 2 I/O engine (reader/writer, lazy loading, round-trip fidelity).
-4. **Next:** schema-driven empty-file creation (`create_sdhdf`) and/or the
-   `bingo_extensions.json` overlay, once real BINGO metadata requirements
-   are available.
-5. **Next:** Phase 3 validation & introspection tooling (schema validator +
-   tree visualizer), then Phase 4 history/provenance helpers.
+4. ✅ BINGO schema variant (`schemas/bingo_sdhdf_v1.0.json`, `bingo-1.0`) with
+   design doc `docs/bingo_schema.md` — **pending collaboration review** of the
+   proposed BINGO defaults and field contracts (§6 open questions).
+5. **Next:** schema-driven empty-file creation (`create_sdhdf`) from the
+   schema contract, then Phase 3 validation & introspection tooling (schema
+   validator + tree visualizer), then Phase 4 history/provenance helpers.
