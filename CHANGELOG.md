@@ -59,6 +59,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
   unexpected groups and datasets, `SDHDF_CLASS` mismatches, table-field and
   enum violations); `application/visualize.py` — metadata-only hierarchical
   tree renderer; wired as `factory.validate_sdhdf` / `factory.visualize_sdhdf`.
+- History & provenance (Phase 4): `application/history.py` — `HistoryRecorder`
+  (implements `HistoryRecorderPort`) appends `metadata/history` and
+  `metadata/software_versions` rows with defaulted UTC date/host, plus
+  `query_history` / `query_software_versions`; `application/rows.py` shares
+  table-row helpers with the builder; wired as `factory.record_history` /
+  `factory.record_software_version` / `factory.query_history` /
+  `factory.query_software_versions`. BINGO schema widens `history` /
+  `software_versions` fields (e.g. `PROCESS` `|S64`, `PROCESS_LOG` `|S256`) so
+  real provenance text round-trips intact.
 - Unit tests for the data model and schema attribute contract; integration
   tests for round-trip fidelity against `refs/sdhdf_template_v4.0.hdf`; unit
   tests for the BINGO schema variant (defaults, extensions, structural

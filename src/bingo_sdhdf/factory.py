@@ -17,6 +17,9 @@ from pathlib import Path
 from bingo_sdhdf.adapters.hdf5_h5py import Hdf5Reader, Hdf5Writer
 from bingo_sdhdf.adapters.json_schema import JsonSchemaRepository
 from bingo_sdhdf.application.create import SdhdfBuilder
+from bingo_sdhdf.application.history import HistoryEntry, HistoryRecorder, SoftwareVersion
+from bingo_sdhdf.application.history import query_history as _query_history
+from bingo_sdhdf.application.history import query_software_versions as _query_software_versions
 from bingo_sdhdf.application.sdhdf import (
     read_sdhdf as _read,
 )
@@ -94,3 +97,56 @@ def visualize_sdhdf(path: str | Path) -> str:
     """Render ``path``'s content tree (metadata only) with the default
     reader."""
     return _visualize(path, reader=default_reader())
+
+
+def record_history(
+    path: str | Path,
+    *,
+    process: str,
+    description: str | None = None,
+    arguments: str | None = None,
+    host: str | None = None,
+    log: str | None = None,
+    date: str | None = None,
+) -> None:
+    """Append a ``metadata/history`` row to ``path`` (read-modify-write)."""
+    document = read_sdhdf(path, lazy=False)
+    HistoryRecorder(document).record_history(
+        process=process,
+        description=description,
+        arguments=arguments,
+        host=host,
+        log=log,
+        date=date,
+    )
+    write_sdhdf(document, path)
+
+
+def record_software_version(
+    path: str | Path,
+    *,
+    process: str,
+    software: str,
+    description: str | None = None,
+    version: str | None = None,
+) -> None:
+    """Append a ``metadata/software_versions`` row to ``path``
+    (read-modify-write)."""
+    document = read_sdhdf(path, lazy=False)
+    HistoryRecorder(document).record_software_version(
+        process=process,
+        software=software,
+        description=description,
+        version=version,
+    )
+    write_sdhdf(document, path)
+
+
+def query_history(path: str | Path) -> tuple[HistoryEntry, ...]:
+    """Return the processing-history rows of ``path``."""
+    return _query_history(read_sdhdf(path, lazy=False))
+
+
+def query_software_versions(path: str | Path) -> tuple[SoftwareVersion, ...]:
+    """Return the software-version rows of ``path``."""
+    return _query_software_versions(read_sdhdf(path, lazy=False))

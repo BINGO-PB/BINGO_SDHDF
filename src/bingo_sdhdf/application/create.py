@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 
 from bingo_sdhdf.application.libraries import LibraryResolver
+from bingo_sdhdf.application.rows import coerce_value, fill_rows
 from bingo_sdhdf.domain.data_model import DatasetNode, GroupNode, SdhdfDocument, build_document
 from bingo_sdhdf.domain.schema_model import DatasetSchema, FieldSchema, SdhdfSchema
 from bingo_sdhdf.ports.schema_repository import SchemaRepositoryPort
@@ -35,35 +36,6 @@ _DATA_ARRAY_CLASSES = frozenset(
 _DEFAULT_ARRAY_DTYPE = "float32"
 
 _ROW_VALUE = str | int | float | bytes | None
-
-
-def _table_dtype(fields: Sequence[FieldSchema]) -> np.dtype:
-    return np.dtype([(field.name, np.dtype(field.dtype)) for field in fields])
-
-
-def _coerce(value: object, dtype: np.dtype) -> object:
-    """Coerce a row value into a numpy field dtype (SDHDF ``"None"`` marker
-    for absent strings, ``0`` for absent numbers)."""
-    if np.issubdtype(dtype, np.bytes_):
-        if value is None:
-            return b"None"
-        if isinstance(value, bytes):
-            return value
-        return str(value).encode()
-    if value is None:
-        return 0
-    if isinstance(value, str):
-        return float(value)
-    return value
-
-
-def _fill_array(fields: Sequence[FieldSchema], rows: Sequence[Mapping[str, object]]) -> np.ndarray:
-    dtype = _table_dtype(fields)
-    array: np.ndarray = np.zeros(len(rows), dtype=dtype)
-    for index, row in enumerate(rows):
-        for name, value in row.items():
-            array[index][name] = _coerce(value, dtype[name])
-    return array
 
 
 def _walk_groups(group: GroupNode) -> list[GroupNode]:
@@ -150,6 +122,8 @@ class SdhdfBuilder:
                     rows *= self._bands
                 elif name == "beam_parameters":
                     rows *= self._beams
+                elif name in ("history", "software_versions"):
+                    continue  # provenance tables start empty; append via the history recorder
                 self._set_table_data(dataset, rows)
 
     def set_rows(self, path: str, rows: Sequence[Mapping[str, _ROW_VALUE]]) -> None:
@@ -169,10 +143,10 @@ class SdhdfBuilder:
         if current is not None and current.shape[0] == len(row_list):
             for index, row in enumerate(row_list):
                 for name, value in row.items():
-                    current[index][name] = _coerce(value, current.dtype[name])
+                    current[index][name] = coerce_value(value, current.dtype[name])
             node.shape = tuple(current.shape)
         else:
-            array = _fill_array(node.fields, row_list)
+            array = fill_rows(node.fields, row_list)
             node.data = array
             node.shape = tuple(array.shape)
 
@@ -207,7 +181,7 @@ class SdhdfBuilder:
     def _set_table_data(self, node: DatasetNode, rows: Sequence[Mapping[str, object]]) -> None:
         if node.fields is None:
             raise ValueError(f"{node.name!r} is not a table dataset")
-        array = _fill_array(node.fields, rows)
+        array = fill_rows(node.fields, rows)
         node.data = array
         node.shape = tuple(array.shape)
 

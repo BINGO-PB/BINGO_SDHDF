@@ -217,11 +217,32 @@ Schema-driven empty-file creation (`create_sdhdf`) is delivered (see below).
 (a `TreeVisualizerPort` can be added when a second rendering backend is
 needed).
 
-### Phase 4 — History & provenance tooling
+### Phase 4 — History & provenance tooling ✅ delivered
 - Helpers to append rows to `metadata/history` and
   `metadata/software_versions` tables consistently (process name,
   arguments, host, timestamp, log).
 - API for querying processing history of a file.
+
+**Delivered:**
+- `ports/history.py` — `HistoryRecorderPort`.
+- `application/history.py` — `HistoryRecorder` (implements the port; appends
+  `metadata/history` rows with defaulted UTC date/host, and
+  `metadata/software_versions` rows), plus `query_history` /
+  `query_software_versions` returning typed `HistoryEntry` /
+  `SoftwareVersion` rows.
+- `application/rows.py` — shared table-row helpers (`fill_rows`,
+  `append_row`, `coerce_value`, `table_dtype`) extracted from the builder and
+  reused by the recorder.
+- `factory.record_history`, `factory.record_software_version`
+  (read-modify-write) and `factory.query_history` /
+  `factory.query_software_versions`.
+- BINGO schema: `history` / `software_versions` fields widened (e.g. `PROCESS`
+  `|S4`→`|S64`, `PROCESS_LOG` `|S256`, `DATE` `|S19`) so real process names,
+  hosts and logs round-trip intact; `create_sdhdf` no longer pre-fills the
+  provenance tables.
+- Tests: `tests/unit/test_history.py`, `tests/integration/test_history_file.py`
+  (record → query round-trip, long names not truncated, recorded file still
+  validates).
 
 ### Phase 5 — Export adapters
 - Optional netCDF4 exporter built on the same domain model (adapter,
@@ -299,6 +320,6 @@ needed).
 4. ✅ BINGO schema variant (`schemas/bingo_sdhdf_v1.0.json`, `bingo-1.0`) with
    design doc `docs/bingo_schema.md` — **pending collaboration review** of the
    proposed BINGO defaults and field contracts (§6 open questions).
-5. **Next:** Phase 4 history/provenance helpers (`metadata/history`,
-   `software_versions`), then Phase 5 export adapters. (Phases 0–3 delivered,
-   including schema-driven `create_sdhdf`.)
+5. **Next:** Phase 5 export adapters (netCDF4), then Phase 6 legacy line
+   (`sdhdf_27`). (Phases 0–4 delivered: schema, I/O, create, validate,
+   visualize, history/provenance.)

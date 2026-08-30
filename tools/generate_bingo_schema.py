@@ -97,6 +97,8 @@ _INSTRUMENT_CONFIGURATION = [
     "instrument_configuration",
 ]
 _CONFIGURATION = ["root", "groups", "configuration"]
+_HISTORY = ["root", "groups", "metadata", "datasets", "history"]
+_SOFTWARE_VERSIONS = ["root", "groups", "metadata", "datasets", "software_versions"]
 
 
 def _field(
@@ -150,13 +152,24 @@ FIELD_DEFAULTS: list[tuple[list[str], str, str]] = [
 ]
 
 # (dataset path, field name, dtype) — widen a standard field's dtype so the
-# BINGO default fits (``|S4`` cannot hold the 5-char "BINGO").
+# BINGO default fits (``|S4`` cannot hold the 5-char "BINGO"), and so the
+# history/provenance tables can hold real process names, hosts and logs.
 FIELD_DTYPES: list[tuple[list[str], str, str]] = [
     (_PRIMARY_HEADER, "INSTRUMENT", "|S8"),
     (_PRIMARY_HEADER, "OBSERVER", "|S8"),
     (_PRIMARY_HEADER, "PROJECT_ID", "|S8"),
     (_PRIMARY_HEADER, "RECEIVER", "|S8"),
     (_PRIMARY_HEADER, "TELESCOPE", "|S8"),
+    (_HISTORY, "DATE", "|S19"),
+    (_HISTORY, "PROCESS", "|S64"),
+    (_HISTORY, "PROCESS_DESCRIPTION", "|S256"),
+    (_HISTORY, "PROCESS_ARGUMENTS", "|S256"),
+    (_HISTORY, "PROCESSING_HOST", "|S64"),
+    (_HISTORY, "PROCESS_LOG", "|S256"),
+    (_SOFTWARE_VERSIONS, "PROCESS", "|S64"),
+    (_SOFTWARE_VERSIONS, "SOFTWARE", "|S64"),
+    (_SOFTWARE_VERSIONS, "SOFTWARE_DESCRIPTION", "|S256"),
+    (_SOFTWARE_VERSIONS, "SOFTWARE_VERSION", "|S32"),
 ]
 
 # (dataset path, fields...) — append BINGO fields to an existing table.
