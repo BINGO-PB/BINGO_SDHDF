@@ -59,6 +59,12 @@ def test_document_find_missing_child_raises() -> None:
         raise AssertionError("expected KeyError")
 
 
+def test_document_find_tolerates_empty_segments() -> None:
+    document = _document()
+    node = document.find("beam_0//band_0")
+    assert node.sdhdf_class == "sdhdf_band"
+
+
 def test_document_find_through_leaf_raises() -> None:
     document = _document()
     try:
@@ -67,6 +73,39 @@ def test_document_find_through_leaf_raises() -> None:
         assert "leaf" in str(exc)
     else:
         raise AssertionError("expected KeyError")
+
+
+def test_build_document_unit_from_attribute() -> None:
+    from bingo_sdhdf.domain.data_model import build_document
+    from bingo_sdhdf.domain.schema_model import (
+        AttributeSchema,
+        DatasetSchema,
+        GroupSchema,
+        SdhdfSchema,
+    )
+
+    schema = SdhdfSchema(
+        version="test-1.0",
+        header_definition="SDHDF",
+        file_format="HDF5",
+        file_format_version="4.0",
+        root=GroupSchema(
+            name="root",
+            sdhdf_class="sdhdf_file",
+            description="root",
+            datasets={
+                "data": DatasetSchema(
+                    name="data",
+                    sdhdf_class="sdhdf_waterfall",
+                    unit=None,
+                    attributes={"UNIT": AttributeSchema(default="counts")},
+                ),
+            },
+        ),
+    )
+    document = build_document(schema)
+    node = document.find("data")
+    assert node.unit == "counts"
 
 
 def test_group_lookup_methods() -> None:

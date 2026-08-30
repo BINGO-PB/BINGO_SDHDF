@@ -86,6 +86,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
   Excluded from ruff and outside `src/` (so mypy/hooks ignore it). Tests in
   `tests/legacy/` cover round-trip, modern→legacy→modern file interop
   (validated against `bingo-1.0`), and a Python-3-only syntax lint guard.
+- Test-suite completion (Phase 7): port-contract tests with mocked ports
+  (`tests/unit/test_ports.py`), adapter edge-case tests
+  (`tests/unit/test_hdf5_edges.py`, `tests/unit/test_rows.py`), full
+  read→modify→write integration cycles (`tests/integration/test_read_modify_write.py`),
+  and a `performance`-marked suite (`tests/performance/test_waterfall_io.py`)
+  covering large waterfalls, chunked-storage reads, and memory-bounded lazy
+  reads. Coverage rose to ~99% (163 tests); a `performance` marker was added
+  to the pytest config.
 
 ### Changed
 

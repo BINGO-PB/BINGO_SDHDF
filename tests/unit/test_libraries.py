@@ -14,6 +14,8 @@ import importlib.metadata
 import json
 from pathlib import Path
 
+import pytest
+
 from bingo_sdhdf.application.libraries import LibraryResolver, LibraryVersions, render_pairs
 
 
@@ -92,3 +94,10 @@ def test_resolve_malformed_config_raises(tmp_path: Path) -> None:
         assert "JSON object" in str(exc)
     else:
         raise AssertionError("expected ValueError")
+
+
+def test_resolve_non_object_config_raises(tmp_path: Path) -> None:
+    config = tmp_path / "list.json"
+    config.write_text(json.dumps(["not", "a", "mapping"]))
+    with pytest.raises(ValueError, match="must be a JSON object"):
+        LibraryResolver(config=config).resolve()

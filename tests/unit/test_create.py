@@ -113,3 +113,60 @@ def test_materialize_arrays_sets_dtype_and_shape(repository: JsonSchemaRepositor
     frequency = builder.document.find("beam_0/band_0/astronomy_data/frequency")
     assert isinstance(frequency, DatasetNode)
     assert frequency.shape == (1, 1500)
+
+
+def test_set_table_data_on_non_table_raises(repository: JsonSchemaRepository) -> None:
+    builder = SdhdfBuilder(repository, "bingo-1.0")
+    data = builder.document.find("beam_0/band_0/astronomy_data/data")
+    assert isinstance(data, DatasetNode)
+    with pytest.raises(ValueError, match="is not a table dataset"):
+        builder._set_table_data(data, [])
+
+
+def test_default_array_shape_for_data_classes() -> None:
+    from bingo_sdhdf.application.create import _default_array_shape
+
+    params = {"integrations": 2, "polarisations": 2, "channels": 4, "bins": 8}
+    assert _default_array_shape("sdhdf_frequency", params) == (2, 4)
+    assert _default_array_shape("sdhdf_waterfall", params) == (2, 2, 4, 8)
+    assert _default_array_shape("sdhdf_flags", params) == (2, 2, 4, 8)
+    assert _default_array_shape("sdhdf_weights", params) == (2, 2, 4, 8)
+
+
+def test_band_shape_params_fallback_without_band_parameters() -> None:
+    from bingo_sdhdf.application.create import _band_shape_params
+    from bingo_sdhdf.domain.schema_model import GroupSchema, SdhdfSchema
+
+    schema = SdhdfSchema(
+        version="test-1.0",
+        header_definition="SDHDF",
+        file_format="HDF5",
+        file_format_version="4.0",
+        root=GroupSchema(name="root", sdhdf_class="sdhdf_file", description="root"),
+    )
+    assert _band_shape_params(schema) == {
+        "integrations": 1,
+        "polarisations": 1,
+        "channels": 1,
+        "bins": 1,
+    }
+
+
+def test_int_default_missing_field_returns_zero() -> None:
+    from bingo_sdhdf.application.create import _int_default
+    from bingo_sdhdf.domain.schema_model import DatasetSchema
+
+    dataset = DatasetSchema(name="bp", sdhdf_class="sdhdf_table", fields=())
+    assert _int_default(dataset, "NOT_A_FIELD") == 0
+
+
+def test_int_default_none_default_returns_zero() -> None:
+    from bingo_sdhdf.application.create import _int_default
+    from bingo_sdhdf.domain.schema_model import DatasetSchema, FieldSchema
+
+    dataset = DatasetSchema(
+        name="bp",
+        sdhdf_class="sdhdf_table",
+        fields=(FieldSchema(name="N", dtype="int64", default=None),),
+    )
+    assert _int_default(dataset, "N") == 0

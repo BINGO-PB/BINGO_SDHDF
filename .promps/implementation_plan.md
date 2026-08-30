@@ -292,13 +292,41 @@ environment (no py2.7 interpreter); the code is written to the 2.7/3.x common
 subset and tested under Python 3. A py2.7 container/tox check belongs to
 Phase 9 (CI).
 
-### Phase 7 — Test suite completion
+### Phase 7 — Test suite completion ✅ delivered
 - Unit tests per domain model / adapter (isolated, mocked ports).
 - Integration tests: full read→modify→write cycles against the reference
   template (`refs/sdhdf_template_v4.0.hdf`) and any BINGO sample files added
   to `tests/integration/fixtures`.
 - Performance tests: large waterfall arrays, chunked I/O, memory-bounded
   reads — regression thresholds tracked in CI.
+
+**Delivered:**
+- **Port contracts (isolated, mocked ports)** — `tests/unit/test_ports.py`:
+  minimal fake implementations of `SchemaRepositoryPort`,
+  `StorageReaderPort`, `StorageWriterPort` and `HistoryRecorderPort` are
+  injected into the use cases (`SdhdfBuilder`, `read_sdhdf`, `write_sdhdf`,
+  `visualize_sdhdf`) to prove the application layer depends only on ports.
+- **Adapter edge cases** — `tests/unit/test_hdf5_edges.py`: writer rejects a
+  dataset with neither dtype nor data; waterfalls without a frequency scale
+  or without a `"frequency"` label write cleanly; the reader tolerates
+  non-SDHDF attributes on disk and void dtypes.
+- **Unit-branch coverage** — extended `test_validate.py` (group class
+  mismatch, unexpected group, missing dataset, array/table mismatches, enum
+  skip on non-structured data), `test_create.py` (band-shape fallback, int
+  default edge cases), `test_history.py` (lazy materialization, non-table /
+  non-dataset errors), `test_libraries.py` (non-object JSON config),
+  `test_visualize.py` (descriptions), plus a new `tests/unit/test_rows.py`
+  for the shared table-row helpers.
+- **Integration read→modify→write** — `tests/integration/test_read_modify_write.py`:
+  mutate data arrays, table rows and the primary header of a template-read
+  document, persist, re-read and assert the changes survived; a BINGO file's
+  data array is modified and re-validated against `bingo-1.0`.
+- **Performance** — `tests/performance/test_waterfall_io.py` (marker
+  `performance`): 64 MB waterfall round-trip, chunked-storage reads,
+  memory-bounded lazy reads (tracemalloc: lazy peak ≪ eager peak), and a
+  generous wall-clock regression budget.
+- **Coverage rose from 96% → 99%** (the single remaining uncovered line is
+  a defensive fallback unreachable with numpy 2.x), **116 → 163 tests**.
 
 ### Phase 8 — Documentation
 - API reference (mkdocs/mkdocstrings or Sphinx), architecture decision
@@ -357,6 +385,9 @@ Phase 9 (CI).
 5. ✅ Phase 6 legacy line (`sdhdf_27`) delivered — py2.7+py3-compatible
    dict-tree reader/writer, interoperable at the file-format level with the
    modern line; runtime py2.7 verification deferred to Phase 9 (CI).
-6. **Next:** Phase 7 test-suite completion (unit/integration/performance
-   coverage per §5), then Phase 8 docs/examples and Phase 9 CI
-   (incl. a py2.7 container check for `sdhdf_27`).
+6. ✅ Phase 7 test-suite completion delivered — 163 tests, ~99% coverage:
+   mocked-port contract tests, adapter edge cases, full read→modify→write
+   integration cycles, and a `performance`-marked suite (large waterfalls,
+   chunked I/O, memory-bounded lazy reads).
+7. **Next:** Phase 8 documentation (API reference, ADRs, user guide), then
+   Phase 9 CI (incl. a py2.7 container check for `sdhdf_27`).

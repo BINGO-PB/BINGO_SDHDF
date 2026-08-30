@@ -44,6 +44,9 @@ packages = ["src/bingo_sdhdf"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra -q --cov=bingo_sdhdf --cov-report=term-missing"
+markers = [
+    "performance: large-scale waterfall I/O, chunking and memory-bounded reads (regression thresholds).",
+]
 
 [tool.ruff]
 line-length = 100

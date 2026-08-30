@@ -86,3 +86,52 @@ def test_utc_now_format() -> None:
     value = utc_now()
     assert len(value) == 19
     assert value[4] == "-" and value[7] == "-" and value[10] == "-"
+
+
+def test_query_materializes_lazy_payload(recorder: HistoryRecorder) -> None:
+    from bingo_sdhdf.domain.data_model import LazyDataset
+
+    recorder.record_history(process="acquire")
+    table = recorder.document.find("metadata/history")
+    payload = table.data
+    assert payload is not None
+    # simulate a lazy-read document: the table payload is a LazyDataset handle
+    table.data = LazyDataset(lambda: payload)
+    entries = query_history(recorder.document)
+    assert len(entries) == 1
+    assert entries[0].process == "acquire"
+
+
+def test_query_non_dataset_raises(recorder: HistoryRecorder) -> None:
+    from bingo_sdhdf.domain.data_model import GroupNode
+
+    # replace the history dataset with a group: querying must fail cleanly
+    recorder.document.find("metadata").groups["history"] = GroupNode(
+        name="history", sdhdf_class="sdhdf_metadata"
+    )
+    with pytest.raises(ValueError, match="not a dataset"):
+        query_history(recorder.document)
+
+
+def test_append_non_table_raises(recorder: HistoryRecorder) -> None:
+    from bingo_sdhdf.application import history as history_module
+
+    table = recorder.document.find("metadata/history")
+    table.fields = None
+    with pytest.raises(ValueError, match="not a table dataset"):
+        history_module._append(recorder.document, "metadata/history", {"PROCESS": "x"})
+
+
+def test_decode_none_returns_empty() -> None:
+    from bingo_sdhdf.application.history import _decode
+
+    assert _decode(None) == ""
+
+
+def test_query_non_structured_data_returns_empty(recorder: HistoryRecorder) -> None:
+    import numpy as np
+
+    table = recorder.document.find("metadata/history")
+    table.data = np.zeros(2, dtype="float32")
+    assert query_history(recorder.document) == ()
+    assert query_software_versions(recorder.document) == ()

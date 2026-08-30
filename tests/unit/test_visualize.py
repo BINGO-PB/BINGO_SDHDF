@@ -45,3 +45,14 @@ def test_render_tree_does_not_load_payloads(repository: JsonSchemaRepository) ->
     document = SdhdfBuilder(repository, "bingo-1.0").document
     text = render_tree(document)
     assert "array([" not in text  # no numpy payload repr leaked
+
+
+def test_render_tree_shows_descriptions(repository: JsonSchemaRepository) -> None:
+    document = SdhdfBuilder(repository, "bingo-1.0").document
+    beam = document.find("beam_0")
+    beam.description = "A science beam"
+    data = document.find("beam_0/band_0/astronomy_data/data")
+    data.description = "Science data"
+    text = render_tree(document)
+    assert "A science beam" in text
+    assert "Science data" in text

@@ -103,3 +103,50 @@ def test_enum_unset_marker_is_not_violation(valid_document, schema: SdhdfSchema)
     assert instrument.data["MODEL"][0] in (b"None", b"")
     report = validate_document(valid_document, schema)
     assert not any("MODEL" in issue.message for issue in report.errors)
+
+
+def test_wrong_group_sdhdf_class_is_error(valid_document, schema: SdhdfSchema) -> None:
+    valid_document.root.groups["configuration"].sdhdf_class = "sdhdf_foo"
+    report = validate_document(valid_document, schema)
+    assert any("sdhdf_class" in issue.message for issue in report.errors)
+
+
+def test_unexpected_group_is_warning(valid_document, schema: SdhdfSchema) -> None:
+    from bingo_sdhdf.domain.data_model import GroupNode
+
+    valid_document.root.groups["surprise_group"] = GroupNode(
+        name="surprise_group", sdhdf_class="sdhdf_data"
+    )
+    report = validate_document(valid_document, schema)
+    assert any(issue.message == "unexpected group" for issue in report.warnings)
+
+
+def test_missing_dataset_is_error(valid_document, schema: SdhdfSchema) -> None:
+    del valid_document.find("metadata").datasets["primary_header"]
+    report = validate_document(valid_document, schema)
+    assert any("missing dataset 'primary_header'" in issue.message for issue in report.errors)
+
+
+def test_expected_array_found_table_is_error(valid_document, schema: SdhdfSchema) -> None:
+    from bingo_sdhdf.domain.schema_model import FieldSchema
+
+    data = valid_document.find("beam_0/band_0/astronomy_data/data")
+    data.fields = (FieldSchema(name="0", dtype="|S4"),)
+    report = validate_document(valid_document, schema)
+    assert any("expected a data array, found a table" in issue.message for issue in report.errors)
+
+
+def test_expected_table_found_array_is_error(valid_document, schema: SdhdfSchema) -> None:
+    instrument = valid_document.find("configuration/instrument_configuration")
+    instrument.fields = None
+    report = validate_document(valid_document, schema)
+    assert any("expected a table, found a data array" in issue.message for issue in report.errors)
+
+
+def test_enum_check_skips_non_structured_data(valid_document, schema: SdhdfSchema) -> None:
+    import numpy as np
+
+    instrument = valid_document.find("configuration/instrument_configuration")
+    instrument.data = np.zeros(3, dtype="float32")
+    report = validate_document(valid_document, schema)
+    assert not any("not in" in issue.message for issue in report.errors)
