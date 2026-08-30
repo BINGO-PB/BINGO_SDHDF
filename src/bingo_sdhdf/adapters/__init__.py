@@ -16,5 +16,6 @@ Currently provided:
 from __future__ import annotations
 
 from bingo_sdhdf.adapters.hdf5_h5py import Hdf5Reader, Hdf5Writer
+from bingo_sdhdf.adapters.netcdf4 import NetcdfExporter
 
-__all__ = ["Hdf5Reader", "Hdf5Writer"]
+__all__ = ["Hdf5Reader", "Hdf5Writer", "NetcdfExporter"]

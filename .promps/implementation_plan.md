@@ -244,9 +244,23 @@ needed).
   (record → query round-trip, long names not truncated, recorded file still
   validates).
 
-### Phase 5 — Export adapters
+### Phase 5 — Export adapters ✅ delivered
 - Optional netCDF4 exporter built on the same domain model (adapter,
   not baked into the core read/write path).
+
+**Delivered:**
+- `adapters/netcdf4/exporter.py` — `NetcdfExporter` (lazy `netCDF4` import;
+  requires the optional `netcdf` extra). Mapping: groups → netCDF4 groups;
+  data arrays → variables with per-axis dimensions; tables → a netCDF4 group
+  per table with a `row` dimension and one variable per column (netCDF4-python
+  has no compound types; string columns become variable-length `str`);
+  SDHDF `(description, unit, value)` triplets → flat attributes
+  (`NAME`, `NAME_unit`, `NAME_description`), skipping the `"None"` marker.
+- `factory.export_netcdf(path, output=None)` — exports an SDHDF file to
+  `.nc` (default `path` with `.nc` suffix).
+- Tests: `tests/integration/test_netcdf_export.py` (skipped when `netCDF4`
+  is absent) — groups/data arrays, tables-as-groups, lazy documents and
+  array values.
 
 ### Phase 6 — Legacy line (`sdhdf_27`)
 - Minimal, frozen-scope HDF5 reader/writer compatible with Python 2.7
@@ -320,6 +334,6 @@ needed).
 4. ✅ BINGO schema variant (`schemas/bingo_sdhdf_v1.0.json`, `bingo-1.0`) with
    design doc `docs/bingo_schema.md` — **pending collaboration review** of the
    proposed BINGO defaults and field contracts (§6 open questions).
-5. **Next:** Phase 5 export adapters (netCDF4), then Phase 6 legacy line
-   (`sdhdf_27`). (Phases 0–4 delivered: schema, I/O, create, validate,
-   visualize, history/provenance.)
+5. **Next:** Phase 6 legacy line (`sdhdf_27`), then Phase 7 test-suite
+   completion. (Phases 0–5 delivered: schema, I/O, create, validate,
+   visualize, history/provenance, netCDF4 export.)

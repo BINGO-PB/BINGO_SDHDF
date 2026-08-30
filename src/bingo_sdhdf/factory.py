@@ -16,6 +16,7 @@ from pathlib import Path
 
 from bingo_sdhdf.adapters.hdf5_h5py import Hdf5Reader, Hdf5Writer
 from bingo_sdhdf.adapters.json_schema import JsonSchemaRepository
+from bingo_sdhdf.adapters.netcdf4 import NetcdfExporter
 from bingo_sdhdf.application.create import SdhdfBuilder
 from bingo_sdhdf.application.history import HistoryEntry, HistoryRecorder, SoftwareVersion
 from bingo_sdhdf.application.history import query_history as _query_history
@@ -150,3 +151,15 @@ def query_history(path: str | Path) -> tuple[HistoryEntry, ...]:
 def query_software_versions(path: str | Path) -> tuple[SoftwareVersion, ...]:
     """Return the software-version rows of ``path``."""
     return _query_software_versions(read_sdhdf(path, lazy=False))
+
+
+def export_netcdf(path: str | Path, output: str | Path | None = None) -> None:
+    """Export an SDHDF file to NETCDF4 via the optional netCDF4 adapter.
+
+    Args:
+        path: SDHDF file to export.
+        output: destination ``.nc`` path; defaults to ``path`` with a
+            ``.nc`` suffix.
+    """
+    target = Path(output) if output is not None else Path(str(path)).with_suffix(".nc")
+    NetcdfExporter().export(read_sdhdf(path, lazy=False), target)

@@ -62,5 +62,5 @@ mypy_path = "src"
 # numpy's bundled stubs (>= 2.1) use PEP 695 ``type`` statements, which mypy
 # can only parse when targeting Python 3.12 — see python_version above.
 [[tool.mypy.overrides]]
-module = ["h5py.*"]
+module = ["h5py.*", "netCDF4.*"]
 ignore_missing_imports = true

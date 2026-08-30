@@ -68,6 +68,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
   `factory.query_software_versions`. BINGO schema widens `history` /
   `software_versions` fields (e.g. `PROCESS` `|S64`, `PROCESS_LOG` `|S256`) so
   real provenance text round-trips intact.
+- netCDF4 export adapter (Phase 5): `adapters/netcdf4/exporter.py` —
+  `NetcdfExporter` (optional `netcdf` extra, lazy import) maps groups to
+  netCDF4 groups, data arrays to variables, and tables to groups with one
+  variable per column over a `row` dimension; SDHDF triplet attributes become
+  flat `NAME` / `NAME_unit` / `NAME_description` attributes. Wired as
+  `factory.export_netcdf`.
 - Unit tests for the data model and schema attribute contract; integration
   tests for round-trip fidelity against `refs/sdhdf_template_v4.0.hdf`; unit
   tests for the BINGO schema variant (defaults, extensions, structural
