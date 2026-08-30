@@ -1,0 +1,125 @@
+"""One-off script: build ``schemas/sdhdf_v4.0.json`` from the canonical
+reference template (``ref/sdhdf_template_v4.0.hdf``).
+
+Not part of the installed package. Re-run manually if the template is
+updated:
+
+    python tools/generate_v4_schema.py
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import h5py
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+TEMPLATE_PATH = REPO_ROOT / "refs" / "sdhdf_template_v4.0.hdf"
+OUTPUT_PATH = REPO_ROOT / "schemas" / "sdhdf_v4.0.json"
+
+# Group names that represent one instance of a repeatable family, mapped to
+# (schema key, regex matching real instance names).
+REPEATABLE_GROUPS = {
+    "beam_0": ("beam", r"^beam_\d+$"),
+    "band_0": ("band", r"^band_\d+$"),
+}
+
+TRIPLET_SKIP_ATTRS = {
+    "SDHDF_CLASS",
+    "SDHDF_DESCRIPTION",
+    "DIMENSION_LABELS",
+    "DIMENSION_LIST",
+    "REFERENCE_LIST",
+    "CLASS",
+    "UNIT",
+    "FRAME",
+    "DATA_TYPE",
+}
+
+
+def _decode(value: Any) -> str:
+    return value.decode() if isinstance(value, bytes) else str(value)
+
+
+def _class_and_description(obj: h5py.Group | h5py.Dataset) -> tuple[str, str]:
+    sdhdf_class = _decode(obj.attrs["SDHDF_CLASS"][0][2])
+    description = _decode(obj.attrs["SDHDF_DESCRIPTION"][0][2])
+    return sdhdf_class, description
+
+
+def _build_fields(ds: h5py.Dataset) -> list[dict[str, Any]]:
+    fields = []
+    for field_name in ds.dtype.names or ():
+        entry: dict[str, Any] = {"name": field_name, "dtype": str(ds.dtype[field_name])}
+        attr = ds.attrs.get(field_name)
+        if attr is not None:
+            record = attr[0]
+            entry["description"] = _decode(record["description"])
+            unit = _decode(record["unit"])
+            entry["unit"] = None if unit == "None" else unit
+            default = _decode(record["default"])
+            entry["default"] = None if default == "None" else default
+        fields.append(entry)
+    return fields
+
+
+def _build_dataset(ds: h5py.Dataset) -> dict[str, Any]:
+    sdhdf_class, description = _class_and_description(ds)
+    node: dict[str, Any] = {
+        "kind": "dataset",
+        "sdhdf_class": sdhdf_class,
+        "description": description,
+    }
+    if ds.dtype.names:
+        node["fields"] = _build_fields(ds)
+    else:
+        unit = ds.attrs.get("UNIT")
+        if unit is not None:
+            node["unit"] = _decode(unit[0][2]) if hasattr(unit[0], "__getitem__") else _decode(unit)
+        labels = ds.attrs.get("DIMENSION_LABELS")
+        if labels is not None:
+            node["dimension_labels"] = [_decode(v) for v in labels]
+    return node
+
+
+def _build_group(group: h5py.Group) -> dict[str, Any]:
+    sdhdf_class, description = _class_and_description(group)
+    node: dict[str, Any] = {
+        "kind": "group",
+        "sdhdf_class": sdhdf_class,
+        "description": description,
+        "groups": {},
+        "datasets": {},
+    }
+    for name, obj in group.items():
+        if isinstance(obj, h5py.Group):
+            key, pattern = REPEATABLE_GROUPS.get(name, (name, None))
+            child = _build_group(obj)
+            if pattern:
+                child["repeatable"] = True
+                child["name_pattern"] = pattern
+            node["groups"][key] = child
+        else:
+            node["datasets"][name] = _build_dataset(obj)
+    return node
+
+
+def main() -> None:
+    with h5py.File(TEMPLATE_PATH, "r") as f:
+        header = f["metadata/primary_header"]
+        schema = {
+            "version": _decode(header.attrs["HEADER_DEFINITION_VERSION"][0][2]),
+            "header_definition": _decode(header.attrs["HEADER_DEFINITION"][0][2]),
+            "file_format": _decode(header.attrs["FILE_FORMAT"][0][2]),
+            "file_format_version": _decode(header.attrs["FILE_FORMAT_VERSION"][0][2]),
+            "root": _build_group(f),
+        }
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT_PATH.write_text(json.dumps(schema, indent=2, sort_keys=True) + "\n")
+    print(f"Wrote {OUTPUT_PATH}")
+
+
+if __name__ == "__main__":
+    main()

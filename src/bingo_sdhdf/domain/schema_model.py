@@ -1,0 +1,91 @@
+"""Pydantic meta-model describing the SDHDF v4.0 structural schema.
+
+These models describe *the shape of the format itself* (which groups exist,
+which datasets/tables they contain, which fields a table has) — not an
+in-memory representation of a particular observation's data. They are the
+single source of truth consumed by:
+
+- the schema validator (application layer, future Phase 3),
+- the h5py read/write adapter (future Phase 2),
+- any tooling that needs to introspect the SDHDF v4.0 contract.
+
+Instances are produced by a :class:`~bingo_sdhdf.ports.schema_repository.SchemaRepositoryPort`
+implementation (e.g. the JSON-file adapter), never constructed ad hoc from
+hardcoded field lists — see CONTRIBUTING.md.
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class FieldSchema(BaseModel):
+    """A single column of an SDHDF table dataset (``sdhdf_table``)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    name: str
+    dtype: str
+    unit: str | None = None
+    description: str | None = None
+    default: str | None = None
+
+
+class DatasetSchema(BaseModel):
+    """A leaf HDF5 dataset: either a table (has ``fields``) or a data array
+    (``sdhdf_waterfall`` / ``sdhdf_frequency`` / ``sdhdf_flags`` /
+    ``sdhdf_weights``)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: str = Field(default="dataset", frozen=True)
+    sdhdf_class: str
+    description: str | None = None
+    unit: str | None = None
+    dimension_labels: tuple[str, ...] = ()
+    fields: tuple[FieldSchema, ...] | None = None
+
+    @property
+    def is_table(self) -> bool:
+        return self.fields is not None
+
+    def field(self, name: str) -> FieldSchema:
+        """Look up a column by name. Raises ``KeyError`` if absent."""
+        if self.fields is not None:
+            for f in self.fields:
+                if f.name == name:
+                    return f
+        raise KeyError(f"{self.description or 'dataset'!r} has no field {name!r}")
+
+
+class GroupSchema(BaseModel):
+    """An HDF5 group node (e.g. ``beam``, ``band``, ``metadata``,
+    ``configuration``, ``astronomy_data``)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: str = Field(default="group", frozen=True)
+    sdhdf_class: str
+    description: str | None = None
+    repeatable: bool = False
+    name_pattern: str | None = None
+    groups: dict[str, GroupSchema] = Field(default_factory=dict)
+    datasets: dict[str, DatasetSchema] = Field(default_factory=dict)
+
+    def group(self, key: str) -> GroupSchema:
+        return self.groups[key]
+
+    def dataset(self, key: str) -> DatasetSchema:
+        return self.datasets[key]
+
+
+class SdhdfSchema(BaseModel):
+    """Top-level structural schema for one SDHDF header-definition version."""
+
+    model_config = ConfigDict(frozen=True)
+
+    version: str
+    header_definition: str
+    file_format: str
+    file_format_version: str
+    root: GroupSchema

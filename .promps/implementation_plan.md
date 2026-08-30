@@ -1,0 +1,234 @@
+# BINGO_SDHDF — Implementation Plan
+
+> Language note: this project's codebase, documentation, and planning artifacts
+> are maintained in English going forward. The original `todo.md` (Portuguese)
+> is preserved as the source requirements brief.
+
+## 1. Purpose
+
+Build **BINGO_SDHDF**, a Python engine to read, write, validate, and inspect
+files compliant with the SDHDF (Spectral-Domain Hierarchical Data Format)
+standard, for use by the BINGO radio telescope collaboration. The engine is
+schema-driven: the SDHDF hierarchy (groups, datasets, attributes) is described
+in JSON, validated at runtime with Pydantic, and can be customized for
+project-specific metadata extensions without touching the code.
+
+Two coexisting product lines are required:
+- **`sdhdf_3x`** — modern implementation (Python ≥ 3.10), actively developed.
+  Primary target for all new features.
+- **`sdhdf_27`** — legacy, Python 2.7–compatible implementation. Frozen in
+  scope; receives only critical fixes and, occasionally, JSON schema updates
+  needed to stay interoperable with `sdhdf_3x` files. No new features.
+
+## 2. Reference Material Reviewed
+
+- [refs/2402.17973v1.pdf](../refs/2402.17973v1.pdf) — Toomey et al. 2024, "SDHDF:
+  A new file format for spectral-domain radio astronomy data" (design
+  rationale, group/attribute semantics, motivation vs. SDFITS/FITS).
+- [refs/sdhdf_template_v4.0.hdf](../refs/sdhdf_template_v4.0.hdf) — canonical
+  empty-value template for header definition version 4.0. Confirmed structure:
+  - Root attrs: `SDHDF_CLASS`, `SDHDF_DESCRIPTION`.
+  - `beam_{n}/` → `sdhdf_beam`
+    - `band_{n}/` → `sdhdf_band`
+      - `astronomy_data/` (`data`, `flags`, `frequency`, `weights` — all
+        `sdhdf_waterfall`/`sdhdf_flags`/`sdhdf_frequency`/`sdhdf_weights`)
+      - `calibrator_data/` (mirrors `astronomy_data`)
+      - `metadata/` (`observation_parameters`, `calibrator_observation_parameters`)
+    - `metadata/` (`band_parameters`, `calibrator_band_parameters`)
+  - `configuration/` (`instrument_configuration`, `receiver_configuration`,
+    `telescope_configuration`) — `sdhdf_configuration`
+  - `metadata/` (top-level: `primary_header`, `beam_parameters`, `history`,
+    `schedule`, `software_versions`) — `sdhdf_metadata`
+  - Every group/dataset carries `SDHDF_CLASS` + `SDHDF_DESCRIPTION`; structured
+    datasets (tables) use compound HDF5 dtypes with per-field attrs
+    (description, unit, default). Data arrays use `DIMENSION_LABELS` /
+    `DIMENSION_LIST` (HDF5 dimension scales) linking to `frequency`.
+
+These confirm the model is a strict tree of typed nodes (`sdhdf_file`,
+`sdhdf_beam`, `sdhdf_band`, `sdhdf_data`, `sdhdf_metadata`,
+`sdhdf_configuration`, `sdhdf_table`, `sdhdf_waterfall`, `sdhdf_frequency`,
+`sdhdf_flags`, `sdhdf_weights`), each with a well-defined attribute contract —
+exactly the shape that maps to a Pydantic model hierarchy driven by a JSON
+schema registry.
+
+- **Real data file added**: `data/uwl_190830_222632.hdf`. Inspected and found
+  to declare `HEADER_DEFINITION_VERSION = 1.9` (Parkes UWL/Medusa backend),
+  with a materially different attribute convention (flat `FIELD` /
+  `FIELD_UNIT` attrs instead of the v4.0 triplet tuple, `config/` instead of
+  `configuration/`, no `flags`/`weights` datasets, `cal_data_on`/`cal_data_off`
+  split, variable band names like `band_SB0`).
+
+**Scope decision: target SDHDF v4.0 only.** The engine's schema, domain
+models, and I/O adapters are built strictly against `HEADER_DEFINITION_VERSION
+4.0` (the template). Older-version files such as `data/uwl_190830_222632.hdf`
+are kept as a real-world fixture for a possible future migration/import tool,
+but v1.9 support is explicitly out of scope for now — no dual-version
+abstraction in the domain layer.
+
+## 3. Architectural Approach (Hexagonal / Ports & Adapters)
+
+```
+src/bingo_sdhdf/
+  domain/                 # Pydantic models, value objects, SDHDF node types
+  application/            # Use cases: read, write, validate, visualize, history
+  ports/                  # Abstract interfaces (protocols)
+  adapters/
+    hdf5_h5py/            # sdhdf_3x storage adapter (h5py)
+    hdf5_legacy/          # sdhdf_27 storage adapter
+    netcdf4/              # optional export adapter
+    json_schema/          # schema loader/registry adapter
+  cli/                    # command-line entry points
+schemas/
+  sdhdf_v4.json           # canonical structural schema
+  bingo_extensions.json   # project-specific metadata overlay
+tests/
+  unit/
+  integration/            # round-trips against refs/sdhdf_template_v4.0.hdf
+  performance/
+docs/
+```
+
+**Ports (interfaces):** `StorageReaderPort`, `StorageWriterPort`,
+`SchemaRepositoryPort`, `TreeVisualizerPort`, `HistoryRecorderPort`.
+**Adapters:** implement ports per backend (h5py, legacy HDF5 library,
+netCDF4, JSON schema files). Application/use-case layer depends only on
+ports, never on adapters directly → keeps `sdhdf_27` swappable without domain
+changes.
+
+## 4. Phased Roadmap
+
+Phases are ordered by dependency, not calendar time. Each phase ends with a
+concrete, testable deliverable before moving on.
+
+### Phase 0 — Foundations (repo governance) ✅ scaffolded
+- `pyproject.toml` (PEP 621, `src` layout), `README.md`, `LICENSE`,
+  `CONTRIBUTING.md`, `MANIFEST.in`, `CHANGELOG.md`.
+- Tooling: `ruff`/`flake8` + `black`, `mypy` (strict for `sdhdf_3x`),
+  `pytest` + `pytest-cov`, `pre-commit`.
+- Branching/versioning convention (SemVer, trunk-based + short-lived
+  feature branches), Conventional Commits.
+- CI skeleton (GitHub Actions): lint + unit tests on push/PR.
+
+### Phase 1 — Domain model (`sdhdf_3x`) ✅ scaffolded
+- Define Pydantic models for every SDHDF node type identified in §2
+  (`SdhdfFile`, `Beam`, `Band`, `DataGroup`, `Waterfall`, `Frequency`,
+  `Flags`, `Weights`, `MetadataGroup`, `ConfigurationGroup`, generic
+  `TableRecord`).
+- Represent the JSON structural schema (`schemas/sdhdf_v4.json`) as the
+  single source of truth; models are generated/validated against it (avoid
+  duplicating field lists in two places).
+- Support schema customization/overlay (`bingo_extensions.json`) for
+  BINGO-specific metadata fields without forking the base schema.
+- Scope locked to `HEADER_DEFINITION_VERSION = 4.0` (see §2). The schema
+  meta-model normalizes field descriptors to `{name, dtype, unit,
+  description, default}` regardless of how a future adapter extracts them,
+  but only the v4.0 attribute convention (triplet tuples) is implemented now.
+
+**Delivered:**
+- `schemas/sdhdf_v4.0.json` — generated from `refs/sdhdf_template_v4.0.hdf`
+  via `tools/generate_v4_schema.py` (re-run this script if the template is
+  ever updated; do not hand-edit the JSON's structural shape).
+- `src/bingo_sdhdf/domain/schema_model.py` — `FieldSchema`, `DatasetSchema`,
+  `GroupSchema`, `SdhdfSchema` (Pydantic, frozen).
+- `src/bingo_sdhdf/ports/schema_repository.py` — `SchemaRepositoryPort`.
+- `src/bingo_sdhdf/adapters/json_schema/repository.py` — `JsonSchemaRepository`
+  (loads/caches schemas by version from `schemas/*.json`).
+- `tests/unit/test_schema_repository.py` — 9 passing tests covering version
+  lookup, repeatable groups (`beam`, `band`), nested groups, table field
+  lookup, and error paths.
+- `bingo_extensions.json` overlay mechanism: **not yet implemented** — first
+  real BINGO metadata requirements should drive its shape (next step below).
+
+### Phase 2 — I/O engine (`sdhdf_3x`, h5py adapter)
+- Reader: HDF5 → domain tree, lazy dataset loading (avoid materializing
+  large waterfalls in memory unless requested).
+- Writer: domain tree → HDF5, correct attribute contracts (description/
+  unit/default triplets), dimension scales (`DIMENSION_LABELS`,
+  `DIMENSION_LIST`) wired the same way as the reference template.
+- Round-trip fidelity test against `refs/sdhdf_template_v4.0.hdf`.
+
+### Phase 3 — Validation & introspection tools
+- Schema validator: check an arbitrary `.hdf`/`.h5` file against
+  `sdhdf_v4.json` (+ overlay), producing actionable error reports.
+- Tree/metadata visualizer: efficient hierarchical print/inspect (CLI +
+  optionally a rich/textual tree view), without opening full datasets.
+
+### Phase 4 — History & provenance tooling
+- Helpers to append rows to `metadata/history` and
+  `metadata/software_versions` tables consistently (process name,
+  arguments, host, timestamp, log).
+- API for querying processing history of a file.
+
+### Phase 5 — Export adapters
+- Optional netCDF4 exporter built on the same domain model (adapter,
+  not baked into the core read/write path).
+
+### Phase 6 — Legacy line (`sdhdf_27`)
+- Minimal, frozen-scope HDF5 reader/writer compatible with Python 2.7
+  tooling constraints (no Pydantic v2/typing features unavailable in 2.7 —
+  use plain classes/dicts + manual validation, or a vendored lightweight
+  validator).
+- Shares the same JSON schema files as `sdhdf_3x` where practicable, so both
+  lines stay interoperable at the file-format level even though the code
+  does not.
+- Explicitly out of scope: new features, refactors beyond bug fixes.
+
+### Phase 7 — Test suite completion
+- Unit tests per domain model / adapter (isolated, mocked ports).
+- Integration tests: full read→modify→write cycles against the reference
+  template (`refs/sdhdf_template_v4.0.hdf`) and any BINGO sample files added
+  to `tests/integration/fixtures`.
+- Performance tests: large waterfall arrays, chunked I/O, memory-bounded
+  reads — regression thresholds tracked in CI.
+
+### Phase 8 — Documentation
+- API reference (mkdocs/mkdocstrings or Sphinx), architecture decision
+  records (ADRs) for the hexagonal boundaries and the dual py2.7/py3.x
+  strategy, user guide (quickstart, schema customization guide, migration
+  notes from SDFITS where relevant).
+- Repository docs: `README.md`, `CONTRIBUTING.md`, `LICENSE`, `MANIFEST.in`
+  finalized and cross-linked.
+
+### Phase 9 — CI/CD & packaging
+- Matrix CI: `sdhdf_3x` tested on supported modern Python versions;
+  `sdhdf_27` tested in a Python 2.7 container/tox environment kept isolated
+  from the main matrix.
+- Build/publish pipeline (wheel/sdist), version tagging tied to
+  `CHANGELOG.md`.
+
+### Phase 10 — BINGO validation & rollout
+- Validate against real BINGO data samples (not just the empty template).
+- Pilot usage by collaboration members; collect feedback, gaps in schema
+  overlay coverage.
+- Handover checklist: maintainers, issue triage process, support channel.
+
+## 5. Testing Strategy Summary
+
+| Level        | Focus                                                    | Primary fixture |
+|--------------|-----------------------------------------------------------|-----------------|
+| Unit         | Model validation, port contracts, schema loader edge cases | synthetic data |
+| Integration  | Full read/write round-trip, schema validation end-to-end   | `refs/sdhdf_template_v4.0.hdf`, BINGO samples |
+| Performance  | Large dataset I/O, memory footprint, chunking              | synthetic large waterfalls |
+| Contract     | `sdhdf_27` vs `sdhdf_3x` file interoperability              | shared schema fixtures |
+
+## 6. Risks & Mitigations
+
+- **Python 2.7 constraint limits tooling (no Pydantic, limited typing).**
+  Mitigation: keep `sdhdf_27` deliberately minimal and frozen; all rich
+  validation/typing investment goes into `sdhdf_3x`.
+- **Schema drift between JSON definition and Pydantic models.**
+  Mitigation: JSON schema is the single source of truth; add a CI check that
+  fails if models and schema diverge.
+- **HDF5 dimension-scale/reference semantics are easy to get wrong on
+  write.** Mitigation: dedicated round-trip tests against the official
+  template before adding new node types.
+- **Scope creep from BINGO-specific metadata needs.**
+  Mitigation: all customization goes through the schema overlay mechanism
+  (Phase 1), never through ad hoc code branches.
+
+## 7. Immediate Next Steps
+
+1. Approve this plan / adjust phase ordering or scope.
+2. Scaffold Phase 0 (repo governance + tooling) in `src/`, `tests/`,
+   `schemas/`.
+3. Draft `schemas/sdhdf_v4.json` directly from the structure captured in §2.
