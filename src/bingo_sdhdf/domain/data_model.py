@@ -20,12 +20,18 @@ the domain).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
 import numpy as np
 
-from bingo_sdhdf.domain.schema_model import FieldSchema
+from bingo_sdhdf.domain.schema_model import (
+    AttributeSchema,
+    DatasetSchema,
+    FieldSchema,
+    GroupSchema,
+    SdhdfSchema,
+)
 
 __all__ = [
     "DatasetNode",
@@ -33,6 +39,7 @@ __all__ = [
     "LazyDataset",
     "SdhdfDocument",
     "TripletAttribute",
+    "build_document",
 ]
 
 
@@ -133,3 +140,66 @@ class SdhdfDocument:
             else:
                 raise KeyError(f"{part!r} reached a leaf dataset, not a group")
         return node
+
+
+def build_document(schema: SdhdfSchema, *, beams: int = 1, bands: int = 1) -> SdhdfDocument:
+    """Build an empty content tree from a structural schema.
+
+    Repeatable groups (``beam``, ``band``) are instantiated ``beams`` /
+    ``bands`` times with instance names (``beam_0``, ``band_0``, ...);
+    attribute triplets carry the schema defaults; table fields are copied from
+    the schema contract; dataset payloads are left empty (``data=None``) for
+    the caller/builder to fill.
+    """
+    counts = {"beam": beams, "band": bands}
+    root = _build_group(schema.root, "/", counts)
+    return SdhdfDocument(version=schema.version, root=root)
+
+
+def _build_group(schema_group: GroupSchema, name: str, counts: Mapping[str, int]) -> GroupNode:
+    node = GroupNode(
+        name=name,
+        sdhdf_class=schema_group.sdhdf_class,
+        description=schema_group.description,
+        attributes=_build_attributes(schema_group.attributes),
+    )
+    for key, child in schema_group.groups.items():
+        for index in range(counts.get(key, 1)):
+            child_name = f"{key}_{index}" if child.repeatable else key
+            node.groups[child_name] = _build_group(child, child_name, counts)
+    for key, dataset in schema_group.datasets.items():
+        node.datasets[key] = _build_dataset(dataset, key)
+    return node
+
+
+def _build_dataset(schema_dataset: DatasetSchema, name: str) -> DatasetNode:
+    attributes = _build_attributes(schema_dataset.attributes)
+    unit = schema_dataset.unit
+    if unit is None and "UNIT" in attributes:
+        unit = attributes["UNIT"].value
+    return DatasetNode(
+        name=name,
+        sdhdf_class=schema_dataset.sdhdf_class,
+        description=schema_dataset.description,
+        unit=unit,
+        dimension_labels=schema_dataset.dimension_labels,
+        dtype=None,
+        shape=(),
+        attributes=attributes,
+        fields=schema_dataset.fields,
+        data=None,
+    )
+
+
+def _build_attributes(
+    schema_attributes: Mapping[str, AttributeSchema],
+) -> dict[str, TripletAttribute]:
+    return {
+        name: TripletAttribute(
+            name=name,
+            description=attr.description,
+            unit=attr.unit,
+            value=attr.default,
+        )
+        for name, attr in schema_attributes.items()
+    }

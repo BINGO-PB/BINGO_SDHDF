@@ -48,6 +48,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
   `OTHER_PYTHON_LIBRARIES` / `OTHER_C_LIBRARIES` `KEY=VALUE` pairs from a
   list of library names and/or a JSON config file (Python versions via
   `importlib.metadata`, C versions from the config).
+- Schema-driven file creation: `domain/data_model.py::build_document` builds
+  an empty content tree from a schema (instantiating repeatable `beam`/`band`
+  groups), `application/create.py::SdhdfBuilder` fills table rows, data
+  arrays (shapes derived from `band_parameters`), and other libraries, and
+  `factory.create_sdhdf` writes an empty BINGO file (with `|S8` widened
+  `primary_header` fields so the `BINGO` default fits).
 - Unit tests for the data model and schema attribute contract; integration
   tests for round-trip fidelity against `refs/sdhdf_template_v4.0.hdf`; unit
   tests for the BINGO schema variant (defaults, extensions, structural

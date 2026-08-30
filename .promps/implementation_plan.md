@@ -171,10 +171,23 @@ concrete, testable deliverable before moving on.
   `tests/integration/test_reader_writer.py`. 35 tests passing; ruff, mypy
   (strict), and all pre-commit hooks green.
 
-**Not yet in scope:** schema-driven empty-file creation (`create_sdhdf` from
-the schema contract). The BINGO schema variant is delivered (Phase 1); a
-per-file `bingo_extensions.json` overlay remains an option if runtime
-customization is needed, but no longer a Phase 1 blocker.
+**Not yet in scope:** a per-file `bingo_extensions.json` overlay remains an
+option if runtime customization is needed, but is no longer a blocker.
+Schema-driven empty-file creation (`create_sdhdf`) is delivered (see below).
+
+**Delivered (create_sdhdf):**
+- `domain/data_model.py::build_document` — empty content tree from a schema
+  (instantiates repeatable `beam`/`band` groups; attribute triplets carry
+  schema defaults).
+- `application/create.py::SdhdfBuilder` — fills table rows (`set_rows`/
+  `set_row`), data arrays (shapes derived from `band_parameters`),
+  `OTHER_*_LIBRARIES` via `LibraryResolver`, then writes through a
+  `StorageWriterPort`.
+- `factory.create_sdhdf(path, *, version="bingo-1.0", beams, bands)` —
+  writes an empty BINGO file; `primary_header` string fields widened to
+  `|S8` so the `BINGO` default fits.
+- Tests: `tests/unit/test_create.py`, `tests/integration/test_create_sdhdf.py`
+  (round-trip: create → read back → arrays, scales, metadata verified).
 
 ### Phase 3 — Validation & introspection tools
 - Schema validator: check an arbitrary `.hdf`/`.h5` file against
@@ -264,6 +277,6 @@ customization is needed, but no longer a Phase 1 blocker.
 4. ✅ BINGO schema variant (`schemas/bingo_sdhdf_v1.0.json`, `bingo-1.0`) with
    design doc `docs/bingo_schema.md` — **pending collaboration review** of the
    proposed BINGO defaults and field contracts (§6 open questions).
-5. **Next:** schema-driven empty-file creation (`create_sdhdf`) from the
-   schema contract, then Phase 3 validation & introspection tooling (schema
-   validator + tree visualizer), then Phase 4 history/provenance helpers.
+5. **Next:** Phase 3 validation & introspection tooling (schema validator +
+   tree visualizer), then Phase 4 history/provenance helpers. (Schema-driven
+   empty-file creation `create_sdhdf` is delivered.)

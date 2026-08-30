@@ -15,6 +15,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from bingo_sdhdf.adapters.hdf5_h5py import Hdf5Reader, Hdf5Writer
+from bingo_sdhdf.adapters.json_schema import JsonSchemaRepository
+from bingo_sdhdf.application.create import SdhdfBuilder
 from bingo_sdhdf.application.sdhdf import (
     read_sdhdf as _read,
 )
@@ -36,6 +38,11 @@ def default_writer() -> Hdf5Writer:
     return Hdf5Writer()
 
 
+def default_schema_repository() -> JsonSchemaRepository:
+    """Return the default JSON-file-backed schema repository."""
+    return JsonSchemaRepository()
+
+
 def read_sdhdf(path: str | Path, *, lazy: bool = True) -> SdhdfDocument:
     """Read an SDHDF file with the default h5py reader."""
     return _read(path, reader=default_reader(), lazy=lazy)
@@ -44,3 +51,26 @@ def read_sdhdf(path: str | Path, *, lazy: bool = True) -> SdhdfDocument:
 def write_sdhdf(document: SdhdfDocument, path: str | Path) -> None:
     """Write a domain document with the default h5py writer."""
     _write(document, path, writer=default_writer())
+
+
+def create_sdhdf(
+    path: str | Path,
+    *,
+    version: str = "bingo-1.0",
+    beams: int = 1,
+    bands: int = 1,
+    fill_defaults: bool = True,
+) -> None:
+    """Create an (empty) SDHDF file from the schema contract.
+
+    Args:
+        path: output file path.
+        version: schema registry key (default ``"bingo-1.0"``).
+        beams: number of ``beam`` instances to create.
+        bands: number of ``band`` instances per beam.
+        fill_defaults: fill tables with schema-default rows before writing.
+    """
+    builder = SdhdfBuilder(default_schema_repository(), version=version, beams=beams, bands=bands)
+    if fill_defaults:
+        builder.fill_defaults()
+    builder.write(path, writer=default_writer())

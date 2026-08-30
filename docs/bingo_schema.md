@@ -71,9 +71,11 @@ BINGO specifics mapped onto this tree:
 | `TELESCOPE`        | `BINGO` |
 | `NUMBER_OF_BEAMS`  | `28`    |
 
-> These fields are fixed-width `|S4` in v4.0, so BINGO defaults are kept short
-> (`BINGO`) to fit the existing dtype. Longer, BINGO-specific strings live in
-> the configuration tables (§4.2), where the BINGO schema controls the dtype.
+> The v4.0 `INSTRUMENT`, `OBSERVER`, `PROJECT_ID`, `RECEIVER`, `TELESCOPE`
+> fields are fixed-width `|S4`, which cannot hold the 5-character `BINGO`
+> default — the BINGO variant widens them to `|S8`. Longer BINGO-specific
+> strings live in the configuration tables (§4.2), where the BINGO schema
+> controls the dtype.
 
 ### `metadata/beam_parameters`
 

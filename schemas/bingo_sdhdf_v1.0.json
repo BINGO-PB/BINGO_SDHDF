@@ -1190,14 +1190,14 @@
               {
                 "default": "BINGO",
                 "description": "Backend instrument name",
-                "dtype": "|S4",
+                "dtype": "|S8",
                 "name": "INSTRUMENT",
                 "unit": null
               },
               {
                 "default": "BINGO",
                 "description": "Observer name",
-                "dtype": "|S4",
+                "dtype": "|S8",
                 "name": "OBSERVER",
                 "unit": null
               },
@@ -1211,21 +1211,21 @@
               {
                 "default": "BINGO",
                 "description": "Project identifier",
-                "dtype": "|S4",
+                "dtype": "|S8",
                 "name": "PROJECT_ID",
                 "unit": null
               },
               {
                 "default": "BINGO",
                 "description": "Receiver name",
-                "dtype": "|S4",
+                "dtype": "|S8",
                 "name": "RECEIVER",
                 "unit": null
               },
               {
                 "default": "BINGO",
                 "description": "Telescope name",
-                "dtype": "|S4",
+                "dtype": "|S8",
                 "name": "TELESCOPE",
                 "unit": null
               },

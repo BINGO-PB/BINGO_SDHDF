@@ -149,6 +149,16 @@ FIELD_DEFAULTS: list[tuple[list[str], str, str]] = [
     (_CAL_BAND_PARAMETERS, "NUMBER_OF_BINS", "1"),
 ]
 
+# (dataset path, field name, dtype) — widen a standard field's dtype so the
+# BINGO default fits (``|S4`` cannot hold the 5-char "BINGO").
+FIELD_DTYPES: list[tuple[list[str], str, str]] = [
+    (_PRIMARY_HEADER, "INSTRUMENT", "|S8"),
+    (_PRIMARY_HEADER, "OBSERVER", "|S8"),
+    (_PRIMARY_HEADER, "PROJECT_ID", "|S8"),
+    (_PRIMARY_HEADER, "RECEIVER", "|S8"),
+    (_PRIMARY_HEADER, "TELESCOPE", "|S8"),
+]
+
 # (dataset path, fields...) — append BINGO fields to an existing table.
 ADD_FIELDS: list[tuple[list[str], list[dict[str, str | None]]]] = [
     (
@@ -438,6 +448,17 @@ def _set_field_default(dataset: dict[str, object], name: str, default: str) -> N
     raise KeyError(f"no field {name!r} in dataset")
 
 
+def _set_field_dtype(dataset: dict[str, object], name: str, dtype: str) -> None:
+    fields = dataset["fields"]
+    if not isinstance(fields, list):
+        raise ValueError(f"dataset {name!r} has no field list")
+    for field in fields:
+        if isinstance(field, dict) and field.get("name") == name:
+            field["dtype"] = dtype
+            return
+    raise KeyError(f"no field {name!r} in dataset")
+
+
 def _extend_fields(dataset: dict[str, object], new_fields: list[dict[str, str | None]]) -> None:
     fields = dataset["fields"]
     if not isinstance(fields, list):
@@ -475,6 +496,8 @@ def _apply(schema: dict[str, object]) -> None:
     schema["version"] = BINGO_VERSION
     for path, name, default in FIELD_DEFAULTS:
         _set_field_default(_get(schema, path), name, default)
+    for path, name, dtype in FIELD_DTYPES:
+        _set_field_dtype(_get(schema, path), name, dtype)
     for path, fields in ADD_FIELDS:
         _extend_fields(_get(schema, path), fields)
     for path, fields in REPLACE_FIELDS:
