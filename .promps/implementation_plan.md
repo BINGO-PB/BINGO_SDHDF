@@ -139,13 +139,37 @@ concrete, testable deliverable before moving on.
 - `bingo_extensions.json` overlay mechanism: **not yet implemented** — first
   real BINGO metadata requirements should drive its shape (next step below).
 
-### Phase 2 — I/O engine (`sdhdf_3x`, h5py adapter)
+### Phase 2 — I/O engine (`sdhdf_3x`, h5py adapter) ✅ delivered
 - Reader: HDF5 → domain tree, lazy dataset loading (avoid materializing
   large waterfalls in memory unless requested).
 - Writer: domain tree → HDF5, correct attribute contracts (description/
   unit/default triplets), dimension scales (`DIMENSION_LABELS`,
   `DIMENSION_LIST`) wired the same way as the reference template.
 - Round-trip fidelity test against `refs/sdhdf_template_v4.0.hdf`.
+
+**Delivered:**
+- Schema meta-model extended with the full per-node attribute contract
+  (`AttributeSchema` + `attributes` on `GroupSchema` / `DatasetSchema`);
+  `schemas/sdhdf_v4.0.json` regenerated via `tools/generate_v4_schema.py`
+  to capture every `(description, unit, default)` triplet.
+- `src/bingo_sdhdf/domain/data_model.py` — content-tree dataclasses
+  (`TripletAttribute`, `DatasetNode`, `GroupNode`, `SdhdfDocument`) with
+  `LazyDataset` handles for deferred payload loading.
+- `src/bingo_sdhdf/ports/storage.py` — `StorageReaderPort` / `StorageWriterPort`.
+- `src/bingo_sdhdf/adapters/hdf5_h5py/` — `Hdf5Reader` (lazy/eager) and
+  `Hdf5Writer` (reproduces triplets, dimension labels via h5py's dimension
+  API, and dimension scales via `make_scale` / `attach_scale`).
+- `src/bingo_sdhdf/application/sdhdf.py` (port-based use cases) and
+  `src/bingo_sdhdf/factory.py` (composition root wiring the h5py backend).
+- Tests: `tests/unit/test_data_model.py`,
+  `tests/unit/test_schema_attributes.py`,
+  `tests/integration/test_roundtrip.py` (full fidelity vs template),
+  `tests/integration/test_reader_writer.py`. 35 tests passing; ruff, mypy
+  (strict), and all pre-commit hooks green.
+
+**Not yet in scope:** schema-driven empty-file creation (`create_sdhdf` from
+the schema contract) and BINGO metadata overlay (`bingo_extensions.json`),
+which should be driven by the first real BINGO metadata requirements.
 
 ### Phase 3 — Validation & introspection tools
 - Schema validator: check an arbitrary `.hdf`/`.h5` file against
@@ -228,7 +252,12 @@ concrete, testable deliverable before moving on.
 
 ## 7. Immediate Next Steps
 
-1. Approve this plan / adjust phase ordering or scope.
-2. Scaffold Phase 0 (repo governance + tooling) in `src/`, `tests/`,
-   `schemas/`.
-3. Draft `schemas/sdhdf_v4.json` directly from the structure captured in §2.
+1. ✅ Approved; Phase 0 and Phase 1 scaffolded.
+2. ✅ Draft `schemas/sdhdf_v4.0.json` from the structure captured in §2 and
+   keep it in sync via `tools/generate_v4_schema.py`.
+3. ✅ Phase 2 I/O engine (reader/writer, lazy loading, round-trip fidelity).
+4. **Next:** schema-driven empty-file creation (`create_sdhdf`) and/or the
+   `bingo_extensions.json` overlay, once real BINGO metadata requirements
+   are available.
+5. **Next:** Phase 3 validation & introspection tooling (schema validator +
+   tree visualizer), then Phase 4 history/provenance helpers.

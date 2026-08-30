@@ -9,7 +9,7 @@ repos:
     rev: v1.11.2
     hooks:
       - id: mypy
-        additional_dependencies: ["pydantic>=2.6"]
+        additional_dependencies: ["pydantic>=2.6", "numpy>=2.1"]
         args: ["--config-file=pyproject.toml"]
         files: ^src/
   - repo: https://github.com/pre-commit/pre-commit-hooks

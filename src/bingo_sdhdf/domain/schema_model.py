@@ -24,6 +24,22 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class AttributeSchema(BaseModel):
+    """The description/unit/default contract of a single SDHDF attribute.
+
+    SDHDF v4.0 stores attributes as arrays of ``(description, unit, default)``
+    triplets (see ``refs/sdhdf_template_v4.0.hdf``); this model captures the
+    contract for one such attribute so a writer can emit an exact triplet
+    without hardcoding attribute names in an adapter.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    description: str | None = None
+    unit: str | None = None
+    default: str | None = None
+
+
 class FieldSchema(BaseModel):
     """A single column of an SDHDF table dataset (``sdhdf_table``)."""
 
@@ -48,6 +64,7 @@ class DatasetSchema(BaseModel):
     description: str | None = None
     unit: str | None = None
     dimension_labels: tuple[str, ...] = ()
+    attributes: dict[str, AttributeSchema] = Field(default_factory=dict)
     fields: tuple[FieldSchema, ...] | None = None
 
     @property
@@ -74,6 +91,7 @@ class GroupSchema(BaseModel):
     description: str | None = None
     repeatable: bool = False
     name_pattern: str | None = None
+    attributes: dict[str, AttributeSchema] = Field(default_factory=dict)
     groups: dict[str, GroupSchema] = Field(default_factory=dict)
     datasets: dict[str, DatasetSchema] = Field(default_factory=dict)
 

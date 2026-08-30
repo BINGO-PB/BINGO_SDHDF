@@ -12,5 +12,10 @@ application layer and domain layer never import a concrete adapter directly.
 from __future__ import annotations
 
 from bingo_sdhdf.ports.schema_repository import SchemaRepositoryPort
+from bingo_sdhdf.ports.storage import StorageReaderPort, StorageWriterPort
 
-__all__ = ["SchemaRepositoryPort"]
+__all__ = [
+    "SchemaRepositoryPort",
+    "StorageReaderPort",
+    "StorageWriterPort",
+]

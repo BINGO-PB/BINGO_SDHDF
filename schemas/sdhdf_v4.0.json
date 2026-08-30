@@ -3,20 +3,71 @@
   "file_format_version": "5.0",
   "header_definition": "SDHDF",
   "root": {
+    "attributes": {},
     "datasets": {},
     "description": "SDHDF format file or root_ID",
     "groups": {
       "beam": {
+        "attributes": {},
         "datasets": {},
         "description": "SDHDF group containing data products specific to the antenna beam",
         "groups": {
           "band": {
+            "attributes": {},
             "datasets": {},
             "description": "SDHDF group containing data products specific to the frequency band",
             "groups": {
               "astronomy_data": {
+                "attributes": {},
                 "datasets": {
                   "data": {
+                    "attributes": {
+                      "DATA_DESCRIPTION": {
+                        "default": null,
+                        "description": "Data description (Antenna Temperature, Brightness Temperature, Equivalent Point Source Flux Density, other",
+                        "unit": null
+                      },
+                      "DATA_TYPE": {
+                        "default": "float32",
+                        "description": "Data type",
+                        "unit": null
+                      },
+                      "FREQUENCY": {
+                        "default": "frequency",
+                        "description": "Frequency, data array dimension 2",
+                        "unit": null
+                      },
+                      "NORMALISATION_FACTOR": {
+                        "default": "0.0",
+                        "description": "The factor by which the number of samples integrated into each output sample are normalised",
+                        "unit": null
+                      },
+                      "NUMBER_OF_BINS": {
+                        "default": "1",
+                        "description": "Number of phase bins",
+                        "unit": null
+                      },
+                      "PHASE_BIN": {
+                        "default": "bin",
+                        "description": "Phase bins, data array dimension 3",
+                        "unit": null
+                      },
+                      "PRODUCT_TYPE": {
+                        "default": null,
+                        "description": "Product type, data array dimension 1",
+                        "unit": null
+                      },
+                      "TIME": {
+                        "default": "time",
+                        "description": "Integrations, data array dimension 0",
+                        "unit": null
+                      },
+                      "UNIT": {
+                        "default": "counts",
+                        "description": "Data unit, the number of native time samples that are integrated into each output time sample",
+                        "unit": null
+                      }
+                    },
                     "description": "SDHDF astronomy data",
                     "dimension_labels": [
                       "time",
@@ -29,6 +80,38 @@
                     "unit": "counts"
                   },
                   "flags": {
+                    "attributes": {
+                      "DATA_TYPE": {
+                        "default": "boolean",
+                        "description": "Data type",
+                        "unit": null
+                      },
+                      "FLAG_TYPE": {
+                        "default": "Default: 0=not flagged, 1=flagged)",
+                        "description": "Type of flagging method applied",
+                        "unit": null
+                      },
+                      "FREQUENCY": {
+                        "default": "frequency",
+                        "description": "Frequency, data array dimension 2",
+                        "unit": null
+                      },
+                      "PHASE_BIN": {
+                        "default": "bin",
+                        "description": "Phase bins, data array dimension 3",
+                        "unit": null
+                      },
+                      "PRODUCT_TYPE": {
+                        "default": null,
+                        "description": "Product type, data array dimension 1",
+                        "unit": null
+                      },
+                      "TIME": {
+                        "default": "time",
+                        "description": "Integrations, data array dimension 0",
+                        "unit": null
+                      }
+                    },
                     "description": "Flags dataset",
                     "dimension_labels": [
                       "time",
@@ -40,6 +123,33 @@
                     "sdhdf_class": "sdhdf_flags"
                   },
                   "frequency": {
+                    "attributes": {
+                      "DATA_TYPE": {
+                        "default": "float32",
+                        "description": "Data type",
+                        "unit": null
+                      },
+                      "FRAME": {
+                        "default": "topocentric",
+                        "description": "Spectral reference frame (barycentric, topocentric, LSR, other)",
+                        "unit": null
+                      },
+                      "FREQUENCY": {
+                        "default": "frequency",
+                        "description": "Frequency, data array dimension 1",
+                        "unit": null
+                      },
+                      "TIME": {
+                        "default": "time",
+                        "description": "Integrations, data array dimension 0",
+                        "unit": null
+                      },
+                      "UNIT": {
+                        "default": "MHz",
+                        "description": "Data unit",
+                        "unit": null
+                      }
+                    },
                     "description": "Channel centre frequencies",
                     "dimension_labels": [
                       "time",
@@ -50,6 +160,43 @@
                     "unit": "MHz"
                   },
                   "weights": {
+                    "attributes": {
+                      "DATA_TYPE": {
+                        "default": "float32",
+                        "description": "Data type",
+                        "unit": null
+                      },
+                      "FREQUENCY": {
+                        "default": "frequency",
+                        "description": "Frequency, data array dimension 2",
+                        "unit": null
+                      },
+                      "PHASE_BIN": {
+                        "default": "bin",
+                        "description": "Phase bins, data array dimension 3",
+                        "unit": null
+                      },
+                      "PRODUCT_TYPE": {
+                        "default": null,
+                        "description": "Product type, data array dimension 1",
+                        "unit": null
+                      },
+                      "TIME": {
+                        "default": "time",
+                        "description": "Integrations, data array dimension 0",
+                        "unit": null
+                      },
+                      "UNIT": {
+                        "default": "dimensionless",
+                        "description": "Data unit",
+                        "unit": null
+                      },
+                      "WEIGHT_TYPE": {
+                        "default": "Product of the channel bandwidth (Hz) and integration time (s)",
+                        "description": "Type of weighting method applied",
+                        "unit": null
+                      }
+                    },
                     "description": "Weights dataset",
                     "dimension_labels": [
                       "time",
@@ -68,8 +215,61 @@
                 "sdhdf_class": "sdhdf_data"
               },
               "calibrator_data": {
+                "attributes": {},
                 "datasets": {
                   "data": {
+                    "attributes": {
+                      "DATA_DESCRIPTION": {
+                        "default": null,
+                        "description": "Data description (Antenna Temperature, Brightness Temperature, Equivalent Point Source Flux Density, other",
+                        "unit": null
+                      },
+                      "DATA_TYPE": {
+                        "default": "float32",
+                        "description": "Data type",
+                        "unit": null
+                      },
+                      "FREQUENCY": {
+                        "default": "frequency",
+                        "description": "Frequency, data array dimension 2",
+                        "unit": null
+                      },
+                      "NORMALISATION_FACTOR": {
+                        "default": "0.0",
+                        "description": "The factor by which the number of samples integrated into each output bin are normalised",
+                        "unit": null
+                      },
+                      "NUMBER_OF_BINS": {
+                        "default": "1",
+                        "description": "Number of phase bins",
+                        "unit": null
+                      },
+                      "NUMBER_OF_CHANNELS": {
+                        "default": "0",
+                        "description": "Number of frequency channels",
+                        "unit": null
+                      },
+                      "PHASE_BIN": {
+                        "default": "bin",
+                        "description": "Phase bins, data array dimension 3",
+                        "unit": null
+                      },
+                      "PRODUCT_TYPE": {
+                        "default": null,
+                        "description": "Product type, data array dimension 1",
+                        "unit": null
+                      },
+                      "TIME": {
+                        "default": "time",
+                        "description": "Integrations, data array dimension 0",
+                        "unit": null
+                      },
+                      "UNIT": {
+                        "default": "counts",
+                        "description": "Data unit, the number of native time samples that areintegrated into each output time sample",
+                        "unit": null
+                      }
+                    },
                     "description": "SDHDF calibration data",
                     "dimension_labels": [
                       "time",
@@ -82,6 +282,38 @@
                     "unit": "counts"
                   },
                   "flags": {
+                    "attributes": {
+                      "DATA_TYPE": {
+                        "default": "boolean",
+                        "description": "Data type",
+                        "unit": null
+                      },
+                      "FLAG_TYPE": {
+                        "default": "Default: 0=not flagged, 1=flagged)",
+                        "description": "Type of flagging method applied",
+                        "unit": null
+                      },
+                      "FREQUENCY": {
+                        "default": "frequency",
+                        "description": "Frequency, data array dimension 2",
+                        "unit": null
+                      },
+                      "PHASE_BIN": {
+                        "default": "bin",
+                        "description": "Phase bins, data array dimension 3",
+                        "unit": null
+                      },
+                      "PRODUCT_TYPE": {
+                        "default": null,
+                        "description": "Product type, data array dimension 1",
+                        "unit": null
+                      },
+                      "TIME": {
+                        "default": "time",
+                        "description": "Integrations, data array dimension 0",
+                        "unit": null
+                      }
+                    },
                     "description": "Flags dataset",
                     "dimension_labels": [
                       "time",
@@ -93,6 +325,33 @@
                     "sdhdf_class": "sdhdf_flags"
                   },
                   "frequency": {
+                    "attributes": {
+                      "DATA_TYPE": {
+                        "default": "float32",
+                        "description": "Data type",
+                        "unit": null
+                      },
+                      "FRAME": {
+                        "default": "topocentric",
+                        "description": "Spectral reference frame (barycentric, topocentric, LSR, other)",
+                        "unit": null
+                      },
+                      "FREQUENCY": {
+                        "default": "frequency",
+                        "description": "Frequency, data array dimension 1",
+                        "unit": null
+                      },
+                      "TIME": {
+                        "default": "time",
+                        "description": "Integrations, data array dimension 0",
+                        "unit": null
+                      },
+                      "UNIT": {
+                        "default": "MHz",
+                        "description": "Data unit",
+                        "unit": null
+                      }
+                    },
                     "description": "Channel centre frequencies",
                     "dimension_labels": [
                       "time",
@@ -103,6 +362,43 @@
                     "unit": "MHz"
                   },
                   "weights": {
+                    "attributes": {
+                      "DATA_TYPE": {
+                        "default": "float32",
+                        "description": "Data type",
+                        "unit": null
+                      },
+                      "FREQUENCY": {
+                        "default": "frequency",
+                        "description": "Frequency, data array dimension 2",
+                        "unit": null
+                      },
+                      "PHASE_BIN": {
+                        "default": "bin",
+                        "description": "Phase bins, data array dimension 3",
+                        "unit": null
+                      },
+                      "PRODUCT_TYPE": {
+                        "default": null,
+                        "description": "Product type, data array dimension 1",
+                        "unit": null
+                      },
+                      "TIME": {
+                        "default": "time",
+                        "description": "Integrations, data array dimension 0",
+                        "unit": null
+                      },
+                      "UNIT": {
+                        "default": "dimensionless",
+                        "description": "Data unit",
+                        "unit": null
+                      },
+                      "WEIGHT_TYPE": {
+                        "default": "Product of the channel bandwidth (Hz) and integration time (s)",
+                        "description": "Type of weighting method applied",
+                        "unit": null
+                      }
+                    },
                     "description": "Weights dataset",
                     "dimension_labels": [
                       "time",
@@ -121,8 +417,10 @@
                 "sdhdf_class": "sdhdf_data"
               },
               "metadata": {
+                "attributes": {},
                 "datasets": {
                   "calibrator_observation_parameters": {
+                    "attributes": {},
                     "description": "Metadata specific to the observation integrations",
                     "fields": [
                       {
@@ -134,6 +432,7 @@
                     "sdhdf_class": "sdhdf_table"
                   },
                   "observation_parameters": {
+                    "attributes": {},
                     "description": "Metadata specific to the observation integrations",
                     "fields": [
                       {
@@ -157,8 +456,10 @@
             "sdhdf_class": "sdhdf_band"
           },
           "metadata": {
+            "attributes": {},
             "datasets": {
               "band_parameters": {
+                "attributes": {},
                 "description": "Metadata specific to the frequency bands of the antenna beam",
                 "fields": [
                   {
@@ -243,6 +544,7 @@
                 "sdhdf_class": "sdhdf_table"
               },
               "calibrator_band_parameters": {
+                "attributes": {},
                 "description": "Metadata specific to the frequency bands of the antenna beam",
                 "fields": [
                   {
@@ -339,8 +641,10 @@
         "sdhdf_class": "sdhdf_beam"
       },
       "configuration": {
+        "attributes": {},
         "datasets": {
           "instrument_configuration": {
+            "attributes": {},
             "description": "Digital backend instrument configuration",
             "fields": [
               {
@@ -352,6 +656,7 @@
             "sdhdf_class": "sdhdf_table"
           },
           "receiver_configuration": {
+            "attributes": {},
             "description": "Receiver instrument configuration",
             "fields": [
               {
@@ -363,6 +668,7 @@
             "sdhdf_class": "sdhdf_table"
           },
           "telescope_configuration": {
+            "attributes": {},
             "description": "Telescope configuration",
             "fields": [
               {
@@ -380,8 +686,16 @@
         "sdhdf_class": "sdhdf_configuration"
       },
       "metadata": {
+        "attributes": {},
         "datasets": {
           "beam_parameters": {
+            "attributes": {
+              "EQUINOX": {
+                "default": "2000",
+                "description": "Equinox of the coordinates",
+                "unit": "Julian year"
+              }
+            },
             "description": "Metadata specific to the antenna beam",
             "fields": [
               {
@@ -424,6 +738,7 @@
             "sdhdf_class": "sdhdf_table"
           },
           "history": {
+            "attributes": {},
             "description": "Metadata specific to the processing history of the file",
             "fields": [
               {
@@ -473,6 +788,7 @@
             "sdhdf_class": "sdhdf_table"
           },
           "primary_header": {
+            "attributes": {},
             "description": "General observation metadata",
             "fields": [
               {
@@ -585,6 +901,7 @@
             "sdhdf_class": "sdhdf_table"
           },
           "schedule": {
+            "attributes": {},
             "description": "Metadata specific to the scheduling of the observation",
             "fields": [
               {
@@ -596,6 +913,7 @@
             "sdhdf_class": "sdhdf_table"
           },
           "software_versions": {
+            "attributes": {},
             "description": "Metadata specific to software packages used for creating or processing the file",
             "fields": [
               {

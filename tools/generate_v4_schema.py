@@ -31,27 +31,52 @@ REPEATABLE_GROUPS = {
     "band_0": ("band", r"^band_\d+$"),
 }
 
-TRIPLET_SKIP_ATTRS = {
-    "SDHDF_CLASS",
-    "SDHDF_DESCRIPTION",
-    "DIMENSION_LABELS",
-    "DIMENSION_LIST",
-    "REFERENCE_LIST",
-    "CLASS",
-    "UNIT",
-    "FRAME",
-    "DATA_TYPE",
-}
+# Triplet attributes promoted to top-level schema fields (not stored in the
+# per-node ``attributes`` contract).
+PROMOTED_ATTRS = frozenset({"SDHDF_CLASS", "SDHDF_DESCRIPTION"})
+# HDF5-managed or structural attributes never written by hand.
+MANAGED_ATTRS = frozenset({"DIMENSION_LABELS", "DIMENSION_LIST", "REFERENCE_LIST", "CLASS"})
 
 
 def _decode(value: Any) -> str:
     return value.decode() if isinstance(value, bytes) else str(value)
 
 
+def _norm(text: str) -> str | None:
+    """Normalize the literal string ``"None"`` (SDHDF's no-value marker) to
+    ``None``."""
+    return None if text == "None" else text
+
+
 def _class_and_description(obj: h5py.Group | h5py.Dataset) -> tuple[str, str]:
     sdhdf_class = _decode(obj.attrs["SDHDF_CLASS"][0][2])
     description = _decode(obj.attrs["SDHDF_DESCRIPTION"][0][2])
     return sdhdf_class, description
+
+
+def _build_attributes(
+    obj: h5py.Group | h5py.Dataset, *, exclude: frozenset[str] = frozenset()
+) -> dict[str, dict[str, str | None]]:
+    """Capture the full ``(description, unit, default)`` attribute contract.
+
+    Every triplet attribute on ``obj`` (see ``refs/sdhdf_template_v4.0.hdf``)
+    is recorded keyed by its name, so a writer can emit exact triplets without
+    hardcoding attribute names in an adapter. Promoted/managed attributes and
+    table field names (``exclude``) are skipped.
+    """
+    attributes: dict[str, dict[str, str | None]] = {}
+    for name, value in obj.attrs.items():
+        if name in PROMOTED_ATTRS or name in MANAGED_ATTRS or name in exclude:
+            continue
+        if not (hasattr(value, "dtype") and value.dtype.names):
+            continue
+        record = value[0]
+        attributes[name] = {
+            "description": _decode(record["description"]),
+            "unit": _norm(_decode(record["unit"])),
+            "default": _norm(_decode(record["default"])),
+        }
+    return attributes
 
 
 def _build_fields(ds: h5py.Dataset) -> list[dict[str, Any]]:
@@ -76,10 +101,14 @@ def _build_dataset(ds: h5py.Dataset) -> dict[str, Any]:
         "kind": "dataset",
         "sdhdf_class": sdhdf_class,
         "description": description,
+        "attributes": {},
     }
     if ds.dtype.names:
-        node["fields"] = _build_fields(ds)
+        fields = _build_fields(ds)
+        node["fields"] = fields
+        node["attributes"] = _build_attributes(ds, exclude=frozenset(f["name"] for f in fields))
     else:
+        node["attributes"] = _build_attributes(ds)
         unit = ds.attrs.get("UNIT")
         if unit is not None:
             node["unit"] = _decode(unit[0][2]) if hasattr(unit[0], "__getitem__") else _decode(unit)
@@ -95,6 +124,7 @@ def _build_group(group: h5py.Group) -> dict[str, Any]:
         "kind": "group",
         "sdhdf_class": sdhdf_class,
         "description": description,
+        "attributes": _build_attributes(group),
         "groups": {},
         "datasets": {},
     }
