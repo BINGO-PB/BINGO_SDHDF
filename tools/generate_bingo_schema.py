@@ -106,14 +106,18 @@ def _field(
     unit: str | None = None,
     default: str | None = None,
     description: str | None = None,
-) -> dict[str, str | None]:
-    return {
+    values: tuple[str, ...] | None = None,
+) -> dict[str, str | list[str] | None]:
+    field: dict[str, str | list[str] | None] = {
         "name": name,
         "dtype": dtype,
         "unit": unit,
         "default": default,
         "description": description,
     }
+    if values is not None:
+        field["values"] = list(values)
+    return field
 
 
 # (dataset path, field name, default) — override a standard field's default.
@@ -264,7 +268,8 @@ REPLACE_FIELDS: list[tuple[list[str], list[dict[str, str | None]]]] = [
             _field(
                 "MODEL",
                 "|S32",
-                description="Backend model (e.g. Skarab, USRB, Callisto)",
+                values=("Skarab", "USRP", "Callisto", "SDR", "Other"),
+                description="Backend model (Skarab, USRP, Callisto, SDR, Other)",
             ),
             _field("SN", "|S32", description="Backend serial number"),
             _field(
@@ -276,7 +281,8 @@ REPLACE_FIELDS: list[tuple[list[str], list[dict[str, str | None]]]] = [
             _field(
                 "CONNECTION_TYPE",
                 "|S16",
-                description="Physical connection to controller (1GbE, 40GbE, USB, SERIAL, ...)",
+                values=("1GbE", "10GbE", "40GbE", "USB", "SERIAL", "PCIe", "Other"),
+                description="Physical connection between backend and controller",
             ),
             _field(
                 "CORRELATOR_TYPE",
@@ -396,8 +402,16 @@ ADD_DATASETS: list[tuple[list[str], str, str, str, list[dict[str, str | None]]]]
             _field("HDF_VERSION", "|S32", description="HDF5 library version"),
             _field("ASTROPY_VERSION", "|S32", description="Astropy version"),
             _field("NUMPY_VERSION", "|S32", description="NumPy version"),
-            _field("OTHER_PYTHON_LIBRARIES", "|S256", description="Other Python libraries used"),
-            _field("OTHER_C_LIBRARIES", "|S256", description="Other C libraries used"),
+            _field(
+                "OTHER_PYTHON_LIBRARIES",
+                "|S256",
+                description="Other Python libraries, engine-filled KEY=VALUE pairs",
+            ),
+            _field(
+                "OTHER_C_LIBRARIES",
+                "|S256",
+                description="Other C libraries, engine-filled KEY=VALUE pairs",
+            ),
         ],
     ),
 ]

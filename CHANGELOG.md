@@ -39,6 +39,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
   acquisition software and library versions); project metadata
   (`REAL_USER`, `PROJECT_NAME`, `PROJECT_DESCRIPTION`, `PROJECT_PI`) in
   `primary_header`.
+- Enumerated BINGO fields: `FieldSchema` gains `values` (allowed values) so
+  the schema can express enums. Backend `MODEL` is now
+  `Skarab / USRP / Callisto / SDR / Other` and `CONNECTION_TYPE` is
+  `1GbE / 10GbE / 40GbE / USB / SERIAL / PCIe / Other` (SHA256 hashes
+  confirmed in `|S64`).
+- `application/libraries.py::LibraryResolver`: fills
+  `OTHER_PYTHON_LIBRARIES` / `OTHER_C_LIBRARIES` `KEY=VALUE` pairs from a
+  list of library names and/or a JSON config file (Python versions via
+  `importlib.metadata`, C versions from the config).
 - Unit tests for the data model and schema attribute contract; integration
   tests for round-trip fidelity against `refs/sdhdf_template_v4.0.hdf`; unit
   tests for the BINGO schema variant (defaults, extensions, structural

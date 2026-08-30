@@ -41,7 +41,13 @@ class AttributeSchema(BaseModel):
 
 
 class FieldSchema(BaseModel):
-    """A single column of an SDHDF table dataset (``sdhdf_table``)."""
+    """A single column of an SDHDF table dataset (``sdhdf_table``).
+
+    ``values`` carries the allowed values for enumerated fields (e.g. the
+    BINGO backend ``MODEL`` or ``CONNECTION_TYPE``); ``None`` means the field
+    is free-form. A future schema validator can use it to reject out-of-range
+    values, and tooling can use it for completion/validation.
+    """
 
     model_config = ConfigDict(frozen=True)
 
@@ -50,6 +56,7 @@ class FieldSchema(BaseModel):
     unit: str | None = None
     description: str | None = None
     default: str | None = None
+    values: tuple[str, ...] | None = None
 
 
 class DatasetSchema(BaseModel):

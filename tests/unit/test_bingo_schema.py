@@ -199,8 +199,26 @@ def test_backend_bitstream_and_connection(bingo: SdhdfSchema) -> None:
     instrument = bingo.root.group("configuration").dataset("instrument_configuration")
     assert instrument.field("BITSTREAM_NAME").dtype == "|S64"
     assert instrument.field("BITSTREAM_HASH").dtype == "|S64"
+    assert instrument.field("BITSTREAM_HASH").description == "SHA256 hash of the bitstream file"
     assert instrument.field("CONNECTION_TYPE").dtype == "|S16"
     assert instrument.field("SN").dtype == "|S32"
+
+
+def test_backend_model_and_connection_enums(bingo: SdhdfSchema) -> None:
+    instrument = bingo.root.group("configuration").dataset("instrument_configuration")
+    assert instrument.field("MODEL").values == ("Skarab", "USRP", "Callisto", "SDR", "Other")
+    assert instrument.field("CONNECTION_TYPE").values == (
+        "1GbE",
+        "10GbE",
+        "40GbE",
+        "USB",
+        "SERIAL",
+        "PCIe",
+        "Other",
+    )
+    # free-form fields carry no enum
+    assert instrument.field("BITSTREAM_NAME").values is None
+    assert instrument.field("SN").values is None
 
 
 def test_receiver_diagram_contract(bingo: SdhdfSchema) -> None:

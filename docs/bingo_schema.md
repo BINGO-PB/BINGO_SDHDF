@@ -154,11 +154,11 @@ file declares the processing chain; its name and hash are registered.
 | Field                        | dtype    | unit | default          | description                            |
 |------------------------------|----------|------|------------------|----------------------------------------|
 | `NAME`                       | `|S32`   | —    | —                | Backend name                           |
-| `MODEL`                      | `|S32`   | —    | —                | Backend model (Skarab, USRB, Callisto) |
+| `MODEL`                      | `|S32`   | —    | —                | Backend model — enum: `Skarab`, `USRP`, `Callisto`, `SDR`, `Other` |
 | `SN`                         | `|S32`   | —    | —                | Backend serial number                  |
 | `BITSTREAM_NAME`             | `|S64`   | —    | —                | FPGA bitstream file name (processing chain) |
 | `BITSTREAM_HASH`             | `|S64`   | —    | —                | SHA256 hash of the bitstream file      |
-| `CONNECTION_TYPE`            | `|S16`   | —    | —                | Physical connection to controller (1GbE, 40GbE, USB, SERIAL, ...) |
+| `CONNECTION_TYPE`            | `|S16`   | —    | —                | Physical connection to controller — enum: `1GbE`, `10GbE`, `40GbE`, `USB`, `SERIAL`, `PCIe`, `Other` |
 | `CORRELATOR_TYPE`            | `|S16`   | —    | `BINGO Correlator` | Digital backend correlator            |
 | `FFT_LENGTH`                 | `int64`  | —    | `0`              | FFT length in spectral channels        |
 | `CHANNEL_BANDWIDTH`          | `float64`| `Hz` | `0.0`            | Spectral channel bandwidth             |
@@ -185,8 +185,21 @@ acquisition controller computer and its software environment.
 | `HDF_VERSION`                | `|S32`   | HDF5 library version               |
 | `ASTROPY_VERSION`            | `|S32`   | Astropy version                    |
 | `NUMPY_VERSION`              | `|S32`   | NumPy version                      |
-| `OTHER_PYTHON_LIBRARIES`     | `|S256`  | Other Python libraries used        |
-| `OTHER_C_LIBRARIES`          | `|S256`  | Other C libraries used             |
+| `OTHER_PYTHON_LIBRARIES`     | `|S256`  | Other Python libraries, engine-filled `KEY=VALUE` |
+| `OTHER_C_LIBRARIES`          | `|S256`  | Other C libraries, engine-filled `KEY=VALUE`      |
+
+The `OTHER_*_LIBRARIES` values are **not typed by hand**: they are defined in
+the file-builder constructor as a list of library names and/or a JSON config
+file, and the engine (`application/libraries.py::LibraryResolver`) fills the
+`KEY=VALUE` pairs (Python versions via `importlib.metadata`, C versions from
+the config). Example config:
+
+```json
+{
+  "python": {"numpy": "2.5.2", "astropy": "6.1.0"},
+  "c": {"hdf5": "1.14.3", "cfitsio": "4.4.0"}
+}
+```
 
 ### 4.3 Placeholder observation tables filled for BINGO
 
@@ -215,13 +228,15 @@ acquisition controller computer and its software environment.
    correlator `FFT_LENGTH` / `CHANNEL_BANDWIDTH`.
 3. **Polarisation products:** `XXYY` vs a fuller product set
    (`XX, YY, XY, YX` / Stokes `IQUV`)? Does `NUMBER_OF_POLARISATIONS` stay `2`?
-4. **Backend/bitstream:** confirm `MODEL` values (`Skarab`, `USRB`, `Callisto`)
-   and that `BITSTREAM_NAME`/`BITSTREAM_HASH` (SHA256) match the firmware
-   registry. Is the backend ↔ controller `CONNECTION_TYPE` vocabulary
-   (`1GbE`, `40GbE`, `USB`, `SERIAL`) complete?
-5. **Controller:** are all toolchain/library versions needed as individual
-   fields, or should `OTHER_PYTHON_LIBRARIES` / `OTHER_C_LIBRARIES` be free
-   text (key=value) lists?
+4. **Backend/bitstream:** hashes are confirmed as **SHA256 hex (64 chars) in
+   `|S64`**. `MODEL` is an enum (`Skarab`, `USRP`, `Callisto`, `SDR`, `Other`)
+   and `CONNECTION_TYPE` is an enum (`1GbE`, `10GbE`, `40GbE`, `USB`, `SERIAL`,
+   `PCIe`, `Other`) — confirm the vocabulary is complete. Note: an earlier
+   draft used `USRB`; the current enum uses `USRP` — confirm which is intended.
+5. **Other libraries:** defined in the builder constructor as a list of names
+   and/or a JSON file; `application/libraries.py::LibraryResolver` fills the
+   `OTHER_PYTHON_LIBRARIES` / `OTHER_C_LIBRARIES` `KEY=VALUE` pairs (Python
+   via `importlib.metadata`, C from the config). Confirm the JSON layout.
 6. **Project metadata:** should `REAL_USER`, `PROJECT_NAME`,
    `PROJECT_DESCRIPTION`, `PROJECT_PI` live in `primary_header` (as here) or in
    a dedicated project table?

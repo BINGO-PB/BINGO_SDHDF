@@ -802,14 +802,14 @@
               },
               {
                 "default": null,
-                "description": "Other Python libraries used",
+                "description": "Other Python libraries, engine-filled KEY=VALUE pairs",
                 "dtype": "|S256",
                 "name": "OTHER_PYTHON_LIBRARIES",
                 "unit": null
               },
               {
                 "default": null,
-                "description": "Other C libraries used",
+                "description": "Other C libraries, engine-filled KEY=VALUE pairs",
                 "dtype": "|S256",
                 "name": "OTHER_C_LIBRARIES",
                 "unit": null
@@ -831,10 +831,17 @@
               },
               {
                 "default": null,
-                "description": "Backend model (e.g. Skarab, USRB, Callisto)",
+                "description": "Backend model (Skarab, USRP, Callisto, SDR, Other)",
                 "dtype": "|S32",
                 "name": "MODEL",
-                "unit": null
+                "unit": null,
+                "values": [
+                  "Skarab",
+                  "USRP",
+                  "Callisto",
+                  "SDR",
+                  "Other"
+                ]
               },
               {
                 "default": null,
@@ -859,10 +866,19 @@
               },
               {
                 "default": null,
-                "description": "Physical connection to controller (1GbE, 40GbE, USB, SERIAL, ...)",
+                "description": "Physical connection between backend and controller",
                 "dtype": "|S16",
                 "name": "CONNECTION_TYPE",
-                "unit": null
+                "unit": null,
+                "values": [
+                  "1GbE",
+                  "10GbE",
+                  "40GbE",
+                  "USB",
+                  "SERIAL",
+                  "PCIe",
+                  "Other"
+                ]
               },
               {
                 "default": "BINGO Correlator",
