@@ -9,7 +9,7 @@ Vamos desenvolver um formato json compatível com SDHDF e construir um engine pa
 - Documentação
 - Documentos do repositório README, MANIFEST, LICENSE, CONTRIBUTING....
 - nome do projeto BINGO_SDHDF
-- Prepraração e leitura dos metadados hierarquicos file, group, dataset 
+- Prepraração e leitura dos metadados hierarquicos file, group, dataset
 - Ferramentas para history em tabelas de metadas
 - Mecanismo eficiente para visualização da estrutura de arvores e metadados
 - Estrutura geral em json

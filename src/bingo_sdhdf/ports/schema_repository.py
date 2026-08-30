@@ -1,4 +1,10 @@
-"""Port for loading the SDHDF structural schema."""
+"""src/bingo_sdhdf/ports/schema_repository.py
+
+Port for loading the SDHDF structural schema.
+
+# BINGO Collaboration
+# @BINGO-PB
+"""
 
 from __future__ import annotations
 

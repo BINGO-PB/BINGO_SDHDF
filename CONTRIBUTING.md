@@ -1,5 +1,9 @@
 # Contributing to BINGO_SDHDF
 
+> Design decisions and mandatory quality standards (module docstring header,
+> type-annotation policy, logging conventions, loop-variable naming) live in
+> [AGENTS.md](AGENTS.md) — read it before opening a PR.
+
 ## Workflow
 
 - Trunk-based development on `main`; short-lived feature branches

@@ -1,7 +1,12 @@
-"""Ports: abstract interfaces the application layer depends on.
+"""src/bingo_sdhdf/ports/__init__.py
+
+Ports: abstract interfaces the application layer depends on.
 
 Adapters (in :mod:`bingo_sdhdf.adapters`) implement these protocols; the
 application layer and domain layer never import a concrete adapter directly.
+
+# BINGO Collaboration
+# @BINGO-PB
 """
 
 from __future__ import annotations

@@ -1,3 +1,12 @@
+"""tests/unit/test_schema_repository.py
+
+Unit tests for the JSON-backed SDHDF v4.0 schema repository and domain
+schema meta-model.
+
+# BINGO Collaboration
+# @BINGO-PB
+"""
+
 from __future__ import annotations
 
 from pathlib import Path

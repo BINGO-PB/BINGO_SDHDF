@@ -1,3 +1,11 @@
+"""tests/conftest.py
+
+Shared pytest fixtures for the BINGO_SDHDF test suite.
+
+# BINGO Collaboration
+# @BINGO-PB
+"""
+
 from __future__ import annotations
 
 from pathlib import Path

@@ -51,7 +51,7 @@ src = ["src", "tests"]
 target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "N"]
+select = ["E", "F", "I", "UP", "B", "N", "G"]
 
 [tool.mypy]
 python_version = "3.10"

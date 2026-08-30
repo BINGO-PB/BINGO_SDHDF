@@ -20,3 +20,12 @@ repos:
       - id: check-yaml
       - id: check-added-large-files
         args: ["--maxkb=2048"]
+      - id: detect-private-key
+  - repo: local
+    hooks:
+      - id: check-module-header
+        name: check-module-header
+        description: "Validate module docstring header (path + BINGO Collaboration markers), see AGENTS.md"
+        entry: python tools/check_module_header.py
+        language: system
+        files: ^(src|tests|tools)/.*\.py$

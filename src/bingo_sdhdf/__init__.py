@@ -1,4 +1,6 @@
-"""BINGO_SDHDF: schema-driven SDHDF v4.0 read/write engine.
+"""src/bingo_sdhdf/__init__.py
+
+BINGO_SDHDF: schema-driven SDHDF v4.0 read/write engine.
 
 Package layout follows a hexagonal (ports & adapters) architecture:
 
@@ -9,6 +11,9 @@ Package layout follows a hexagonal (ports & adapters) architecture:
 - :mod:`bingo_sdhdf.adapters` — concrete implementations of the ports
   (e.g. JSON-file-backed schema repository, h5py-backed storage).
 - :mod:`bingo_sdhdf.application` — use cases orchestrating domain + ports.
+
+# BINGO Collaboration
+# @BINGO-PB
 """
 
 from __future__ import annotations

@@ -1,4 +1,10 @@
-"""JSON-file-backed :class:`~bingo_sdhdf.ports.schema_repository.SchemaRepositoryPort`."""
+"""src/bingo_sdhdf/adapters/json_schema/repository.py
+
+JSON-file-backed :class:`~bingo_sdhdf.ports.schema_repository.SchemaRepositoryPort`.
+
+# BINGO Collaboration
+# @BINGO-PB
+"""
 
 from __future__ import annotations
 

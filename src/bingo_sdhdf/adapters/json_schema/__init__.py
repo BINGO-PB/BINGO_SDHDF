@@ -1,4 +1,10 @@
-"""JSON-schema-file adapter package."""
+"""src/bingo_sdhdf/adapters/json_schema/__init__.py
+
+JSON-schema-file adapter package.
+
+# BINGO Collaboration
+# @BINGO-PB
+"""
 
 from __future__ import annotations
 

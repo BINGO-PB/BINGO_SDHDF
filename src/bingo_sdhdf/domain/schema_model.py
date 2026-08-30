@@ -1,4 +1,6 @@
-"""Pydantic meta-model describing the SDHDF v4.0 structural schema.
+"""src/bingo_sdhdf/domain/schema_model.py
+
+Pydantic meta-model describing the SDHDF v4.0 structural schema.
 
 These models describe *the shape of the format itself* (which groups exist,
 which datasets/tables they contain, which fields a table has) — not an
@@ -12,6 +14,9 @@ single source of truth consumed by:
 Instances are produced by a :class:`~bingo_sdhdf.ports.schema_repository.SchemaRepositoryPort`
 implementation (e.g. the JSON-file adapter), never constructed ad hoc from
 hardcoded field lists — see CONTRIBUTING.md.
+
+# BINGO Collaboration
+# @BINGO-PB
 """
 
 from __future__ import annotations

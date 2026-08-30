@@ -1,10 +1,15 @@
-"""One-off script: build ``schemas/sdhdf_v4.0.json`` from the canonical
-reference template (``ref/sdhdf_template_v4.0.hdf``).
+"""tools/generate_v4_schema.py
+
+One-off script: build ``schemas/sdhdf_v4.0.json`` from the canonical
+reference template (``refs/sdhdf_template_v4.0.hdf``).
 
 Not part of the installed package. Re-run manually if the template is
 updated:
 
     python tools/generate_v4_schema.py
+
+# BINGO Collaboration
+# @BINGO-PB
 """
 
 from __future__ import annotations

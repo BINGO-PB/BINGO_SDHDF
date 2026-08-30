@@ -27,6 +27,9 @@ jobs:
           ruff check .
           ruff format --check .
 
+      - name: Check module docstring headers
+        run: find src tests tools -name "*.py" -print0 | xargs -0 python tools/check_module_header.py
+
       - name: Type check (mypy)
         run: mypy src
 
