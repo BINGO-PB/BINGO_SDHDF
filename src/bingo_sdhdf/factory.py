@@ -12,6 +12,7 @@ default for ``sdhdf_3x``.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 
 from bingo_sdhdf.adapters.hdf5_h5py import Hdf5Reader, Hdf5Writer
@@ -21,6 +22,11 @@ from bingo_sdhdf.application.create import SdhdfBuilder
 from bingo_sdhdf.application.history import HistoryEntry, HistoryRecorder, SoftwareVersion
 from bingo_sdhdf.application.history import query_history as _query_history
 from bingo_sdhdf.application.history import query_software_versions as _query_software_versions
+from bingo_sdhdf.application.observations import collect_system_info as _collect_system_info
+from bingo_sdhdf.application.observations import init_observation as _init_observation
+from bingo_sdhdf.application.observations import (
+    load_observation_metadata as _load_observation_metadata,
+)
 from bingo_sdhdf.application.sdhdf import (
     read_sdhdf as _read,
 )
@@ -163,3 +169,42 @@ def export_netcdf(path: str | Path, output: str | Path | None = None) -> None:
     """
     target = Path(output) if output is not None else Path(str(path)).with_suffix(".nc")
     NetcdfExporter().export(read_sdhdf(path, lazy=False), target)
+
+
+def load_observation_metadata(path: str | Path) -> dict[str, object]:
+    """Load an observation-metadata JSON template (see ``refs/``)."""
+    return _load_observation_metadata(path)
+
+
+def collect_system_info() -> dict[str, str]:
+    """Collect live facts about the acquisition host (controller row)."""
+    return _collect_system_info()
+
+
+def init_observation(
+    path: str | Path,
+    *,
+    metadata_path: str | Path | None = None,
+    metadata: Mapping[str, object] | None = None,
+    version: str = "bingo-1.0",
+    beams: int = 1,
+    bands: int = 1,
+    include_system: bool = True,
+) -> None:
+    """Create an SDHDF file from an observation-metadata template.
+
+    Provide exactly one of ``metadata_path`` (a JSON template) or ``metadata``
+    (a dict). Live controller facts are collected and merged into the
+    controller row unless ``include_system=False``.
+    """
+    _init_observation(
+        path,
+        metadata_path=metadata_path,
+        metadata=metadata,
+        schema_repository=default_schema_repository(),
+        writer=default_writer(),
+        version=version,
+        beams=beams,
+        bands=bands,
+        include_system=include_system,
+    )

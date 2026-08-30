@@ -132,6 +132,18 @@ project adheres to [Semantic Versioning](https://semver.org/).
   appended in place with h5py is read straight back by the engine. All code
   cells verified to run; runtime outputs go to `notebooks/_stream_data/`
   (gitignored).
+- Observation-metadata template and dataset initializer:
+  `refs/observation_metadata.json` is a fill-in JSON template for a BINGO
+  observation (project, observation/primary header, instrument, receiver,
+  telescope, band, beam, controller, library lists) with field names matching
+  the `bingo-1.0` schema. `application/observations.py` provides
+  `load_observation_metadata` (template loader), `collect_system_info` (live
+  host facts: hostname, user, OS, kernel, CPU, Python, GCC, IP, MAC, h5py/
+  numpy/astropy versions), `build_observation` (maps template + system info
+  onto an `SdhdfBuilder`, ignoring unknown keys and `[system]` sentinels), and
+  `init_observation` (creates the file). Exposed as
+  `factory.init_observation` / `factory.collect_system_info` /
+  `factory.load_observation_metadata`. The template ships in the sdist.
 
 - `[tool.mypy] python_version` raised to 3.12 and pre-commit mypy hook now
   installs `numpy` as an additional dependency: numpy's bundled type stubs
