@@ -122,6 +122,16 @@ project adheres to [Semantic Versioning](https://semver.org/).
   `JsonSchemaRepository.DEFAULT_SCHEMAS_DIR` resolves to the bundled schemas
   when installed or the repo-root `schemas/` in a source checkout — fixing
   an empty default schema registry in wheel installs.
+- Example notebook (`notebooks/acquisition_streaming.ipynb`): a realistic
+  streaming-acquisition use case — a simulated acquisition loop yields one
+  `(1, 2, 1500, 1)` float32 waterfall dump per second (continuum + drifting
+  HI-like line + noise), dumps are flushed in batches through the engine's
+  read → append → write cycle into an SDHDF v4.0 file, provenance is recorded
+  via `record_history`, the file is validated against `bingo-1.0`, an ASCII
+  waterfall shows the drifting line, and a chunked/extendable `data` dataset
+  appended in place with h5py is read straight back by the engine. All code
+  cells verified to run; runtime outputs go to `notebooks/_stream_data/`
+  (gitignored).
 
 - `[tool.mypy] python_version` raised to 3.12 and pre-commit mypy hook now
   installs `numpy` as an additional dependency: numpy's bundled type stubs

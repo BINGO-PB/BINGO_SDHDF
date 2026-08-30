@@ -17,6 +17,9 @@ htmlcov/
 # Docs (mkdocs build output)
 site/
 
+# Notebook runtime outputs
+notebooks/_stream_data/
+
 # Editors / OS
 .vscode/
 .DS_Store

@@ -65,11 +65,12 @@ line-length = 100
 src = ["src", "tests"]
 target-version = "py310"
 # sdhdf_27 is the frozen Python 2.7-compatible legacy line: it deliberately
-# avoids f-strings/annotations that ruff's UP rules would demand. docs/ holds
-# markdown prose with illustrative code fences (not engine source) and is
-# intentionally excluded so ruff's markdown code-fence formatting (newer than
-# the pinned pre-commit ruff) does not fight hand-written examples.
-extend-exclude = ["sdhdf_27", "docs"]
+# avoids f-strings/annotations that ruff's UP rules would demand. docs/ and
+# notebooks/ hold markdown prose / Jupyter cells with illustrative code (not
+# engine source) and are intentionally excluded so ruff's notebook/markdown
+# linting and formatting (newer than the pinned pre-commit ruff) do not fight
+# hand-written examples.
+extend-exclude = ["sdhdf_27", "docs", "notebooks"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "N", "G"]
