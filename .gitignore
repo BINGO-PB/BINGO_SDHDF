@@ -14,6 +14,9 @@ venv/
 .coverage
 htmlcov/
 
+# Docs (mkdocs build output)
+site/
+
 # Editors / OS
 .vscode/
 .DS_Store

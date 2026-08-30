@@ -94,6 +94,19 @@ project adheres to [Semantic Versioning](https://semver.org/).
   covering large waterfalls, chunked-storage reads, and memory-bounded lazy
   reads. Coverage rose to ~99% (163 tests); a `performance` marker was added
   to the pytest config.
+- Documentation (Phase 8): mkdocs site (`mkdocs.yml`, new `docs` extra) with
+  an auto-generated API reference (`docs/api/reference.md` via
+  `mkdocstrings[python]`), a home page with an architecture diagram, and
+  repo-level docs (implementation plan, `AGENTS.md`, `CHANGELOG.md`,
+  `LICENSE`) inlined without drift via `pymdownx.snippets`. Added
+  architecture decision records (`docs/adr/0001-hexagonal-architecture.md`,
+  `0002-dual-product-line-sdhdf-27.md`,
+  `0003-json-schema-single-source-of-truth.md`) and a user guide
+  (`docs/user-guide/`: quickstart, schema customization, legacy line,
+  SDFITS migration). `README.md` rewritten and cross-linked; `CONTRIBUTING.md`
+  gained architecture/ADR and documentation sections; `MANIFEST.in` now ships
+  `AGENTS.md`, `mkdocs.yml`, and `docs/**`; `site/` ignored; `docs/` excluded
+  from ruff (markdown code fences are illustrative).
 
 ### Changed
 

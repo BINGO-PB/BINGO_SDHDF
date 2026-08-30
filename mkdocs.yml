@@ -1,0 +1,67 @@
+site_name: BINGO_SDHDF
+site_description: Schema-driven SDHDF v4.0 read/write/validate/inspect engine for the BINGO radio telescope collaboration.
+site_url: https://bingo-collaboration.github.io/bingo-sdhdf/
+repo_url: https://github.com/bingo-collaboration/bingo-sdhdf
+copyright: BSD-3-Clause — BINGO Collaboration
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.expand
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: cyan
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: cyan
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.snippets:
+      base_path: [".", "docs"]
+      check_paths: true
+
+plugins:
+  - search
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths: [src]
+          options:
+            show_source: false
+            show_root_heading: true
+            show_if_no_docstring: true
+            members_order: source
+            heading_level: 3
+
+nav:
+  - Home: index.md
+  - User guide:
+      - Quickstart: user-guide/quickstart.md
+      - Schema customization: user-guide/schema-customization.md
+      - Legacy line (sdhdf_27): user-guide/legacy-line.md
+      - Migrating from SDFITS: user-guide/migration-from-sdfits.md
+  - BINGO schema:
+      - BINGO schema (v1.0 proposal): bingo_schema.md
+  - API reference: api/reference.md
+  - Architecture decisions:
+      - 0001 Hexagonal architecture: adr/0001-hexagonal-architecture.md
+      - 0002 Dual product line: adr/0002-dual-product-line-sdhdf-27.md
+      - 0003 Schema as source of truth: adr/0003-json-schema-single-source-of-truth.md
+  - Reference:
+      - Implementation plan: reference/implementation-plan.md
+      - Collaboration guide (AGENTS): reference/agents.md
+      - Changelog: reference/changelog.md
+      - License: reference/license.md

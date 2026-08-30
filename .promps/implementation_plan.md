@@ -328,13 +328,37 @@ Phase 9 (CI).
 - **Coverage rose from 96% → 99%** (the single remaining uncovered line is
   a defensive fallback unreachable with numpy 2.x), **116 → 163 tests**.
 
-### Phase 8 — Documentation
+### Phase 8 — Documentation ✅ delivered
 - API reference (mkdocs/mkdocstrings or Sphinx), architecture decision
   records (ADRs) for the hexagonal boundaries and the dual py2.7/py3.x
   strategy, user guide (quickstart, schema customization guide, migration
   notes from SDFITS where relevant).
 - Repository docs: `README.md`, `CONTRIBUTING.md`, `LICENSE`, `MANIFEST.in`
   finalized and cross-linked.
+
+**Delivered:**
+- **mkdocs site** (`mkdocs.yml`, new `docs` extra):
+  - `docs/index.md` — home with a mermaid architecture diagram;
+  - `docs/api/reference.md` — auto-generated API reference via
+    `mkdocstrings[python]` (`paths: [src]`), grouped by layer
+    (factory / domain / ports / application / adapters);
+  - repo-level files inlined without drift via `pymdownx.snippets`
+    (`docs/reference/`): implementation plan, `AGENTS.md`, `CHANGELOG.md`,
+    `LICENSE`. `mkdocs build` succeeds; the only residual strict-mode
+    warnings are GitHub-relative links inside the inlined source docs.
+- **ADRs** (`docs/adr/`): 0001 hexagonal (ports & adapters) architecture,
+  0002 dual product line (modern `sdhdf_3x` + frozen `sdhdf_27`), 0003 JSON
+  schema as single source of truth.
+- **User guide** (`docs/user-guide/`): quickstart, schema customization
+  (how the BINGO variant is derived), legacy line (`sdhdf_27`), migration
+  notes from SDFITS/FITS.
+- **Repository docs finalized & cross-linked:** `README.md` rewritten
+  (features, corrected `refs/` layout, docs + ADR links, `mkdocs serve`);
+  `CONTRIBUTING.md` gained an architecture/ADR section and a Documentation
+  section; `MANIFEST.in` now ships `AGENTS.md`, `mkdocs.yml`, and `docs/**`;
+  `site/` added to `.gitignore`; `docs/` excluded from ruff (markdown code
+  fences are illustrative, and ruff's newer markdown formatting conflicts
+  with the pinned pre-commit ruff).
 
 ### Phase 9 — CI/CD & packaging
 - Matrix CI: `sdhdf_3x` tested on supported modern Python versions;
@@ -389,5 +413,11 @@ Phase 9 (CI).
    mocked-port contract tests, adapter edge cases, full read→modify→write
    integration cycles, and a `performance`-marked suite (large waterfalls,
    chunked I/O, memory-bounded lazy reads).
-7. **Next:** Phase 8 documentation (API reference, ADRs, user guide), then
-   Phase 9 CI (incl. a py2.7 container check for `sdhdf_27`).
+7. ✅ Phase 8 documentation delivered — mkdocs site with an auto-generated
+   API reference (mkdocstrings), ADRs (hexagonal / dual line / schema as
+   source of truth), a user guide (quickstart, schema customization, legacy
+   line, SDFITS migration), and finalized/cross-linked repo docs
+   (`README.md`, `CONTRIBUTING.md`, `LICENSE`, `MANIFEST.in`).
+8. **Next:** Phase 9 CI/CD & packaging — matrix CI (modern Python versions +
+   a py2.7 container check for `sdhdf_27`), wheel/sdist publish, version
+   tagging tied to `CHANGELOG.md`.

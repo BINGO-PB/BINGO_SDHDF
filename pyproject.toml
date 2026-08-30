@@ -34,6 +34,11 @@ dev = [
     "mypy>=1.10",
     "pre-commit>=3.7",
 ]
+docs = [
+    "mkdocs>=1.6",
+    "mkdocs-material>=9.5",
+    "mkdocstrings[python]>=0.26",
+]
 
 [project.urls]
 Repository = "https://github.com/bingo-collaboration/bingo-sdhdf"
@@ -53,8 +58,11 @@ line-length = 100
 src = ["src", "tests"]
 target-version = "py310"
 # sdhdf_27 is the frozen Python 2.7-compatible legacy line: it deliberately
-# avoids f-strings/annotations that ruff's UP rules would demand.
-extend-exclude = ["sdhdf_27"]
+# avoids f-strings/annotations that ruff's UP rules would demand. docs/ holds
+# markdown prose with illustrative code fences (not engine source) and is
+# intentionally excluded so ruff's markdown code-fence formatting (newer than
+# the pinned pre-commit ruff) does not fight hand-written examples.
+extend-exclude = ["sdhdf_27", "docs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "N", "G"]

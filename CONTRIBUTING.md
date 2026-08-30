@@ -39,5 +39,25 @@ pre-commit install
   domain models consume the schema, they do not hardcode field lists that
   duplicate it.
 
+The rationale behind these rules lives in the architecture decision records
+under [`docs/adr/`](docs/adr/0001-hexagonal-architecture.md) — read them (and
+[AGENTS.md](AGENTS.md)) before proposing a change to the layering.
+
 See [.promps/implementation_plan.md](.promps/implementation_plan.md) for the
 full roadmap and rationale.
+
+## Documentation
+
+User & API docs live under [`docs/`](docs/index.md) and are built with
+[mkdocs](https://www.mkdocs.org/) + `mkdocstrings` (auto-generated API
+reference from docstrings).
+
+```bash
+pip install -e ".[docs]"
+mkdocs serve        # local preview
+mkdocs build        # build ./site (no drift; links to repo files stay GitHub-relative)
+```
+
+When you change a public function/class, keep its docstring accurate — it is
+the API reference. New ADRs for non-trivial architecture decisions are
+welcome under `docs/adr/`.
