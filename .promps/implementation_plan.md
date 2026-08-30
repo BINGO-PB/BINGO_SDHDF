@@ -189,11 +189,33 @@ Schema-driven empty-file creation (`create_sdhdf`) is delivered (see below).
 - Tests: `tests/unit/test_create.py`, `tests/integration/test_create_sdhdf.py`
   (round-trip: create → read back → arrays, scales, metadata verified).
 
-### Phase 3 — Validation & introspection tools
+### Phase 3 — Validation & introspection tools ✅ delivered
 - Schema validator: check an arbitrary `.hdf`/`.h5` file against
   `sdhdf_v4.json` (+ overlay), producing actionable error reports.
 - Tree/metadata visualizer: efficient hierarchical print/inspect (CLI +
   optionally a rich/textual tree view), without opening full datasets.
+
+**Delivered:**
+- `application/validate.py` — `ValidationIssue` / `ValidationReport` and
+  `validate_document(document, schema)` / `validate_sdhdf(path, version, ...)`.
+  Reports errors/warnings for unexpected/missing groups and datasets,
+  `SDHDF_CLASS` mismatches, table-field mismatches and out-of-range enum
+  values (the `"None"` marker is treated as unset). Loads only table rows for
+  enum checks — waterfalls are never read.
+- `application/visualize.py` — `render_tree(document)` / `visualize_sdhdf(...)`:
+  metadata-only hierarchical text rendering (class, dtype, shape, labels,
+  field count).
+- `factory.validate_sdhdf(path, version="bingo-1.0")` and
+  `factory.visualize_sdhdf(path)` composition-root helpers.
+- Tests: `tests/unit/test_validate.py`, `tests/unit/test_visualize.py`,
+  `tests/integration/test_validate_file.py` (created BINGO file valid vs
+  `bingo-1.0`; template valid vs `4.0`; BINGO file not strict-valid vs `4.0`
+  because it replaces the placeholder tables; corrupted `SDHDF_CLASS`
+  detected).
+
+**Not yet in scope:** a rich/textual (`rich`) tree view and a CLI entry point
+(a `TreeVisualizerPort` can be added when a second rendering backend is
+needed).
 
 ### Phase 4 — History & provenance tooling
 - Helpers to append rows to `metadata/history` and
@@ -277,6 +299,6 @@ Schema-driven empty-file creation (`create_sdhdf`) is delivered (see below).
 4. ✅ BINGO schema variant (`schemas/bingo_sdhdf_v1.0.json`, `bingo-1.0`) with
    design doc `docs/bingo_schema.md` — **pending collaboration review** of the
    proposed BINGO defaults and field contracts (§6 open questions).
-5. **Next:** Phase 3 validation & introspection tooling (schema validator +
-   tree visualizer), then Phase 4 history/provenance helpers. (Schema-driven
-   empty-file creation `create_sdhdf` is delivered.)
+5. **Next:** Phase 4 history/provenance helpers (`metadata/history`,
+   `software_versions`), then Phase 5 export adapters. (Phases 0–3 delivered,
+   including schema-driven `create_sdhdf`.)

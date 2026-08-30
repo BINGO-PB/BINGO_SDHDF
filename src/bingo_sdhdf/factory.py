@@ -23,6 +23,9 @@ from bingo_sdhdf.application.sdhdf import (
 from bingo_sdhdf.application.sdhdf import (
     write_sdhdf as _write,
 )
+from bingo_sdhdf.application.validate import ValidationReport
+from bingo_sdhdf.application.validate import validate_sdhdf as _validate
+from bingo_sdhdf.application.visualize import visualize_sdhdf as _visualize
 from bingo_sdhdf.domain.data_model import SdhdfDocument
 
 
@@ -74,3 +77,20 @@ def create_sdhdf(
     if fill_defaults:
         builder.fill_defaults()
     builder.write(path, writer=default_writer())
+
+
+def validate_sdhdf(path: str | Path, *, version: str = "bingo-1.0") -> ValidationReport:
+    """Validate ``path`` against ``version``'s schema with the default
+    reader and schema repository."""
+    return _validate(
+        path,
+        version=version,
+        schema_repository=default_schema_repository(),
+        reader=default_reader(),
+    )
+
+
+def visualize_sdhdf(path: str | Path) -> str:
+    """Render ``path``'s content tree (metadata only) with the default
+    reader."""
+    return _visualize(path, reader=default_reader())

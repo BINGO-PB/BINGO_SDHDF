@@ -54,6 +54,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   arrays (shapes derived from `band_parameters`), and other libraries, and
   `factory.create_sdhdf` writes an empty BINGO file (with `|S8` widened
   `primary_header` fields so the `BINGO` default fits).
+- Validation & introspection (Phase 3): `application/validate.py` — schema
+  validator producing `ValidationReport` of errors/warnings (missing/
+  unexpected groups and datasets, `SDHDF_CLASS` mismatches, table-field and
+  enum violations); `application/visualize.py` — metadata-only hierarchical
+  tree renderer; wired as `factory.validate_sdhdf` / `factory.visualize_sdhdf`.
 - Unit tests for the data model and schema attribute contract; integration
   tests for round-trip fidelity against `refs/sdhdf_template_v4.0.hdf`; unit
   tests for the BINGO schema variant (defaults, extensions, structural
