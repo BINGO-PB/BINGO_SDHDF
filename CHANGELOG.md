@@ -78,6 +78,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
   tests for round-trip fidelity against `refs/sdhdf_template_v4.0.hdf`; unit
   tests for the BINGO schema variant (defaults, extensions, structural
   identity with v4.0, generator reproducibility).
+- Legacy line (Phase 6): `sdhdf_27/` — a frozen-scope HDF5 reader/writer
+  written in a Python 2.7 + 3.x compatible subset (no type annotations,
+  f-strings, or dataclasses), interoperable with the modern line at the file
+  level: `reader.py` loads an SDHDF file into a dict tree and `writer.py`
+  reproduces the shared triplet-attribute and compound-table conventions.
+  Excluded from ruff and outside `src/` (so mypy/hooks ignore it). Tests in
+  `tests/legacy/` cover round-trip, modern→legacy→modern file interop
+  (validated against `bingo-1.0`), and a Python-3-only syntax lint guard.
 
 ### Changed
 

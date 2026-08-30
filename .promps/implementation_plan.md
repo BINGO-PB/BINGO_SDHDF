@@ -262,7 +262,7 @@ needed).
   is absent) — groups/data arrays, tables-as-groups, lazy documents and
   array values.
 
-### Phase 6 — Legacy line (`sdhdf_27`)
+### Phase 6 — Legacy line (`sdhdf_27`) ✅ delivered
 - Minimal, frozen-scope HDF5 reader/writer compatible with Python 2.7
   tooling constraints (no Pydantic v2/typing features unavailable in 2.7 —
   use plain classes/dicts + manual validation, or a vendored lightweight
@@ -271,6 +271,26 @@ needed).
   lines stay interoperable at the file-format level even though the code
   does not.
 - Explicitly out of scope: new features, refactors beyond bug fixes.
+
+**Delivered:**
+- `sdhdf_27/` — a standalone legacy package (sibling of `src/`, outside the
+  modern toolchain) written in a Python 2.7 + 3.x compatible subset: no type
+  annotations, no f-strings, no dataclasses. `reader.py` reads an SDHDF file
+  into a plain dict tree; `writer.py` writes it back, reproducing the shared
+  triplet-attribute and compound-table conventions. `setup.py` provides
+  classic py2.7 packaging; `README.md` documents the frozen scope.
+- Excluded from ruff (`extend-exclude`); outside `src/` so mypy and the
+  module-header hook ignore it. `tests/conftest.py` adds the repo root to
+  `sys.path` for `import sdhdf_27`.
+- Tests: `tests/legacy/test_sdhdf_27.py` (round-trip; a modern-created file
+  read/written by the legacy line is re-read by `bingo_sdhdf` and validates
+  against `bingo-1.0`) and `tests/legacy/test_sdhdf_27_compat.py` (lint
+  guarding against Python-3-only syntax).
+
+**Note:** Python 2.7 runtime verification is not possible in this dev
+environment (no py2.7 interpreter); the code is written to the 2.7/3.x common
+subset and tested under Python 3. A py2.7 container/tox check belongs to
+Phase 9 (CI).
 
 ### Phase 7 — Test suite completion
 - Unit tests per domain model / adapter (isolated, mocked ports).
@@ -334,6 +354,9 @@ needed).
 4. ✅ BINGO schema variant (`schemas/bingo_sdhdf_v1.0.json`, `bingo-1.0`) with
    design doc `docs/bingo_schema.md` — **pending collaboration review** of the
    proposed BINGO defaults and field contracts (§6 open questions).
-5. **Next:** Phase 6 legacy line (`sdhdf_27`), then Phase 7 test-suite
-   completion. (Phases 0–5 delivered: schema, I/O, create, validate,
-   visualize, history/provenance, netCDF4 export.)
+5. ✅ Phase 6 legacy line (`sdhdf_27`) delivered — py2.7+py3-compatible
+   dict-tree reader/writer, interoperable at the file-format level with the
+   modern line; runtime py2.7 verification deferred to Phase 9 (CI).
+6. **Next:** Phase 7 test-suite completion (unit/integration/performance
+   coverage per §5), then Phase 8 docs/examples and Phase 9 CI
+   (incl. a py2.7 container check for `sdhdf_27`).

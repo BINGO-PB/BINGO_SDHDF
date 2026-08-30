@@ -49,6 +49,9 @@ addopts = "-ra -q --cov=bingo_sdhdf --cov-report=term-missing"
 line-length = 100
 src = ["src", "tests"]
 target-version = "py310"
+# sdhdf_27 is the frozen Python 2.7-compatible legacy line: it deliberately
+# avoids f-strings/annotations that ruff's UP rules would demand.
+extend-exclude = ["sdhdf_27"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "N", "G"]
