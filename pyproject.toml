@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Schema-driven SDHDF (Spectral-Domain Hierarchical Data Format) v4.0 read/write engine for the BINGO radio telescope collaboration."
 readme = "README.md"
 license = { text = "BSD-3-Clause" }
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [
     { name = "BINGO Collaboration" },
 ]
@@ -23,10 +23,16 @@ classifiers = [
 dependencies = [
     "pydantic>=2.6",
     "h5py>=3.10",
+    # BingoOperations ships in the same distribution: the CLI (typer) and the
+    # observation catalog (sqlmodel/SQLAlchemy) are core deliverables, while
+    # the PostgreSQL driver stays optional (see the ``db`` extra).
+    "typer>=0.12",
+    "sqlmodel>=0.0.22",
 ]
 
 [project.optional-dependencies]
 netcdf = ["netCDF4>=1.6"]
+db = ["psycopg[binary]>=3.1"]
 dev = [
     "pytest>=8.0",
     "pytest-cov>=5.0",
@@ -40,11 +46,15 @@ docs = [
     "mkdocstrings[python]>=0.26",
 ]
 
+[project.scripts]
+bingooperations = "bingo_operations.cli.main:app"
+uirapuru_control = "uirapuru_control.cli.main:app"
+
 [project.urls]
 Repository = "https://github.com/bingo-collaboration/bingo-sdhdf"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/bingo_sdhdf"]
+packages = ["src/bingo_sdhdf", "src/bingo_operations", "src/uirapuru_control"]
 
 # The engine is schema-driven: the JSON structural schemas are required at
 # runtime, so they are bundled as package data inside the wheel (copied at
@@ -64,25 +74,40 @@ markers = [
 line-length = 100
 src = ["src", "tests"]
 target-version = "py310"
-# sdhdf_27 is the frozen Python 2.7-compatible legacy line: it deliberately
-# avoids f-strings/annotations that ruff's UP rules would demand. docs/ and
+# sdhdf_27, uirapuru_acquire and the Observations/ scripts are the frozen
+# Python 2.7-compatible legacy / hardware-tutorial lines: they deliberately
+# avoid f-strings/annotations that ruff's UP rules would demand. docs/ and
 # notebooks/ hold markdown prose / Jupyter cells with illustrative code (not
 # engine source) and are intentionally excluded so ruff's notebook/markdown
 # linting and formatting (newer than the pinned pre-commit ruff) do not fight
 # hand-written examples.
-extend-exclude = ["sdhdf_27", "docs", "notebooks"]
+extend-exclude = [
+    "sdhdf_27",
+    "uirapuru_acquire",
+    "Observations",
+    "docs",
+    "notebooks",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "N", "G"]
 
+# typer's idiomatic ``Option(...)`` in argument defaults is a well-known
+# bugbear B008 false positive; the standalone Uirapuru CLI scripts insert the
+# repo root into ``sys.path`` before importing their package (E402).
+[tool.ruff.lint.per-file-ignores]
+"src/bingo_operations/cli/main.py" = ["B008"]
+"src/uirapuru_control/cli/main.py" = ["B008"]
+"uirapuru_*/uirapuru_*.py" = ["E402"]
+
 [tool.mypy]
 python_version = "3.12"
 strict = true
-packages = ["bingo_sdhdf"]
+packages = ["bingo_sdhdf", "bingo_operations", "uirapuru_control"]
 mypy_path = "src"
 
 # numpy's bundled stubs (>= 2.1) use PEP 695 ``type`` statements, which mypy
 # can only parse when targeting Python 3.12 — see python_version above.
 [[tool.mypy.overrides]]
-module = ["h5py.*", "netCDF4.*"]
+module = ["h5py.*", "netCDF4.*", "mpi4py.*", "hdf5plugin.*"]
 ignore_missing_imports = true

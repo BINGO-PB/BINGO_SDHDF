@@ -14,7 +14,7 @@ in JSON, validated at runtime with Pydantic, and can be customized for
 project-specific metadata extensions without touching the code.
 
 Two coexisting product lines are required:
-- **`sdhdf_3x`** — modern implementation (Python ≥ 3.10), actively developed.
+- **`sdhdf_3x`** — modern implementation (Python ≥ 3.11), actively developed.
   Primary target for all new features.
 - **`sdhdf_27`** — legacy, Python 2.7–compatible implementation. Frozen in
   scope; receives only critical fixes and, occasionally, JSON schema updates
@@ -370,9 +370,8 @@ Phase 9 (CI).
 **Delivered:**
 - **CI (`.github/workflows/ci.yml`)** — three jobs:
   - `lint` (Python 3.12): ruff check + format, module-header check, mypy.
-  - `test` matrix on **Python 3.10 / 3.11 / 3.12 / 3.13** (`fail-fast:
-    false`), running the full pytest suite (unit/integration/performance/
-    legacy).
+  - `test` matrix on **Python 3.11 / 3.12 / 3.13** (`fail-fast: false`),
+    running the full pytest suite (unit/integration/performance/legacy).
   - `legacy-sdhdf-27`: runs **inside a `python:2.7-slim` container**,
     isolated from the modern matrix — installs py2.7-compatible
     `h5py==2.10.0`/`numpy==1.16.6`, runs a grep guard against Python-3-only
@@ -400,6 +399,87 @@ Phase 9 (CI).
 - Pilot usage by collaboration members; collect feedback, gaps in schema
   overlay coverage.
 - Handover checklist: maintainers, issue triage process, support channel.
+
+### Phase 11 — DB ACCESS / persistence layer � in progress (initial delivery ✅)
+Design in [ADR-0004](../adr/0004-database-access-layer.md) and the
+[database access guide](../user-guide/database-access.md). Scope (from
+`todo.md` § DB ACCESS), with the **initial delivery already implemented** in
+the decoupled **BingoOperations** application (`src/bingo_operations/`):
+
+- ✅ **Schema/domain additions:** beam `ALT` / `AZ` (`float64`, `deg`) in
+  `beam_parameters`; auto-populated `UTC_END` (`|S19`) in `primary_header`
+  (`UTC_START` widened to `|S19`); regenerated `schemas/bingo_sdhdf_v1.0.json`
+  via `tools/generate_bingo_schema.py`.
+- ✅ **Hashing:** read `Observations_Settings/<observation>/` and compute
+  SHA-256 over `BITSTREAM` / `DIAGRAM_FILE`, filling `BITSTREAM_HASH` /
+  `DIAGRAM_HASH` (`bingo_operations/application/hashing.py` + `run.py`).
+- ✅ **PostgreSQL + sqlmodel:** `ObservationRegistryPort` (and
+  `SecretStorePort`) implemented by an `adapters/postgres/` adapter; `users`
+  (from the now-filled `BINGO.erd`), `project`, `observations`,
+  `observation_users` tables; schema created via
+  `SQLModel.metadata.create_all(engine)` at the composition root. SQLite for
+  dev/tests; PostgreSQL via the optional `db` extra (`psycopg`).
+- ✅ **Authorized access:** password-authenticated users (PBKDF2-SHA256)
+  create datasets and register observation products (SDHDF file, bitstream,
+  diagram) when files are closed — CLI `bingooperations run` / `users add`.
+- ✅ **Testing:** `tests/operations/` — schema fields, hashing, SQLite
+  repository, `run` end-to-end against `bingo-1.0`, CLI via CliRunner.
+- ⬜ **Remaining:** disposable-PostgreSQL CI service, per-beam ALT/AZ rows,
+  re-open product policy, connection pooling, the GUI application, and the
+  acquisition-loop consumer.
+
+### Phase 12 — Acquisition System (Uirapuru) 🚧 in progress (skeleton ✅)
+Architecture in [ADR-0005](../adr/0005-acquisition-system.md); scope from
+`todo.md` § Acquisition System. **Initial testable skeleton delivered** in
+three decoupled top-level applications:
+
+- ✅ `uirapuru_acquire/` — controller in the **py2.7+py3 common subset**
+  (guarded by `tests/acquire/test_py27_syntax.py`): TOML/CLI config,
+  `--daemon`, logger → stdout + `/var/log/uirapuru/`, ANSI status/properties,
+  load FPG on SKARAB via a lazy `casperfpga` adapter or `--simulate`, and a
+  UDP stream server with a large send buffer (`frame.py` wire format).
+- ✅ `uirapuru_record/` — Python ≥ 3.12 client: UDP receiver (large receive
+  buffer) → SDHDF waterfall via `bingo_sdhdf`, registering the observation/
+  product in the `bingo_operations` catalog on close.
+- ✅ `uirapuru_orchestrator/` — starts recorder + controller as subprocesses
+  and stops them in order.
+- ✅ **Tests:** `tests/acquire`, `tests/record`, `tests/orchestrator`,
+  including an end-to-end `--simulate` run that produces a valid SDHDF and a
+  catalog entry.
+- ⬜ **Remaining:** conda Python 2.7 env + `casperfpga` on the acquisition
+  machine, real SKARAB/FPG validation, real SPEAD parser (spead2), and daemon
+  supervision (systemd).
+
+### Phase 13 — SDHDF & Acquisition NEXT SPRINT 🚧 in progress (storage ✅, acquisition ✅)
+Architecture in [ADR-0006](../adr/0006-sdhdf-next-sprint.md); scope from
+`todo.md` § Features (NEXT SPRINT). Both blocks delivered and tested:
+
+- ✅ **Compression** — `DatasetSchema`/`DatasetNode` gain `compression`/
+  `compression_opts`; `SdhdfBuilder(compression=…)` applies gzip (or
+  bitshuffle via `hdf5plugin`) to the data-array classes; the reader
+  preserves filters across read-modify-write
+  (`tests/unit/test_compression.py`).
+- ✅ **Parallel write (best-effort)** — `Hdf5Writer.write(…, parallel=True)`
+  uses the mpio driver when `mpi4py` is importable, else warns + serial.
+  `tools/build_parallel_h5py.sh` + `Makefile` target `env-mpi` provision the
+  `bingo-sdhdf-mpi` conda env.
+- ✅ **Metadata** — `primary_header` gains `FILE_CREATED` (UTC, stamped when
+  unset) and `FILE_SIZE` (bytes, refreshed on close); `UTC_START` records the
+  acquisition start (`tests/unit/test_file_metadata.py`).
+- ✅ **Chunked acquisition** — `SdhdfRecordSink` flushes every
+  `flush_interval` frames, writing the waterfall and appending a
+  `metadata/history` row per chunk; remaining frames flush on close.
+- ✅ **DI backends** — `uirapuru_acquire/application/factory.py`
+  (`build_pipeline`) selects controller (fake/casperfpga) × source
+  (**BRAM** `read_bram_frame` or **SPEAD**) × transport (**Unix socket** or
+  **UDP**) from config; CLIs expose `--mode`, `--transport`, `--unix-socket`,
+  `--flush-interval`, `--compression`; orchestrator passes them through.
+- ✅ **Tests** — `tests/acquire` (bram, factory DI, unix stream),
+  `tests/record` (unix receiver, chunked sink, compression preserved),
+  plus E2E unix-socket orchestrator runs producing valid SDHDF with per-chunk
+  history.
+- ⬜ **Remaining:** multi-process parallel writer, real SPEAD parser,
+  hardware validation on the acquisition machine.
 
 ## 5. Testing Strategy Summary
 
@@ -446,7 +526,7 @@ Phase 9 (CI).
    source of truth), a user guide (quickstart, schema customization, legacy
    line, SDFITS migration), and finalized/cross-linked repo docs
    (`README.md`, `CONTRIBUTING.md`, `LICENSE`, `MANIFEST.in`).
-8. ✅ Phase 9 CI/CD & packaging delivered — matrix CI on Python 3.10–3.13, a
+8. ✅ Phase 9 CI/CD & packaging delivered — matrix CI on Python 3.11–3.13, a
    Python 2.7 container job for `sdhdf_27` (selftest + syntax guard), a
    release workflow that enforces tag↔version↔CHANGELOG alignment and
    publishes to PyPI via trusted publishing, and a packaging fix so the
@@ -454,3 +534,21 @@ Phase 9 (CI).
 9. **Next:** Phase 10 BINGO validation & rollout — validate against real
    BINGO data samples, collect collaboration feedback on the schema overlay,
    and prepare the handover checklist (maintainers, issue triage, support).
+10. 🚧 Phase 11 DB ACCESS — **initial delivery implemented** in the decoupled
+    **BingoOperations** app (`src/bingo_operations/`): CLI `bingooperations
+    run --folder … --output …` + `users add` + `whoami`, sqlmodel catalog
+    (SQLite / PostgreSQL), OS-identity authentication (no auto-register),
+    `ALT`/`AZ`/`UTC_END` schema additions, SHA-256 hashing, and
+    `tests/operations/`. Remaining: PostgreSQL CI, per-beam ALT/AZ, re-open
+    product policy, GUI, acquisition-loop consumer.
+11. 🚧 Phase 12 Acquisition System (Uirapuru) — **testable skeleton delivered**
+    in `uirapuru_acquire/` (py2.7 controller), `uirapuru_record/` (py3.12 →
+    SDHDF + catalog) and `uirapuru_orchestrator/`, with an end-to-end
+    `--simulate` test. Remaining: conda py2.7 env + `casperfpga`, real
+    SKARAB/FPG validation, real SPEAD parser.
+12. 🚧 Phase 13 SDHDF & Acquisition NEXT SPRINT — **storage block delivered**
+    (gzip/bitshuffle compression, best-effort parallel write via
+    `make env-mpi`, `FILE_CREATED`/`FILE_SIZE`) and **acquisition block
+    delivered** (DI `build_pipeline`, BRAM/SPEAD modes, Unix-socket/UDP
+    transports, chunked sink with per-write history). Remaining:
+    multi-process parallel writer, real SPEAD parser, hardware validation.

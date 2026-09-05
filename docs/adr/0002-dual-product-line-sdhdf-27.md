@@ -7,7 +7,7 @@
 ## Context
 
 Telescope acquisition and analysis tooling used by BINGO spans Python 2.7
-environments (older acquisition pipelines) and modern Python ≥ 3.10
+environments (older acquisition pipelines) and modern Python ≥ 3.11
 environments. Both must be able to read and write SDHDF files that interoperate
 at the file-format level. A single codebase written in the intersection of
 Python 2.7 and 3.x would have to give up typing, dataclasses, f-strings, and
@@ -19,7 +19,7 @@ validation.
 Maintain **two coexisting product lines**:
 
 - **`sdhdf_3x`** (under `src/bingo_sdhdf/`) — modern implementation,
-  Python ≥ 3.10, actively developed. Primary target for all new features:
+  Python ≥ 3.11, actively developed. Primary target for all new features:
   rich validation, history/provenance, netCDF export, performance work.
 - **`sdhdf_27`** (at the repository root, outside `src/`) — frozen-scope
   reader/writer written in a **Python 2.7 + 3.x common subset**: no type

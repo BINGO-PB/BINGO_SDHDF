@@ -1079,6 +1079,20 @@
                 "dtype": "float64",
                 "name": "BEAM_FWHM",
                 "unit": "arcmin"
+              },
+              {
+                "default": "0.0",
+                "description": "Beam altitude (elevation) at observation time",
+                "dtype": "float64",
+                "name": "ALT",
+                "unit": "deg"
+              },
+              {
+                "default": "0.0",
+                "description": "Beam azimuth at observation time",
+                "dtype": "float64",
+                "name": "AZ",
+                "unit": "deg"
               }
             ],
             "kind": "dataset",
@@ -1232,7 +1246,7 @@
               {
                 "default": null,
                 "description": "Observation start (UTC YYYY-MM-DD-hh:mm:ss)",
-                "dtype": "|S4",
+                "dtype": "|S19",
                 "name": "UTC_START",
                 "unit": "YYYY-MM-DD-hh:mm:ss"
               },
@@ -1269,6 +1283,27 @@
                 "description": "Principal investigator",
                 "dtype": "|S64",
                 "name": "PROJECT_PI",
+                "unit": null
+              },
+              {
+                "default": null,
+                "description": "UTC time the observation ended (auto-populated on close)",
+                "dtype": "|S19",
+                "name": "UTC_END",
+                "unit": "YYYY-MM-DD-hh:mm:ss"
+              },
+              {
+                "default": "0",
+                "description": "UTC time the file was created (stamped on write)",
+                "dtype": "|S19",
+                "name": "FILE_CREATED",
+                "unit": "YYYY-MM-DD-hh:mm:ss"
+              },
+              {
+                "default": "0",
+                "description": "File size in bytes (stamped on write)",
+                "dtype": "int64",
+                "name": "FILE_SIZE",
                 "unit": null
               }
             ],

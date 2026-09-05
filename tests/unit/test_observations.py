@@ -146,3 +146,36 @@ def test_init_observation_requires_metadata_source(
             schema_repository=repository,
             writer=default_writer(),
         )
+
+
+def test_build_observation_per_beam_alt_az(repository: JsonSchemaRepository) -> None:
+    metadata = {
+        "project": {"PROJECT_NAME": "BINGO Survey"},
+        "observation": {},
+        "beams": [
+            {"LABEL": "beam_0", "FEED_ID": "0", "ALT": 42.0, "AZ": 10.0},
+            {"LABEL": "beam_1", "FEED_ID": "1", "ALT": 43.0, "AZ": 11.0},
+        ],
+    }
+    builder = build_observation(metadata, {}, schema_repository=repository, beams=2, bands=1)
+    beam_parameters = builder.document.find("metadata/beam_parameters")
+    assert isinstance(beam_parameters, DatasetNode) and beam_parameters.data is not None
+    assert float(beam_parameters.data["ALT"][0]) == 42.0
+    assert float(beam_parameters.data["AZ"][0]) == 10.0
+    assert float(beam_parameters.data["ALT"][1]) == 43.0
+    assert float(beam_parameters.data["AZ"][1]) == 11.0
+    assert beam_parameters.data["FEED_ID"][1] == b"1"
+
+
+def test_build_observation_falls_back_to_beam_group(repository: JsonSchemaRepository) -> None:
+    metadata = {
+        "project": {"PROJECT_NAME": "BINGO Survey"},
+        "observation": {},
+        "beam": {"LABEL": "beam_0", "ALT": 42.0, "AZ": 10.0},
+    }
+    builder = build_observation(metadata, {}, schema_repository=repository, beams=2, bands=1)
+    beam_parameters = builder.document.find("metadata/beam_parameters")
+    assert isinstance(beam_parameters, DatasetNode) and beam_parameters.data is not None
+    # without a ``beams`` list only row 0 gets the single beam's pointing
+    assert float(beam_parameters.data["ALT"][0]) == 42.0
+    assert float(beam_parameters.data["ALT"][1]) == 0.0

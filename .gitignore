@@ -24,5 +24,13 @@ notebooks/_stream_data/
 .vscode/
 .DS_Store
 
+# Secrets / local configuration
+.env
+*.env
+.promps/.env
+
 # Data (large binary artifacts, keep reference files tracked explicitly)
 *.hdf5
+
+# Xilinx / tooling temporary artifacts
+.Xil/

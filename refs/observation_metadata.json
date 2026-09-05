@@ -16,6 +16,7 @@
     "TELESCOPE": "BINGO",
     "PROJECT_ID": "BS-001",
     "UTC_START": "None",
+    "UTC_END": "None",
     "NUMBER_OF_BEAMS": 28
   },
   "instrument": {
@@ -67,8 +68,14 @@
     "RIGHT_ASCENSION": "None",
     "DECLINATION": "None",
     "FEED_ID": "None",
-    "BEAM_FWHM": 0.0
+    "BEAM_FWHM": 0.0,
+    "ALT": 0.0,
+    "AZ": 0.0
   },
+  "beams": [
+    { "LABEL": "beam_0", "FEED_ID": "0", "ALT": 0.0, "AZ": 0.0 },
+    { "LABEL": "beam_1", "FEED_ID": "1", "ALT": 0.0, "AZ": 0.0 }
+  ],
   "controller": {
     "ACQUISITION_SOFTWARE_NAME": "bingo_acquire",
     "ACQUISITION_SOFTWARE_VERSION": "0.1.0",

@@ -45,3 +45,41 @@ Concrete backends that implement the ports.
 ::: bingo_sdhdf.adapters.hdf5_h5py.reader
 ::: bingo_sdhdf.adapters.hdf5_h5py.writer
 ::: bingo_sdhdf.adapters.netcdf4.exporter
+
+---
+
+# BingoOperations — `bingo_operations`
+
+The decoupled observation-management application (DB ACCESS, Phase 11). See
+the [database access guide](../user-guide/database-access.md) and
+[ADR-0004](../adr/0004-database-access-layer.md).
+
+## Composition root — `bingo_operations.factory`
+
+Wires the SDHDF file creator, the environment secret store and the
+sqlmodel-backed registry.
+
+::: bingo_operations.factory
+
+## Ports (interfaces)
+
+::: bingo_operations.ports.registry
+::: bingo_operations.ports.sdhdf
+::: bingo_operations.ports.identity
+
+## Application use cases
+
+::: bingo_operations.application.run
+::: bingo_operations.application.hashing
+
+## Adapters
+
+::: bingo_operations.adapters.postgres.models
+::: bingo_operations.adapters.postgres.repository
+::: bingo_operations.adapters.sdhdf
+::: bingo_operations.adapters.env
+::: bingo_operations.adapters.identity
+
+## Settings
+
+::: bingo_operations.settings

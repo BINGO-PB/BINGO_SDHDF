@@ -190,12 +190,15 @@ def init_observation(
     beams: int = 1,
     bands: int = 1,
     include_system: bool = True,
+    compression: str | None = None,
+    compression_opts: int | None = None,
 ) -> None:
     """Create an SDHDF file from an observation-metadata template.
 
     Provide exactly one of ``metadata_path`` (a JSON template) or ``metadata``
     (a dict). Live controller facts are collected and merged into the
-    controller row unless ``include_system=False``.
+    controller row unless ``include_system=False``. ``compression`` (e.g.
+    ``"gzip"``) applies the HDF5 filter to the data-array datasets.
     """
     _init_observation(
         path,
@@ -207,4 +210,6 @@ def init_observation(
         beams=beams,
         bands=bands,
         include_system=include_system,
+        compression=compression,
+        compression_opts=compression_opts,
     )

@@ -19,9 +19,14 @@ template without touching engine code.
   variant is derived from the v4.0 base.
 - [Legacy line `sdhdf_27`](user-guide/legacy-line.md) — the frozen Python
   2.7-compatible reader/writer.
+- [Database access (proposal)](user-guide/database-access.md) — the planned
+  PostgreSQL / sqlmodel persistence layer (DB ACCESS).
 - [API reference](api/reference.md) — the public `bingo_sdhdf` surface.
 - [Architecture decisions](adr/0001-hexagonal-architecture.md) — why the
   code is laid out the way it is.
+- [Requirements traceability](reference/requirements-traceability.md) — every
+  item of the project brief mapped to docs, code, and tests.
+- [Glossary](reference/glossary.md) — SDHDF/BINGO terms and acronyms.
 - [Implementation plan](reference/implementation-plan.md) — the phased
   roadmap.
 - [Collaboration guide (AGENTS)](reference/agents.md) — the enforced design

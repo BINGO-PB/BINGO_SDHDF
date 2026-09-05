@@ -1,0 +1,192 @@
+# Database access — BingoOperations (DB ACCESS)
+
+This page describes the **persistence layer** from the project brief
+([`todo.md` § DB ACCESS](../reference/requirements-traceability.md)) and its
+**initial implementation** in the decoupled application **BingoOperations**
+(`src/bingo_operations/`). The architecture decision is captured in
+[ADR-0004](../adr/0004-database-access-layer.md); the roadmap slot is
+[Phase 11](../reference/implementation-plan.md).
+
+> **Status: initial delivery implemented.** SQLite is used for development/
+> tests; PostgreSQL requires the optional `db` extra (`psycopg`). The `users`
+> table extends the ERD with a `password_hash` column for authorized access.
+
+## 1. Purpose
+
+A PostgreSQL-backed catalog that, together with the SDHDF engine, records
+**who** acquired **what** observation, with the **products** produced, and
+keeps the observation's metadata (`ALT/AZ`, `UTC_START`/`UTC_END`) and file
+hashes consistent with what is stored on disk.
+
+```mermaid
+flowchart LR
+    subgraph App[bingo_sdhdf application]
+        U[Use cases] --> P[ObservationRegistryPort]
+    end
+    subgraph Db[Persistence layer]
+        P --> A[postgres adapter: sqlmodel models]
+        A --> PG[(PostgreSQL)]
+    end
+    subgraph Files[File layer]
+        U --> F[(SDHDF file)]
+        F --> O[Observations_Settings/obs/BITSTREAM, DIAGRAM_FILE]
+    end
+```
+
+## 2. Proposed data model
+
+### `users` (sketched in `BINGO.erd`)
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `id` | `int` PK | auto |
+| `username` | `str` unique | login |
+| `full_name` | `str` | display name |
+| `email` | `str` | contact |
+| `role` | `str` | e.g. `operator`, `scientist`, `admin` |
+| `password_hash` | `str` | **never** plain text |
+| `created_at` | `datetime` | auto |
+| `active` | `bool` | enabled/disabled |
+
+### `observations`
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `id` | `int` PK | auto |
+| `name` | `str` unique | matches `Observations_Settings/<name>/` |
+| `project_id` | `str` | from `primary_header.PROJECT_ID` |
+| `operator_id` | `int` FK → `users.id` | who created it |
+| `utc_start` | `datetime` | from file |
+| `utc_end` | `datetime` | **auto-populated on close** |
+| `status` | `str` | `open` / `closed` |
+| `beam_alt` / `beam_az` | `float[]` | per-beam ALT / AZ |
+| `file_hash` | `str` | SHA-256 of the SDHDF file |
+
+### `products`
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `id` | `int` PK | auto |
+| `observation_id` | `int` FK → `observations.id` | parent |
+| `kind` | `str` | `sdhdf`, `bitstream`, `diagram`, `netcdf` |
+| `name` | `str` | file name |
+| `path` | `str` | storage path |
+| `sha256` | `str` | content hash |
+| `size_bytes` | `int` | file size |
+| `registered_by` | `int` FK → `users.id` | author |
+| `registered_at` | `datetime` | auto |
+
+## 3. Configuration
+
+Proposed environment variables (resolved via `SecretStorePort`):
+
+```bash
+BINGO_DB_URL=postgresql+psycopg://bingo:******@db-host:5432/bingo
+BINGO_DB_POOL_SIZE=5
+BINGO_OBSERVATIONS_SETTINGS=/data/Observations_Settings
+```
+
+For local development/tests the same port can be backed by SQLite
+(`sqlite:///bingo.db`) — no application code changes.
+
+## 4. Workflows
+
+### 4.1 Initialize the schema
+
+On startup, the composition root (`factory.py`) builds the sqlmodel engine
+and runs `SQLModel.metadata.create_all(engine)` — creating `users`,
+`observations`, and `products` if absent (behind `ObservationRegistryPort`).
+
+### 4.2 Users & authentication (OS identity)
+
+Authentication uses the **OS (machine) user identity** — the machine login
+already authenticated the person, so no application password is needed.
+`ObservationRegistryPort.authorize_machine(username)` resolves the catalog
+user by name and **does not auto-register**: an unregistered OS user is
+denied. Users are added explicitly via the CLI **registration entrypoint**:
+
+```bash
+export BINGO_OPERATIONS_DB_URL=postgresql+psycopg://bingo:******@db-host:5432/bingo
+bingooperations users add --name operator --email operator@bingo.org
+```
+
+`--password` is optional and stored hashed for a future GUI login. Check who
+the machine sees and whether they are registered:
+
+```bash
+bingooperations whoami [--db-url ...]   # machine user: <os-user> -> registered | NOT registered
+```
+
+The `run`/close flow does **not** require authentication: as soon as the HDF
+file is created/closed, the application registers the observation and its
+products automatically (the observer is the OS user running the command).
+
+### 4.3 Create the dataset (`bingooperations run`)
+
+```bash
+bingooperations run \
+  --folder /data/Observations_Settings/BS-001-night01 \
+  --output /data/products/BS-001-night01.hdf \
+  --beams 28 --bands 2
+```
+
+The `run` use case (`application/run.py`):
+
+1. loads `observation_metadata.json` from the folder;
+2. reads `BITSTREAM` and `DIAGRAM_FILE` from the folder and computes
+   **SHA-256**, filling `BITSTREAM_HASH` / `DIAGRAM_HASH`;
+3. auto-fills **`UTC_START`** (if unset) and **`UTC_END`** (now);
+4. writes the empty SDHDF file via the `SdhdfFileCreatorPort` (backed by
+   `bingo_sdhdf.factory.init_observation`), with **per-beam ALT / AZ**: a
+   `beams` list in the metadata fills each `beam_parameters` row and drives
+   the number of beam instances (falling back to the single `beam` group);
+5. registers the observation automatically on close (no credentials) — the
+   observer name is read from the metadata and its products (bitstream,
+   diagram, SDHDF file) are recorded in the catalog.
+
+### 4.4 Close the observation (register products)
+
+`run` opens and closes the observation in one shot: it sets `UTC_END`
+(catalog `date_end`) and registers the `products` summary (bitstream, diagram,
+SDHDF file paths) — automatically, without database authentication. The same
+`ObservationRegistryPort.close_observation` can be called by the acquisition
+loop that fills the file with data.
+
+## 5. SDHDF-side changes (Phase 11) ✅ delivered
+
+| Requirement | Change | Where |
+|-------------|--------|-------|
+| Beam **ALT / AZ** | `beam_parameters` fields (`float64`, unit `deg`) | `tools/generate_bingo_schema.py` → `schemas/bingo_sdhdf_v1.0.json` |
+| **UTC_END** auto | `primary_header` field (`|S19`); `UTC_START` widened to `|S19` | `tools/generate_bingo_schema.py`, `refs/observation_metadata.json`, `application/run.py` |
+| **Hashes** from files | SHA-256 of `BITSTREAM` / `DIAGRAM_FILE` | `application/hashing.py`, `application/run.py` |
+
+## 6. Testing strategy ✅ delivered
+
+- **Unit:** registry against **SQLite** (`tests/operations/test_repository.py`),
+  hashing (`test_hashing.py`), schema fields (`test_schema_fields.py`).
+- **Integration:** `run` end-to-end with the real `bingo_sdhdf` file creator,
+  validating the produced file against `bingo-1.0` and checking `ALT/AZ` and
+  `UTC_END` on disk (`test_run.py`).
+- **CLI:** `bingooperations run` / `users add` via `typer.testing.CliRunner`
+  (`test_cli.py`).
+- **Contract:** hashes match `hashlib.sha256`; `UTC_END` present in file and
+  catalog; products rows match files on disk.
+
+## 7. Open questions
+
+1. ✅ Resolved: `BINGO.erd` filled (Users/Project/Observations) and mapped to
+   sqlmodel models; `password_hash` added for authorized access.
+2. ✅ Resolved (initial): password hashing uses **PBKDF2-SHA256** (stdlib);
+   argon2/bcrypt can replace it later without changing the port.
+3. ✅ Resolved: `UTC_END` is written both into the file `primary_header` and
+   into the catalog (`date_end`).
+4. What happens to `products` when an observation is re-opened (append vs
+   replace)?
+5. Connection pooling / retry for the acquisition machine (PostgreSQL).
+
+## See also
+
+- [ADR-0004 — Database access layer](../adr/0004-database-access-layer.md)
+- [Requirements traceability](../reference/requirements-traceability.md)
+- [Implementation plan — Phase 11](../reference/implementation-plan.md)
+- [Glossary](../reference/glossary.md)

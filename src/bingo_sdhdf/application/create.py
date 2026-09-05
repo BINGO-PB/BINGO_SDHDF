@@ -95,11 +95,23 @@ class SdhdfBuilder:
         *,
         beams: int = 1,
         bands: int = 1,
+        compression: str | None = None,
+        compression_opts: int | None = None,
     ) -> None:
         self._schema = schema_repository.get(version)
         self._document = build_document(self._schema, beams=beams, bands=bands)
         self._beams = beams
         self._bands = bands
+        if compression is not None:
+            self._apply_compression(compression, compression_opts)
+
+    def _apply_compression(self, compression: str, compression_opts: int | None) -> None:
+        """Set the HDF5 filter on every data-array dataset (waterfall etc.)."""
+        for group in _walk_groups(self._document.root):
+            for dataset in group.datasets.values():
+                if dataset.sdhdf_class in _DATA_ARRAY_CLASSES:
+                    dataset.compression = compression
+                    dataset.compression_opts = compression_opts
 
     @property
     def document(self) -> SdhdfDocument:

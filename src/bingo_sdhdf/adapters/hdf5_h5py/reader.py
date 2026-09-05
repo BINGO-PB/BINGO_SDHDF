@@ -136,6 +136,10 @@ def _read_dataset(ds: h5py.Dataset, name: str, file: h5py.File, lazy: bool) -> D
 
     data: LazyDataset | np.ndarray = _make_lazy(file, ds.name) if lazy else file[ds.name][:]
 
+    # Preserve the HDF5 filter so a read-modify-write keeps the compression.
+    compression = ds.compression if isinstance(ds.compression, str) else None
+    compression_opts = ds.compression_opts if isinstance(ds.compression_opts, int) else None
+
     if ds.dtype.names:
         fields = tuple(_read_field(field_name, ds) for field_name in ds.dtype.names)
         return DatasetNode(
@@ -146,6 +150,8 @@ def _read_dataset(ds: h5py.Dataset, name: str, file: h5py.File, lazy: bool) -> D
             dimension_labels=dimension_labels,
             dtype=None,
             shape=tuple(ds.shape),
+            compression=compression,
+            compression_opts=compression_opts,
             attributes=attributes,
             fields=fields,
             data=data,
@@ -158,6 +164,8 @@ def _read_dataset(ds: h5py.Dataset, name: str, file: h5py.File, lazy: bool) -> D
         dimension_labels=dimension_labels,
         dtype=_dtype_name(ds.dtype),
         shape=tuple(ds.shape),
+        compression=compression,
+        compression_opts=compression_opts,
         attributes=attributes,
         fields=None,
         data=data,

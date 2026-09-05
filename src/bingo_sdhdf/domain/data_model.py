@@ -87,6 +87,8 @@ class DatasetNode:
     dimension_labels: tuple[str, ...] = ()
     dtype: str | None = None
     shape: tuple[int, ...] = ()
+    compression: str | None = None
+    compression_opts: int | None = None
     attributes: dict[str, TripletAttribute] = field(default_factory=dict)
     fields: tuple[FieldSchema, ...] | None = None
     data: np.ndarray | LazyDataset | None = None
@@ -185,6 +187,8 @@ def _build_dataset(schema_dataset: DatasetSchema, name: str) -> DatasetNode:
         dimension_labels=schema_dataset.dimension_labels,
         dtype=None,
         shape=(),
+        compression=schema_dataset.compression,
+        compression_opts=schema_dataset.compression_opts,
         attributes=attributes,
         fields=schema_dataset.fields,
         data=None,

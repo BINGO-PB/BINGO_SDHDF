@@ -9,17 +9,27 @@ repos:
     rev: v1.11.2
     hooks:
       - id: mypy
-        additional_dependencies: ["pydantic>=2.6", "numpy>=2.1"]
+        additional_dependencies:
+          - "pydantic>=2.6"
+          - "numpy>=2.1"
+          - "typer>=0.12"
+          - "sqlmodel>=0.0.22"
         args: ["--config-file=pyproject.toml"]
         files: ^src/
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.6.0
     hooks:
       - id: trailing-whitespace
+        # Observations/ holds reference/hardware artifacts (bitstreams, slx,
+        # tutorial scripts): do not rewrite them.
+        exclude: ^Observations/
       - id: end-of-file-fixer
+        exclude: ^Observations/
       - id: check-yaml
       - id: check-added-large-files
-        args: ["--maxkb=2048"]
+        # Scientific/reference artifacts (.slx, design PDFs) legitimately exceed
+        # 2 MB; raise the ceiling so "commit everything" snapshots stay possible.
+        args: ["--maxkb=51200"]
       - id: detect-private-key
   - repo: local
     hooks:

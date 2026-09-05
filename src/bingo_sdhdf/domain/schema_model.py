@@ -73,6 +73,11 @@ class DatasetSchema(BaseModel):
     dimension_labels: tuple[str, ...] = ()
     attributes: dict[str, AttributeSchema] = Field(default_factory=dict)
     fields: tuple[FieldSchema, ...] | None = None
+    # HDF5 dataset filters, declared in the JSON schema (single source of
+    # truth) or applied per-write: "gzip" (with ``compression_opts`` as the
+    # level) or "bitshuffle" (via the optional ``hdf5plugin`` filter).
+    compression: str | None = None
+    compression_opts: int | None = None
 
     @property
     def is_table(self) -> bool:

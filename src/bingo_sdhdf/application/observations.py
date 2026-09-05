@@ -157,6 +157,42 @@ def _fill_table(builder: SdhdfBuilder, path: str, values: Mapping[str, object]) 
         builder.set_row(path, row)
 
 
+def _beam_row(
+    values: Mapping[str, object], known: set[str]
+) -> dict[str, str | int | float | bytes | None]:
+    """Coerce a per-beam metadata entry into a ``beam_parameters`` row."""
+    return {
+        key: _coerce_row_value(value)
+        for key, value in values.items()
+        if key in known and value != _SYSTEM_SENTINEL
+    }
+
+
+def _fill_beam_parameters(builder: SdhdfBuilder, metadata: Mapping[str, object]) -> None:
+    """Fill the ``beam_parameters`` rows with per-beam pointing (ALT/AZ).
+
+    Prefers ``metadata["beams"]`` — a list of per-beam dicts carrying e.g.
+    ``LABEL``/``FEED_ID``/``ALT``/``AZ`` — when its length matches the
+    instanced beam count. Otherwise the single ``metadata["beam"]`` group is
+    merged into row 0, preserving the instanced row count.
+    """
+    node = builder.document.find("metadata/beam_parameters")
+    if not isinstance(node, DatasetNode):
+        return
+    current = node.data if isinstance(node.data, np.ndarray) else None
+    known = {field.name for field in node.fields or ()}
+    beams = metadata.get("beams")
+    if isinstance(beams, list) and beams:
+        rows = [_beam_row(entry, known) for entry in beams if isinstance(entry, dict)]
+        if rows and current is not None and current.shape[0] == len(rows):
+            builder.set_rows("metadata/beam_parameters", rows)
+            return
+    values = _beam_row(_group(metadata, "beam"), known)
+    if values and current is not None:
+        rows = [values, *({} for _ in range(current.shape[0] - 1))]
+        builder.set_rows("metadata/beam_parameters", rows)
+
+
 def build_observation(
     metadata: Mapping[str, object],
     system_info: Mapping[str, str],
@@ -165,6 +201,8 @@ def build_observation(
     version: str = "bingo-1.0",
     beams: int = 1,
     bands: int = 1,
+    compression: str | None = None,
+    compression_opts: int | None = None,
 ) -> SdhdfBuilder:
     """Build an :class:`SdhdfBuilder` initialized from ``metadata`` (an
     observation-metadata template) and ``system_info`` (live controller facts
@@ -172,9 +210,17 @@ def build_observation(
 
     ``beams``/``bands`` control how many ``beam_{n}``/``band_{n}`` instances
     are created, and ``primary_header.NUMBER_OF_BEAMS`` is set to ``beams`` to
-    stay consistent with the instancing.
+    stay consistent with the instancing. ``compression`` (e.g. ``"gzip"``)
+    applies the HDF5 filter to the data-array datasets.
     """
-    builder = SdhdfBuilder(schema_repository, version=version, beams=beams, bands=bands)
+    builder = SdhdfBuilder(
+        schema_repository,
+        version=version,
+        beams=beams,
+        bands=bands,
+        compression=compression,
+        compression_opts=compression_opts,
+    )
     builder.fill_defaults()
 
     _fill_table(builder, "metadata/primary_header", _group(metadata, "project"))
@@ -186,7 +232,7 @@ def build_observation(
     _fill_table(builder, "configuration/controller_configuration", _group(metadata, "controller"))
     _fill_table(builder, "configuration/controller_configuration", system_info)
     _fill_table(builder, "beam_0/metadata/band_parameters", _group(metadata, "band"))
-    _fill_table(builder, "metadata/beam_parameters", _group(metadata, "beam"))
+    _fill_beam_parameters(builder, metadata)
 
     python_libs = _sequence(metadata, "other_python_libraries")
     c_libs = _sequence(metadata, "other_c_libraries")
@@ -206,13 +252,16 @@ def init_observation(
     beams: int = 1,
     bands: int = 1,
     include_system: bool = True,
+    compression: str | None = None,
+    compression_opts: int | None = None,
 ) -> None:
     """Create an SDHDF file at ``path`` from an observation-metadata template.
 
     Provide exactly one of ``metadata_path`` (path to a JSON template) or
     ``metadata`` (a dict). When ``include_system`` is true (default), live
     controller facts are collected with :func:`collect_system_info` and merged
-    into the controller row.
+    into the controller row. ``compression`` (e.g. ``"gzip"``) applies the
+    HDF5 filter to the data-array datasets.
     """
     if metadata is None:
         if metadata_path is None:
@@ -226,5 +275,7 @@ def init_observation(
         version=version,
         beams=beams,
         bands=bands,
+        compression=compression,
+        compression_opts=compression_opts,
     )
     builder.write(path, writer=writer)

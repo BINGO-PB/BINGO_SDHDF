@@ -14,12 +14,21 @@ reference template's conventions (`refs/sdhdf_template_v4.0.hdf`):
   ``REFERENCE_LIST`` / ``CLASS`` attributes are created by h5py, never
   hand-written.
 
+When the schema declares them, ``FILE_CREATED`` (UTC file creation time) and
+``FILE_SIZE`` (bytes) are stamped on ``metadata/primary_header``, and data
+arrays are written with the declared HDF5 filter (``gzip`` or ``bitshuffle``).
+``parallel=True`` uses the HDF5 MPI driver when ``mpi4py`` + a parallel HDF5
+build are available, otherwise it falls back to a serial write.
+
 # BINGO Collaboration
 # @BINGO-PB
 """
 
 from __future__ import annotations
 
+import os
+import warnings
+from datetime import datetime, timezone
 from pathlib import Path
 
 import h5py
@@ -38,15 +47,123 @@ from bingo_sdhdf.domain.schema_model import FieldSchema
 _FREQUENCY_CLASS = "sdhdf_frequency"
 # The class whose datasets attach a frequency scale (the waterfall payload).
 _WATERFALL_CLASS = "sdhdf_waterfall"
+# Path (relative to root) of the primary-header table that may carry the
+# auto-stamped FILE_CREATED / FILE_SIZE fields.
+_PRIMARY_HEADER_PATH = "metadata/primary_header"
+_UTC_FORMAT = "%Y-%m-%dT%H:%M:%S"
 
 
 class Hdf5Writer:
     """Writes SDHDF v4.0 files backed by h5py."""
 
-    def write(self, document: SdhdfDocument, path: str | Path) -> None:
+    def write(
+        self,
+        document: SdhdfDocument,
+        path: str | Path,
+        *,
+        parallel: bool = False,
+    ) -> None:
+        """Write ``document`` to ``path``.
+
+        ``parallel=True`` uses the HDF5 MPI driver when ``mpi4py`` and a
+        parallel HDF5 build are available, otherwise it warns and falls back
+        to a serial write. ``FILE_CREATED`` and ``FILE_SIZE`` are stamped on
+        ``metadata/primary_header`` when the schema declares those fields.
+        """
+        self._stamp_creation_time(document)
+        parallel_used = self._write_document(document, path, parallel=parallel)
+        if not parallel_used or _am_root():
+            self._stamp_file_size(document, path)
+
+    def _write_document(self, document: SdhdfDocument, path: str | Path, *, parallel: bool) -> bool:
+        """Write the tree; return ``True`` when an MPI driver was used."""
+        if parallel:
+            try:
+                from mpi4py import MPI
+            except ImportError:
+                warnings.warn(
+                    "parallel write requires mpi4py + a parallel HDF5 build; "
+                    "falling back to a serial write",
+                    stacklevel=2,
+                )
+            else:
+                with h5py.File(path, "w", driver="mpio", comm=MPI.COMM_WORLD) as f:
+                    _write_group(f, document.root)
+                    _wire_dimension_scales(f, document.root)
+                return True
         with h5py.File(path, "w") as f:
             _write_group(f, document.root)
             _wire_dimension_scales(f, document.root)
+        return False
+
+    def _stamp_creation_time(self, document: SdhdfDocument) -> None:
+        """Set ``FILE_CREATED`` to the current UTC time when unset."""
+        node = _primary_header(document)
+        if node is None or node.fields is None or not isinstance(node.data, np.ndarray):
+            return
+        if not any(field.name == "FILE_CREATED" for field in node.fields):
+            return
+        current = node.data["FILE_CREATED"][0]
+        if current in (b"", b"None", b"0", None):
+            now = datetime.now(timezone.utc).strftime(_UTC_FORMAT).encode()
+            node.data["FILE_CREATED"][0] = now
+
+    def _stamp_file_size(self, document: SdhdfDocument, path: str | Path) -> None:
+        """Best-effort ``FILE_SIZE`` stamp after writing."""
+        if not _am_root():
+            return
+        node = _primary_header(document)
+        if node is None or node.fields is None:
+            return
+        if not any(field.name == "FILE_SIZE" for field in node.fields):
+            return
+        try:
+            with h5py.File(path, "r+") as f:
+                ds = f[_PRIMARY_HEADER_PATH]
+                rows = ds[:]
+                rows["FILE_SIZE"][0] = os.path.getsize(path)
+                ds[:] = rows
+        except (OSError, KeyError, ValueError):
+            # best-effort: e.g. parallel files cannot be reopened serially
+            pass
+
+
+def _primary_header(document: SdhdfDocument) -> DatasetNode | None:
+    try:
+        node = document.find(_PRIMARY_HEADER_PATH)
+    except KeyError:
+        return None
+    return node if isinstance(node, DatasetNode) else None
+
+
+def _am_root() -> bool:
+    """True outside MPI, or on MPI rank 0."""
+    try:
+        from mpi4py import MPI
+    except ImportError:
+        return True
+    rank = int(MPI.COMM_WORLD.rank)
+    return rank == 0
+
+
+def _compression_kwargs(node: DatasetNode) -> dict[str, object]:
+    """h5py ``create_dataset`` kwargs for the node's declared filter."""
+    if node.compression is None:
+        return {}
+    if node.compression == "gzip":
+        return {"compression": "gzip", "compression_opts": node.compression_opts or 4}
+    if node.compression == "bitshuffle":
+        try:
+            import hdf5plugin
+        except ImportError:
+            warnings.warn(
+                "bitshuffle requires hdf5plugin; writing uncompressed",
+                stacklevel=2,
+            )
+            return {}
+        bitshuffle_kwargs = hdf5plugin.Bitshuffle()
+        return {str(key): value for key, value in bitshuffle_kwargs.items()}
+    raise ValueError(f"unsupported compression {node.compression!r}")
 
 
 def _materialize(data: np.ndarray | LazyDataset | None) -> np.ndarray | None:
@@ -64,21 +181,24 @@ def _write_group(h5group: h5py.Group, node: GroupNode) -> None:
 
 
 def _write_dataset(h5group: h5py.Group, name: str, node: DatasetNode) -> None:
+    kwargs = _compression_kwargs(node)
     if node.fields is not None:
         table_dtype = _build_table_dtype(node.fields)
         data = _materialize(node.data)
         if data is None:
-            data = np.zeros(node.shape or (1,), dtype=table_dtype)
-        ds = h5group.create_dataset(name, data=data)
+            # an unfilled table (e.g. history before the first append) is
+            # written with zero rows, not a spurious placeholder row
+            data = np.zeros(node.shape or (0,), dtype=table_dtype)
+        ds = h5group.create_dataset(name, data=data, **kwargs)
     else:
         array_dtype: np.dtype | None = np.dtype(node.dtype) if node.dtype else None
         data = _materialize(node.data)
         if data is not None:
-            ds = h5group.create_dataset(name, data=data)
+            ds = h5group.create_dataset(name, data=data, **kwargs)
         else:
             if array_dtype is None:
                 raise ValueError(f"{name!r}: dataset has no dtype and no data")
-            ds = h5group.create_dataset(name, shape=node.shape, dtype=array_dtype)
+            ds = h5group.create_dataset(name, shape=node.shape, dtype=array_dtype, **kwargs)
 
     _write_attributes(ds, node.sdhdf_class, node.description, node.attributes)
 

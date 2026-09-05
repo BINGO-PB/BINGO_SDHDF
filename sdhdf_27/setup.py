@@ -3,7 +3,7 @@
 
 This is a classic setuptools setup (installable with Python 2.7's pip). It is
 kept separate from the modern PEP 621 ``pyproject.toml`` packaging of
-``bingo_sdhdf``, which requires Python >= 3.10.
+``bingo_sdhdf``, which requires Python >= 3.11.
 """
 
 from setuptools import setup

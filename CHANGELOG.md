@@ -8,6 +8,103 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Phase 11 — DB ACCESS initial delivery:** a new decoupled application,
+  **BingoOperations** (`src/bingo_operations/`), with a typer CLI
+  (`bingooperations run --folder … --output …` and `bingooperations users
+  add`). `run` turns an observation-settings folder (metadata JSON +
+  `BITSTREAM` + `DIAGRAM_FILE`) into an empty SDHDF file with metadata and,
+  when a database is configured, opens/closes the observation in a sqlmodel
+  catalog and registers its products. Architecture: hexagonal
+  (`ObservationRegistryPort`/`SecretStorePort`/`SdhdfFileCreatorPort`), with
+  a `PostgresObservationRegistry` adapter (SQLite for dev/tests, PostgreSQL
+  via the optional `db` extra), PBKDF2-SHA256 password hashing, and the SDHDF
+  file created through a port adapter over `bingo_sdhdf.factory`.
+- BINGO schema additions (via `tools/generate_bingo_schema.py`): beam
+  `ALT`/`AZ` (`float64`, `deg`) in `beam_parameters`; auto `UTC_END`
+  (`|S19`) in `primary_header`; `UTC_START` widened to `|S19`. The
+  observation-metadata template (`refs/observation_metadata.json`) carries
+  `UTC_END` and beam `ALT`/`AZ`.
+- `.promps/BINGO.erd` filled: `Users`, `Project`, `Observations` tables with
+  relationships, mapped to sqlmodel models (`adapters/postgres/models.py`).
+- Tests (`tests/operations/`): schema fields, hashing, SQLite repository
+  (authorized access, project ensure, observation lifecycle), `run`
+  end-to-end against `bingo-1.0`, and CLI via `typer.testing.CliRunner`.
+- Packaging: `bingo_operations` added to the wheel, `bingooperations` console
+  script, `typer`/`sqlmodel` base dependencies, optional `db` extra
+  (`psycopg[binary]`), and mypy covers both packages.
+- Docs updated: ADR-0004 status → *accepted (initial delivery)*, database
+  access guide with the real CLI, API reference for `bingo_operations`,
+  requirements traceability (DB ACCESS rows), and implementation plan
+  (Phase 11 progress).
+- **Phase 11 refinements:** observation close/registration is now
+  **automatic and does not require database authentication** — `bingooperations
+  run` no longer takes `--user`/`--password` (the observer name is read from
+  the metadata; `authorize` is kept for the future GUI login); **ALT/AZ are
+  per-beam** — a `beams` list in the observation metadata fills each
+  `beam_parameters` row and drives the number of beam instances (with a
+  single-`beam` fallback that preserves the instanced row count).
+- **OS-identity authentication:** authentication now uses the **machine
+  (OS) user** (`getpass.getuser()` via `MachineIdentityPort`/
+  `SystemMachineIdentity`). `ObservationRegistryPort.authorize_machine`
+  resolves the catalog user by name and **does not auto-register** (an
+  unregistered OS user is denied); `bingooperations users add` is the
+  **registration entrypoint** (password optional, stored hashed for a future
+  GUI login) and `bingooperations whoami` reports the machine user's
+  registration status. `bingooperations run` records the OS user as the
+  observer.
+- **Acquisition System (Phase 12, initial testable skeleton):** three
+  decoupled top-level applications for the Uirapuru telescope —
+  `uirapuru_acquire/` (controller in the py2.7+py3 common subset: TOML/CLI
+  config, `--daemon`, logging to `/var/log/uirapuru/`, ANSI status, load FPG
+  on SKARAB via a `casperfpga` adapter or a simulated controller, UDP
+  stream server with a large buffer), `uirapuru_record/` (Python ≥ 3.12
+  client: UDP receiver with a large buffer → SDHDF waterfall via
+  `bingo_sdhdf` + catalog registration via `bingo_operations`), and
+  `uirapuru_orchestrator/` (starts/stops both processes). ADR-0005 documents
+  the architecture. Tests in `tests/acquire`, `tests/record`,
+  `tests/orchestrator` (incl. an end-to-end `--simulate` run that produces a
+  valid SDHDF and a catalog entry).
+- **SDHDF NEXT SPRINT (storage engine):** optional gzip/bitshuffle
+  compression — `DatasetSchema`/`DatasetNode` gain `compression`/
+  `compression_opts`, `SdhdfBuilder(compression=…)` applies the filter to the
+  data-array classes, and the reader preserves filters across
+  read-modify-write. Best-effort parallel write (`Hdf5Writer.write(…,
+  parallel=True)`) uses the mpio driver when `mpi4py` is importable and falls
+  back to serial otherwise; `tools/build_parallel_h5py.sh` + `make env-mpi`
+  provision the `bingo-sdhdf-mpi` conda env (MPI-enabled h5py).
+  `primary_header` gains `FILE_CREATED` (UTC, stamped when unset, preserved
+  across rewrites) and `FILE_SIZE` (bytes, refreshed on close). Tests in
+  `tests/unit/test_compression.py` and `tests/unit/test_file_metadata.py`.
+- **Acquisition NEXT SPRINT:** `uirapuru_acquire/application/factory.py`
+  (`build_pipeline`) is a DI composition root selecting the controller
+  (fake/casperfpga), frame source (**BRAM** via `read_bram_frame`, mirroring
+  the PERALEX tutorial, or **SPEAD**) and transport (**Unix socket**
+  AF_UNIX datagram — `UnixStreamServer`/`UnixStreamReceiver` with retry and
+  cleanup — or **UDP**) from config. CLIs expose `--mode bram|spead`,
+  `--transport udp|unix`, `--unix-socket`, `--flush-interval`,
+  `--compression`; the orchestrator passes them through. `SdhdfRecordSink`
+  now flushes in **chunks** (`flush_interval`), writing the waterfall and
+  appending a `metadata/history` row per chunk. ADR-0006 documents the
+  decisions. New tests: `tests/acquire/test_bram.py`,
+  `tests/acquire/test_factory.py`, `tests/acquire/test_unix_stream.py`,
+  `tests/record/test_unix_receiver.py`, and chunked/compression cases in
+  `tests/record/test_sdhdf_writer.py`.
+
+### Added
+
+- Documentation depth & discoverability (Phase 8 follow-up): a requirements
+  traceability page (`docs/reference/requirements-traceability.md`) mapping
+  every `todo.md` requirement to status, docs, code, and tests (the brief is
+  inlined via `pymdownx.snippets`, no drift), and a glossary
+  (`docs/reference/glossary.md`) of SDHDF/BINGO terms and acronyms. New nav
+  entries in `mkdocs.yml` and quick links on `docs/index.md`.
+- DB ACCESS design proposal (from `todo.md` § DB ACCESS, superseded by the
+  Phase 11 delivery above): ADR-0004
+  (`docs/adr/0004-database-access-layer.md`) and a user guide
+  (`docs/user-guide/database-access.md`).
+
+### Added
+
 - Project scaffolding: `pyproject.toml`, repo governance docs, tooling
   configuration (Phase 0).
 - SDHDF v4.0 structural JSON schema and Pydantic schema meta-model, loaded
@@ -111,7 +208,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - CI/CD & packaging (Phase 9): CI now runs a `lint` job (ruff, module
-  headers, mypy) plus a `test` matrix on Python 3.10–3.13, and a
+  headers, mypy) plus a `test` matrix on Python 3.11–3.13, and a
   `legacy-sdhdf-27` job inside a `python:2.7-slim` container that runs a new
   py2.7-compatible round-trip selftest (`sdhdf_27/_selftest.py`) and a
   Python-3-only syntax guard — the Python 2.7 runtime verification deferred
@@ -148,4 +245,4 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `[tool.mypy] python_version` raised to 3.12 and pre-commit mypy hook now
   installs `numpy` as an additional dependency: numpy's bundled type stubs
   (>= 2.1) use PEP 695 `type` statements that require a 3.12 target. The
-  package still supports Python >= 3.10 at runtime.
+  distribution now requires Python >= 3.11 at runtime.

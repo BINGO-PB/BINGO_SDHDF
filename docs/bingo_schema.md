@@ -101,14 +101,15 @@ BINGO specifics mapped onto this tree:
 ### 4.1 BINGO-specific fields added to standard tables
 
 **`metadata/primary_header`** — added fields (`PROJECT_ID` already exists in
-v4.0):
+v4.0; `UTC_START` is widened to `|S19`):
 
-| Field                | dtype   | description                |
-|----------------------|---------|----------------------------|
-| `REAL_USER`          | `|S32`  | Real (human) observer name |
-| `PROJECT_NAME`       | `|S64`  | Project name               |
-| `PROJECT_DESCRIPTION`| `|S256` | Project description        |
-| `PROJECT_PI`         | `|S64`  | Principal investigator     |
+| Field                | dtype   | unit                 | description                           |
+|----------------------|---------|----------------------|---------------------------------------|
+| `REAL_USER`          | `|S32`  | —                    | Real (human) observer name            |
+| `PROJECT_NAME`       | `|S64`  | —                    | Project name                          |
+| `PROJECT_DESCRIPTION`| `|S256` | —                    | Project description                   |
+| `PROJECT_PI`         | `|S64`  | —                    | Principal investigator                |
+| `UTC_END`            | `|S19`  | `YYYY-MM-DD-hh:mm:ss`| UTC time the observation ended (auto) |
 
 **`metadata/beam_parameters`** — added fields:
 
@@ -116,6 +117,8 @@ v4.0):
 |-------------|---------|----------|--------------------------------------|
 | `FEED_ID`   | `|S4`   | —        | Feed horn identifier (0–27)          |
 | `BEAM_FWHM` | `float64` | `arcmin` | Beam full width at half maximum     |
+| `ALT`       | `float64` | `deg`   | Beam altitude (elevation)            |
+| `AZ`        | `float64` | `deg`   | Beam azimuth                         |
 
 **`beam/metadata/band_parameters`** and `calibrator_band_parameters` — added field:
 

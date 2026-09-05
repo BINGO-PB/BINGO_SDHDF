@@ -53,6 +53,7 @@ nav:
       - Schema customization: user-guide/schema-customization.md
       - Legacy line (sdhdf_27): user-guide/legacy-line.md
       - Migrating from SDFITS: user-guide/migration-from-sdfits.md
+      - Database access (proposal): user-guide/database-access.md
   - BINGO schema:
       - BINGO schema (v1.0 proposal): bingo_schema.md
   - API reference: api/reference.md
@@ -60,7 +61,12 @@ nav:
       - 0001 Hexagonal architecture: adr/0001-hexagonal-architecture.md
       - 0002 Dual product line: adr/0002-dual-product-line-sdhdf-27.md
       - 0003 Schema as source of truth: adr/0003-json-schema-single-source-of-truth.md
+      - 0004 Database access layer (accepted): adr/0004-database-access-layer.md
+      - 0005 Acquisition system (Uirapuru): adr/0005-acquisition-system.md
+      - 0006 SDHDF next sprint: adr/0006-sdhdf-next-sprint.md
   - Reference:
+      - Requirements traceability: reference/requirements-traceability.md
+      - Glossary: reference/glossary.md
       - Implementation plan: reference/implementation-plan.md
       - Collaboration guide (AGENTS): reference/agents.md
       - Changelog: reference/changelog.md

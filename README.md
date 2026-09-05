@@ -19,8 +19,9 @@ Pre-alpha. The phased roadmap is in
 [`.promps/implementation_plan.md`](.promps/implementation_plan.md). Delivered
 so far: SDHDF v4.0 schema + BINGO variant, I/O engine, file creation,
 validation & introspection, history/provenance, netCDF4 export, the frozen
-Python 2.7-compatible legacy line (`sdhdf_27`), and test-suite completion
-(163 tests, ~99% coverage).
+Python 2.7-compatible legacy line (`sdhdf_27`), test-suite completion
+(185 tests), and the DB ACCESS **BingoOperations** application (CLI
+`bingooperations run`, sqlmodel catalog).
 
 ## Features
 
@@ -33,20 +34,45 @@ Python 2.7-compatible legacy line (`sdhdf_27`), and test-suite completion
   until requested; eager reads are one flag away.
 - **Create / read / write / validate / visualize** — plus provenance
   (`history`, `software_versions`) and an optional **netCDF4** export adapter.
-- **Two product lines** — modern `bingo_sdhdf` (Python ≥ 3.10) and the frozen
+- **Two product lines** — modern `bingo_sdhdf` (Python ≥ 3.11) and the frozen
   `sdhdf_27` legacy line (Python 2.7 + 3.x compatible), interoperable at the
   file-format level (see [ADR-0002](docs/adr/0002-dual-product-line-sdhdf-27.md)).
+- **BingoOperations** — a decoupled application
+  (`src/bingo_operations/`) with a CLI:
+  `bingooperations run --folder <obs> --output <file>` turns an
+  observation-settings folder into an empty SDHDF file with metadata
+  (ALT/AZ, auto `UTC_END`, SHA-256 hashes) and registers users/observations/
+  products in a PostgreSQL/sqlmodel catalog (see
+  [ADR-0004](docs/adr/0004-database-access-layer.md) and the
+  [database access guide](docs/user-guide/database-access.md)).
+- **Acquisition System (Uirapuru)** — three decoupled apps
+  ([ADR-0005](docs/adr/0005-acquisition-system.md),
+  [ADR-0006](docs/adr/0006-sdhdf-next-sprint.md)): `uirapuru_acquire/`
+  (SKARAB controller in a Python 2.7-compatible subset; loads the FPG,
+  reports status with ANSI colors, streams data over UDP or **Unix sockets**
+  with a large buffer; `--mode bram|spead` selects the data source via a DI
+  factory), `uirapuru_record/` (Python ≥ 3.12 client that saves the stream to
+  SDHDF via `bingo_sdhdf` — with chunked flushing, per-write history and
+  gzip compression — and registers it in the catalog), and
+  `uirapuru_orchestrator/` (starts/stops both). `--simulate` runs the whole
+  pipeline without hardware. The engine also supports best-effort parallel
+  write (`make env-mpi` builds the MPI h5py env).
 
 ## Project layout
 
 ```
-src/bingo_sdhdf/   # library source (hexagonal architecture)
-schemas/           # JSON structural schema(s) for SDHDF v4.0 (+ BINGO variant)
-tests/             # unit / integration / performance / legacy tests
-refs/              # reference paper + canonical v4.0 template file
-tools/             # schema generators + module-header checker
-sdhdf_27/          # frozen Python 2.7-compatible legacy line
-docs/              # user & API documentation (mkdocs)
+src/bingo_sdhdf/     # library source (hexagonal architecture)
+src/bingo_operations/ # decoupled DB ACCESS / observation-management app (CLI)
+uirapuru_acquire/    # Acquisition System: SKARAB controller (Python 2.7 subset)
+uirapuru_record/     # Acquisition System: UDP -> SDHDF recorder (Python >= 3.12)
+uirapuru_orchestrator/ # Acquisition System: start/stop the processes
+schemas/             # JSON structural schema(s) for SDHDF v4.0 (+ BINGO variant)
+tests/               # unit / integration / performance / legacy / acquisition tests
+refs/                # reference paper + canonical v4.0 template file
+tools/               # schema generators + module-header checker
+sdhdf_27/            # frozen Python 2.7-compatible legacy line
+Observations/        # observation data + Uirapuru reference scripts
+docs/                # user & API documentation (mkdocs)
 ```
 
 ## Documentation
@@ -54,8 +80,15 @@ docs/              # user & API documentation (mkdocs)
 The [`docs/`](docs/index.md) site covers the [quickstart](docs/user-guide/quickstart.md),
 [schema customization](docs/user-guide/schema-customization.md), the
 [legacy line](docs/user-guide/legacy-line.md), [SDFITS migration notes](docs/user-guide/migration-from-sdfits.md),
-the [API reference](docs/api/reference.md), and
-[architecture decision records](docs/adr/0001-hexagonal-architecture.md).
+the [database access proposal](docs/user-guide/database-access.md) (planned
+PostgreSQL/sqlmodel persistence layer), the
+[API reference](docs/api/reference.md), the
+[glossary](docs/reference/glossary.md), a
+[requirements traceability](docs/reference/requirements-traceability.md) map
+(every `todo.md` item → docs/code/tests), and
+[architecture decision records](docs/adr/0001-hexagonal-architecture.md)
+(including the [ADR-0004 database access layer](docs/adr/0004-database-access-layer.md)
+and the [ADR-0005 acquisition system](docs/adr/0005-acquisition-system.md)).
 
 To preview it locally:
 
@@ -69,7 +102,7 @@ mkdocs serve
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,db]"   # db extra = PostgreSQL driver for BingoOperations
 pre-commit install
 pytest
 ```
