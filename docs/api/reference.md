@@ -83,3 +83,42 @@ sqlmodel-backed registry.
 ## Settings
 
 ::: bingo_operations.settings
+
+---
+
+# Uirapuru Control — `uirapuru_control`
+
+The control plane of a SKARAB/Uirapuru observation (scheduler, telemetry,
+metrics, launcher). See [ADR-0007](../adr/0007-skarab-control.md), the
+[control quickstart](../user-guide/control-quickstart.md) and the
+[field-validation runbook](../user-guide/field-validation.md).
+
+## Composition root — `uirapuru_control.factory`
+
+Wires the scheduler with real adapters (local/SSH launcher, AF_UNIX
+telemetry, HTTP metrics, JSON state store, rotating logger) and exposes the
+`ControlStack` used by the CLI and the E2E tests.
+
+::: uirapuru_control.factory
+
+## Application use cases
+
+::: uirapuru_control.application.scheduler
+::: uirapuru_control.application.metrics
+::: uirapuru_control.application.launch
+
+## Ports (interfaces)
+
+::: uirapuru_control.ports.controller
+::: uirapuru_control.ports.launcher
+::: uirapuru_control.ports.telemetry
+::: uirapuru_control.ports.metrics
+::: uirapuru_control.ports.clock
+::: uirapuru_control.ports.state
+
+## Adapters
+
+::: uirapuru_control.adapters.json_state
+::: uirapuru_control.adapters.logger
+::: uirapuru_control.adapters.daemon
+::: uirapuru_control.adapters.unix_telemetry

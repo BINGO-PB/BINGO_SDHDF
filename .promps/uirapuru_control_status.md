@@ -3,7 +3,7 @@
 > Documento de acompanhamento (português). Mostra a estrutura e as
 > funcionalidades de cada subsistema do workspace e o estado de cada um
 > (funcional × stub × pendente de hardware/CI). Fases do controle:
-> `.promps/skarab_control.md` (entregues 1–5); roadmap principal:
+> `.promps/skarab_control.md` (entregues 1–7 em loopback); roadmap principal:
 > `.promps/implementation_plan.md`.
 
 ## 1. Visão geral do ecossistema
@@ -15,7 +15,7 @@
 | `uirapuru_acquire` | Skarab Controller/Configurator + fonte de dados | `uirapuru_acquire/` | py2.7+py3 | ✅ esqueleto testável; hardware pendente |
 | `uirapuru_record` | Acquisition Software/Data Server → SDHDF | `uirapuru_record/` | ≥ 3.12 | ✅ esqueleto testável; hardware pendente |
 | `uirapuru_orchestrator` | coordena acquire + record | `uirapuru_orchestrator/` | ≥ 3.12 | ✅ E2E simulate |
-| `uirapuru_control` | plano de controle (scheduler/monitor/launcher) | `src/uirapuru_control/` | ≥ 3.11 | 🚧 fases 1–5; stubs → fases 6–8 |
+| `uirapuru_control` | plano de controle (scheduler/monitor/launcher) | `src/uirapuru_control/` | ≥ 3.11 | ✅ fases 1–7 + F8 docs/CI; campo (F8b) ⬜ |
 
 Mapa do fluxo (`Observations/.../skarab_control_flow.md`):
 **Control Software/Scheduler/Monitor = `uirapuru_control`** ·
@@ -106,19 +106,22 @@ Aplicação desacoplada com CLI `bingooperations` (typer) e catálogo sqlmodel
   encerra após o controller parar).
 - ✅ E2E `--simulate` produz SDHDF válido (`bingo-1.0`) + entrada de catálogo.
 
-## 5. `uirapuru_control` — estrutura atual (fases 1–5)
+## 5. `uirapuru_control` — estrutura atual (fases 1–7)
 
 ```
 src/uirapuru_control/
-├── __init__.py / config.py       FUNCIONAL (versão; Pydantic+TOML)
-├── cli/main.py                   PARCIAL  (ver tabela §6)
-├── domain/  states|models|schedule      FUNCIONAL
-├── application/ scheduler|metrics|launch FUNCIONAL
-├── ports/   controller|launcher|telemetry|clock|metrics  FUNCIONAL (Protocol)
-└── adapters/ system_clock|http_metrics|unix_telemetry|local_launcher
-                                      FUNCIONAL; ssh_launcher PARCIAL (spawn=stub)
-tests/control/  unit/ + integration/  90 testes
-examples/       uirapuru_control.toml, observation_request.json
+├── __init__.py / config.py       FUNCIONAL (versão; Pydantic+TOML; pid_file)
+├── factory.py                   FUNCIONAL (composition root; logger+state+restart)
+├── cli/main.py                  FUNCIONAL (run real c/ sinais/daemon/recovery; status real)
+├── domain/  states|models|schedule|plan  FUNCIONAL
+├── application/ scheduler|metrics|launch|system_telemetry FUNCIONAL
+│               (scheduler: restart/backoff + persistência por transição)
+├── ports/   controller|launcher|telemetry|clock|metrics|system_*|state FUNCIONAL
+└── adapters/ system_clock|http_metrics|unix_telemetry|local_launcher|ssh_launcher|
+              simulated_controller|json_state|logger|daemon|system_probe|... FUNCIONAL
+              (ssh spawn real via ssh; hardware casperfpga -> F8b)
+tests/control/  unit/ + integration/  136 testes (E2E simulate + serviço SIGTERM)
+examples/       uirapuru_control.toml, observation_request.json, observation.toml
 ```
 
 ## 6. `uirapuru_control` — status funcional × stub
@@ -126,19 +129,23 @@ examples/       uirapuru_control.toml, observation_request.json
 | Módulo | Status | Funcionalidade | Pendência |
 |---|---|---|---|
 | `domain/*` (states/models/schedule) | ✅ | máquina de estados do fluxo; `ObservationRequest`/`AcquisitionSpec`/telemetria; agenda | — |
-| `application/scheduler.py` | ✅ | ciclo de vida (config→adquirir→parar; link loss→ABORTED; crash→ERROR); alimenta metrics | I/O real só na Fase 6 |
+| `application/scheduler.py` | ✅ | ciclo de vida (config→adquirir→parar; link loss→ABORTED; crash→ERROR); supervisão (restart/backoff → ERROR); persistência por transição | — |
 | `application/metrics.py` | ✅ | agregação (totais + janela) | — |
-| `application/launch.py` | ✅ | spec→seções acquire/record, TOML, `build_record_args`, metadados | validar com apps reais (F6) |
-| `ports/*` (5) | ✅ | contratos | — |
+| `application/launch.py` | ✅ | spec→seções acquire/record, TOML, `build_record_args`, `build_orchestrator_args`, `build_observation_metadata` | — |
+| `ports/*` (8, incl. state) | ✅ | contratos | — |
+| `factory.py` (composition root) | ✅ | local→`OrchestratorLocalLauncher`; ssh→`SshLauncher`; scheduler+métricas+state+log+restart juntos | — |
 | `adapters/http_metrics.py` | ✅ | `GET /status` + `/health`, shutdown limpo | — |
-| `adapters/unix_telemetry.py` | ✅ | AF_UNIX + cod/dec `TelemetrySample` | produtor real (F6) |
-| `adapters/local_launcher.py` | ✅ | spawn local (`uirapuru_record`) + `spawn_command` | E2E apps reais (F6) |
-| `adapters/ssh_launcher.py` | ⚠️ | `check()` OK; `spawn`/`build_remote_command` = `NotImplementedError` | spawn remoto (F6) |
+| `adapters/unix_telemetry.py` | ✅ | AF_UNIX + cod/dec `TelemetrySample`; poll imune a `InterruptedError` (sinais) | produtor real (F8b) |
+| `adapters/local_launcher.py` | ✅ | spawn local (`uirapuru_record`) + `OrchestratorLocalLauncher` (orchestrator simulate) | — |
+| `adapters/ssh_launcher.py` | ✅ | `check()`; `build_remote_command` + `spawn` (push metadata + nohup remoto) + `RemoteSshProcess`; timeouts configuráveis | testar contra máquina da LAN (F8b) |
+| `adapters/simulated_controller.py` | ✅ | `SimulatedSkarabController` (fpg presente→True) p/ E2E loopback | hardware (F8b) |
+| `adapters/json_state.py` / `logger.py` / `daemon.py` | ✅ | persistência atômica JSON; logging stdout+arquivo rotativo; daemonize + PID file | — |
 | `cli run --dry-run` / `check-remote` | ✅ | config resolvida; valida alvo ssh/local | — |
-| `cli run` (real) / `cli status` | ⛔ | “not implemented yet” | F6 (composition root) / F7 (persistência+recovery) |
-| controlador casperfpga real | ⛔ ausente | — (testes usam fake) | F6/8b (hardware) |
-| persistência + safe recovery, daemon/logs/sinais | ⛔ ausente | — | F7 |
-| E2E `uirapuru_orchestrator --simulate` | ⛔ ausente | — | F6 |
+| `cli run` (real) | ✅ | `--plan` → composition root; `--daemon`/`--pid-file`; SIGTERM/SIGINT shutdown ordenado; guard instância única; recovery de sessão interrompida | — |
+| `cli status` | ✅ | lê `state_path`; estado terminal imprimido (exit 0); interrompido → exit 1 + `--abort` consistente | — |
+| controlador casperfpga real | ⛔ ausente | — (testes usam fake/simulado) | F8b (hardware) |
+| E2E `uirapuru_orchestrator --simulate` | ✅ | `tests/control/integration/test_e2e_simulate.py` (COMPLETED + SDHDF válido + catálogo + history/chunk + /status + aborto + matrix bram/spead×udp/unix) | — |
+| Serviço/sinais | ✅ | `tests/control/integration/test_control_service.py` (SIGTERM → exit 0, sem órfãos, status pós-restart) | — |
 
 ## 7. Integração (como o controle consome SDHDF/Uirapuru)
 
@@ -154,15 +161,18 @@ examples/       uirapuru_control.toml, observation_request.json
 
 - ✅ **Funcional e testado:** engine SDHDF (fases 0–9), `bingo_operations`
   (entrega inicial), apps Uirapuru (esqueleto/E2E simulate), `uirapuru_control`
-  (fases 1–5; scheduler/métricas/launcher local/payload).
-- ⚠️ **Parcial (stub controlado):** `SshLauncher.spawn` remoto; CLI `run`
-  (real) e `status`.
-- ⬜ **Pendente de integração/operação/hardware:** Fase 6 (E2E apps reais +
-  spawn remoto + controlador real), Fase 7 (persistência/recovery, daemon,
-  sinais, supervisão), Fase 8 (CI dedicada, ADR, campo: casperfpga py2.7,
-  SPEAD real) — além das pendências do engine (fase 10) e de `bingo_operations`.
-- **Qualidade geral:** suíte completa com **339 testes**; ruff, mypy strict,
-  pre-commit verdes; cobertura do engine ~99%.
+  (fases 1–7; scheduler com supervisão/persistência, factory, CLI `run` real
+  com sinais/daemon/recovery, `status` real, E2E simulate + serviço SIGTERM).
+- 📘 **Documentação/CI (Fase 8):** ADR-0007 (Skarab Control); guias de
+  operação (`control-quickstart`) e runbook de campo (`field-validation`);
+  seção de API `uirapuru_control` no mkdocstrings; jobs `control` e `docs` no
+  CI; smoke do wheel com `uirapuru_control` no release. `mkdocs build` e
+  `python -m build` + wheel-smoke validados localmente.
+- ⚠️ **Pendente (Fase 8b — campo):** peer review do runbook e a validação em
+  hardware (máquina da LAN com checkout + `casperfpga` py2.7 + SPEAD real),
+  além das pendências do engine (fase 10) e de `bingo_operations`.
+- **Qualidade geral:** suíte completa com **385 testes**; ruff, mypy strict
+  (80 files), pre-commit verdes; cobertura do engine ~99%.
 
 ## 9. Definições para integração
 

@@ -120,6 +120,57 @@ class FakeTelemetry:
             self.events.append("telemetry.close")
 
 
+class SequenceProcess(FakeProcess):
+    """A fake process whose ``poll`` walks a list of exit codes."""
+
+    def __init__(self, exits: list[int | None]) -> None:
+        super().__init__(exit_code=None)
+        self._exits = list(exits)
+
+    def poll(self) -> int | None:
+        if self._exits:
+            return self._exits.pop(0)
+        return None
+
+
+class QueueLauncher:
+    """A launcher that hands out a queue of processes (one per spawn)."""
+
+    def __init__(self, processes: list[FakeProcess]) -> None:
+        self.processes = list(processes)
+        self.spawned: list[AcquisitionSpec] = []
+
+    def spawn(self, spec: AcquisitionSpec) -> FakeProcess:
+        self.spawned.append(spec)
+        return self.processes.pop(0)
+
+
+class FakeStateStore:
+    """Records every lifecycle snapshot persisted by the scheduler."""
+
+    def __init__(self) -> None:
+        self.saved: list[dict[str, object]] = []
+        self._record: dict[str, object] | None = None
+
+    def save(
+        self,
+        *,
+        state: ControlState,
+        observation: str | None = None,
+        updated_utc: datetime | None = None,
+        message: str | None = None,
+    ) -> None:
+        entry: dict[str, object] = {"state": state, "observation": observation, "message": message}
+        self.saved.append(entry)
+        self._record = dict(entry)
+
+    def load(self) -> dict[str, object] | None:
+        return self._record
+
+    def clear(self) -> None:
+        self._record = None
+
+
 def _scheduler(
     clock: FakeClock,
     controller: FakeController,
@@ -303,3 +354,107 @@ def test_stop_is_idempotent_and_reset_allows_next_observation() -> None:
     )
     assert second.state is ControlState.COMPLETED
     assert second.observation == "obs-second"
+
+
+def test_as_crash_restarts_with_backoff_then_completes() -> None:
+    """Supervision (Fase 7): a crashed AS is respawned once and the run
+    completes."""
+    clock = FakeClock(_BASE)
+    telemetry = FakeTelemetry([])
+    crashing = SequenceProcess(exits=[7])  # crashes on the first poll
+    healthy = FakeProcess()
+    launcher = QueueLauncher([crashing, healthy])
+    controller = FakeController(ok=True)
+    scheduler = _scheduler(
+        clock,
+        controller,
+        launcher,
+        telemetry,
+        poll_interval_s=0.5,
+        max_restarts=1,
+        restart_backoff_s=0.1,
+    )
+
+    request = ObservationRequest(name="obs-restart", duration_s=1.0)
+    result = scheduler.run_observation(request, _spec_for(request))
+
+    assert result.state is ControlState.COMPLETED, result.message
+    assert scheduler.restarts == 1
+    assert len(launcher.spawned) == 2
+    assert "1 acquisition restart" in result.message
+
+
+def test_as_repeated_crash_escalates_to_error() -> None:
+    """Supervision (Fase 7): exhausting max_restarts escalates to ERROR."""
+    clock = FakeClock(_BASE)
+    telemetry = FakeTelemetry([])
+    processes = [
+        SequenceProcess(exits=[9]),
+        SequenceProcess(exits=[9]),
+        SequenceProcess(exits=[9]),
+    ]
+    launcher = QueueLauncher(processes)
+    controller = FakeController(ok=True)
+    scheduler = _scheduler(
+        clock,
+        controller,
+        launcher,
+        telemetry,
+        poll_interval_s=0.01,
+        max_restarts=2,
+        restart_backoff_s=0.01,
+    )
+
+    request = ObservationRequest(name="obs-crash-loop", duration_s=0.0)
+    result = scheduler.run_observation(request, _spec_for(request))
+
+    assert result.state is ControlState.ERROR
+    assert "exit code 9" in result.message
+    assert scheduler.restarts == 2
+    assert len(launcher.spawned) == 3  # initial spawn + 2 restarts
+
+
+def test_no_restarts_by_default_on_crash() -> None:
+    """Supervision is opt-in: without max_restarts a crash is ERROR."""
+    clock = FakeClock(_BASE)
+    telemetry = FakeTelemetry([])
+    launcher = QueueLauncher([SequenceProcess(exits=[3])])
+    controller = FakeController(ok=True)
+    scheduler = _scheduler(clock, controller, launcher, telemetry, poll_interval_s=0.5)
+
+    request = ObservationRequest(name="obs-crash-default", duration_s=0.0)
+    result = scheduler.run_observation(request, _spec_for(request))
+
+    assert result.state is ControlState.ERROR
+    assert scheduler.restarts == 0
+    assert len(launcher.spawned) == 1
+
+
+def test_state_store_receives_lifecycle_snapshots() -> None:
+    """Persistence (Fase 7): every lifecycle transition is persisted."""
+    clock = FakeClock(_BASE)
+    store = FakeStateStore()
+    telemetry = FakeTelemetry([_sample(frames=3)])
+    launcher = FakeLauncher(FakeProcess())
+    controller = FakeController(ok=True)
+    scheduler = Scheduler(
+        controller=controller,
+        launcher=launcher,
+        telemetry=telemetry,
+        clock=clock,
+        poll_interval_s=0.5,
+        state_store=store,
+    )
+
+    request = ObservationRequest(name="obs-persist", duration_s=0.5)
+    result = scheduler.run_observation(request, _spec_for(request))
+    assert result.state is ControlState.COMPLETED
+
+    states = [entry["state"] for entry in store.saved]
+    assert states == [
+        ControlState.CONFIGURING,
+        ControlState.CONFIGURED,
+        ControlState.ACQUIRING,
+        ControlState.COMPLETED,
+    ]
+    assert store.saved[-1]["observation"] == "obs-persist"

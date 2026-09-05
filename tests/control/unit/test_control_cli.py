@@ -1,8 +1,9 @@
 """tests/control/unit/test_control_cli.py
 
-Typer CLI skeleton for uirapuru_control: ``--help`` lists the commands,
-``run --dry-run`` resolves and prints the configuration, and the reserved
-subcommands (``status``, ``check-remote``) signal "not implemented yet".
+Typer CLI for uirapuru_control: ``--help`` lists the commands, ``run --dry-run``
+resolves and prints the configuration, ``run`` requires an observation plan
+(Fase 6) and ``status`` (Fase 7) reports the persisted control state with safe
+recovery (``--abort`` for an interrupted session).
 
 # BINGO Collaboration
 # @BINGO-PB
@@ -14,9 +15,19 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
+from uirapuru_control.adapters.json_state import JsonStateStore
 from uirapuru_control.cli.main import app
+from uirapuru_control.domain.states import ControlState
 
 _runner = CliRunner()
+
+
+def _status_config(tmp_path: Path) -> tuple[Path, Path]:
+    """Return ``(config, state)`` with the state file under ``tmp_path``."""
+    config = tmp_path / "control.toml"
+    state = tmp_path / "state.json"
+    config.write_text(f'[control]\nstate_path = "{state}"\n')
+    return config, state
 
 
 def test_cli_help_lists_commands() -> None:
@@ -42,16 +53,63 @@ def test_cli_run_defaults_without_config(tmp_path: Path) -> None:
     assert '"kind": "local"' in result.output
 
 
-def test_cli_run_without_dry_run_not_implemented() -> None:
-    result = _runner.invoke(app, ["run"])
+def test_cli_run_without_plan_requires_plan(example_config: Path) -> None:
+    # Fase 6: a real run needs an observation plan; without one it must fail
+    # with a clear usage error instead of running.
+    result = _runner.invoke(app, ["run", "--config", str(example_config)])
     assert result.exit_code != 0
-    assert "not implemented yet" in result.output
+    assert "--plan" in result.output
 
 
-def test_cli_status_not_implemented(example_config: Path) -> None:
-    result = _runner.invoke(app, ["status", "--config", str(example_config)])
-    assert result.exit_code != 0, result.output
-    assert "not implemented yet" in result.output
+def test_cli_run_with_missing_plan_file_fails(example_config: Path, tmp_path: Path) -> None:
+    missing = tmp_path / "does-not-exist.toml"
+    result = _runner.invoke(app, ["run", "--config", str(example_config), "--plan", str(missing)])
+    assert result.exit_code != 0
+
+
+def test_cli_status_no_state_is_idle(tmp_path: Path) -> None:
+    config, _state = _status_config(tmp_path)
+    result = _runner.invoke(app, ["status", "--config", str(config)])
+    assert result.exit_code == 0, result.output
+    assert "no persisted state" in result.output
+
+
+def test_cli_status_prints_terminal_state(tmp_path: Path) -> None:
+    config, state = _status_config(tmp_path)
+    JsonStateStore(state).save(state=ControlState.COMPLETED, observation="obs-1")
+    result = _runner.invoke(app, ["status", "--config", str(config)])
+    assert result.exit_code == 0, result.output
+    assert '"state": "completed"' in result.output
+
+
+def test_cli_status_interrupted_reports_and_abort(tmp_path: Path) -> None:
+    config, state = _status_config(tmp_path)
+    JsonStateStore(state).save(state=ControlState.ACQUIRING, observation="obs-1")
+
+    # interrupted (non-terminal) state is reported with a non-zero exit
+    result = _runner.invoke(app, ["status", "--config", str(config)])
+    assert result.exit_code != 0
+    assert "interrupted" in result.output
+    assert '"state": "acquiring"' in result.output
+
+    # --abort recovers consistently, marking the session aborted
+    aborted = _runner.invoke(app, ["status", "--config", str(config), "--abort"])
+    assert aborted.exit_code == 0, aborted.output
+    record = JsonStateStore(state).load()
+    assert record is not None
+    assert record["state"] == "aborted"
+
+    # a terminal state is reported cleanly (exit 0)
+    final = _runner.invoke(app, ["status", "--config", str(config)])
+    assert final.exit_code == 0, final.output
+
+
+def test_cli_status_abort_on_terminal_is_noop(tmp_path: Path) -> None:
+    config, state = _status_config(tmp_path)
+    JsonStateStore(state).save(state=ControlState.COMPLETED, observation="obs-1")
+    result = _runner.invoke(app, ["status", "--config", str(config), "--abort"])
+    assert result.exit_code == 0, result.output
+    assert "nothing to abort" in result.output
 
 
 def test_cli_check_remote_local_is_noop(example_config: Path) -> None:

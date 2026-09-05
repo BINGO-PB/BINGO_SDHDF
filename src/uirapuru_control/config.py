@@ -32,6 +32,7 @@ class ControlConfig(_FrozenModel):
 
     log_dir: str = "/var/log/uirapuru"
     state_path: str = "/var/lib/uirapuru/control_state.json"
+    pid_file: str = "/tmp/uirapuru_control.pid"
     verbose: bool = False
 
 

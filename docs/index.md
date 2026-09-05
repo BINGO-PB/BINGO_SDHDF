@@ -21,6 +21,9 @@ template without touching engine code.
   2.7-compatible reader/writer.
 - [Database access (proposal)](user-guide/database-access.md) — the planned
   PostgreSQL / sqlmodel persistence layer (DB ACCESS).
+- [Uirapuru control (control plane)](user-guide/control-quickstart.md) — the
+  scheduler/monitor/launcher for SKARAB observations
+  ([ADR-0007](adr/0007-skarab-control.md)).
 - [API reference](api/reference.md) — the public `bingo_sdhdf` surface.
 - [Architecture decisions](adr/0001-hexagonal-architecture.md) — why the
   code is laid out the way it is.

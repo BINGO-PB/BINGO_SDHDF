@@ -4,9 +4,10 @@
 > pedido). Código, nomes de símbolos e mensagens de commit seguem inglês,
 > conforme convenção do repositório (`AGENTS.md`).
 >
-> Status: **Fases 1–4 entregues; Fase 5 entregue (payload + launcher local +
-> SSH check); Fase 6 em andamento — observation.toml ✅, monitor dashboard +
-> telemetria de sistema ✅; E2E simulate e spawn remoto na sequência**.
+> Status: **Fases 1–7 entregues; Fase 8 em andamento — CI (jobs control/docs +
+> smoke do wheel) ✅, ADR-0007 ✅, docs de operação + runbook de campo ✅,
+> mkdocs build ✅ — restam peer review do runbook e validação em campo
+> (Fase 8b, hardware: casperfpga py2.7 + SPEAD real na máquina da LAN)**.
 > Revisão do autor incorporada (seção 4): pacote/CLI `uirapuru_control`,
 > Python mínimo 3.11+ (distribuição inteira), persistência de estado +
 > recuperação segura.
@@ -333,16 +334,18 @@ SSH check); E2E `uirapuru_orchestrator --simulate` e spawn remoto → Fase 6
   loopback sem hardware: Skarab Control → `uirapuru_orchestrator --simulate`
   → SDHDF + history por chunk + catálogo + telemetria no Monitor.
 
-**Validação (gate da Fase 6):**
-- [ ] E2E simulate verde (espelha `tests/orchestrator`): observação
+**Validação (gate da Fase 6):** — ✅ gate verde em 2026-09-04 (loopback).
+O spawn remoto SSH real (máquina da LAN com checkout do repo + hardware)
+é exercitável mas exige infraestrutura de campo → Fase 8b.
+- [x] E2E simulate verde (espelha `tests/orchestrator`): observação
       `COMPLETED`; arquivo SDHDF gerado **valida contra `bingo-1.0`**
       (`bingo_sdhdf.factory.validate_sdhdf`).
-- [ ] Registro no catálogo (SQLite) com produto fechado no `close`.
-- [ ] `metadata/history` com linha por chunk (flush interval) e telemetria
+- [x] Registro no catálogo (SQLite) com produto fechado no `close`.
+- [x] `metadata/history` com linha por chunk (flush interval) e telemetria
       chegando ao `GET /status` durante a execução.
-- [ ] Aborto por falha de configuração simulado → `ABORTED` e nenhum arquivo
+- [x] Aborto por falha de configuração simulado → `ABORTED` e nenhum arquivo
       órfão de dados.
-- [ ] Fluxos `bram` e `spead` exercitados ao menos em smoke (simulate) com
+- [x] Fluxos `bram` e `spead` exercitados ao menos em smoke (simulate) com
       transportes `udp` e `unix`.
 
 ---
@@ -363,17 +366,17 @@ SSH check); E2E `uirapuru_orchestrator --simulate` e spawn remoto → Fase 6
   **recuperação segura** (safe recovery) de observações interrompidas
   (questão 3 da seção 4).
 
-**Validação (gate da Fase 7):**
-- [ ] Teste de sinal: enviar `SIGTERM` ao processo sob teste → parada
+**Validação (gate da Fase 7):** — ✅ gate verde em 2026-09-05.
+- [x] Teste de sinal: enviar `SIGTERM` ao processo sob teste → parada
       ordenada, código de saída 0, sem processos órfãos.
-- [ ] Crash do AS (matar subprocesso) → scheduler detecta e aplica a política
+- [x] Crash do AS (matar subprocesso) → scheduler detecta e aplica a política
       (restart com backoff ou aborto), sem estado inconsistente.
-- [ ] Timeouts: conexão ssh/unix lenta ou ausente → erro em tempo
+- [x] Timeouts: conexão ssh/unix lenta ou ausente → erro em tempo
       configurável (não pendura).
-- [ ] `uirapuru_control status` reflete o último estado após restart e, em
+- [x] `uirapuru_control status` reflete o último estado após restart e, em
       caso de interrupção, permite **recovery seguro** (retomar ou abortar de
       forma consistente).
-- [ ] Logs em arquivo com rotação básica e sem f-strings em chamada de log
+- [x] Logs em arquivo com rotação básica e sem f-strings em chamada de log
       (regra `G` do ruff).
 
 ---
@@ -394,10 +397,15 @@ SSH check); E2E `uirapuru_orchestrator --simulate` e spawn remoto → Fase 6
   `casperfpga` no env conda py2.7 (pendência ADR-0005), SPEAD real (`spead2`),
   latências SSH/UDP, checklist de aceite de First Light.
 
-**Validação (gate da Fase 8):**
-- [ ] CI verde para `tests/control` em Python 3.11–3.13; `python -m build` +
-      smoke do wheel com `uirapuru_control` instalado.
-- [ ] `mkdocs build` ok com o novo ADR e guias.
+**Validação (gate da Fase 8):** — itens locais ✅ em 2026-09-05; peer review
+e validação em campo permanecem abertos (Fase 8b, hardware).
+- [x] CI: job explícito `control` (`pytest tests/control`) + job `docs`
+      (`mkdocs build`) no `.github/workflows/ci.yml`; `tests/control` já roda
+      na matriz 3.11–3.13 do job `test`. `python -m build` + smoke do wheel
+      com `uirapuru_control` instalado (--help + dry-run + import factory)
+      validados localmente e adicionados ao `.github/workflows/release.yml`.
+- [x] `mkdocs build` ok com o ADR-0007 e os guias novos (control-quickstart,
+      field-validation, seção de API `uirapuru_control`).
 - [ ] Runbook revisado por pelo menos um membro da colaboração (peer review).
 - [ ] Campo: checklist de aceite executado numa sessão de observação real
       (só então fechar a fase; itens de hardware fora do ambiente de dev

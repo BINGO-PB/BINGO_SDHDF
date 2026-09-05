@@ -15,6 +15,7 @@ the Uirapuru apps).
 from __future__ import annotations
 
 import socket
+import time
 from pathlib import Path
 
 from uirapuru_control.domain.models import TelemetrySample
@@ -54,15 +55,25 @@ class UnixTelemetrySource:
         self._socket = sock
 
     def poll(self, timeout_s: float) -> TelemetrySample | None:
-        """Return the next decoded sample, or ``None`` on timeout."""
+        """Return the next decoded sample, or ``None`` on timeout.
+
+        A signal (e.g. ``SIGTERM`` requesting an ordered stop) interrupting
+        the blocking ``recv`` is retried until ``timeout_s`` elapses, so it
+        is never misreported as a telemetry fault.
+        """
         if self._socket is None:
             raise RuntimeError("telemetry socket is not open")
-        self._socket.settimeout(timeout_s)
-        try:
-            raw = self._socket.recv(_MAX_DATAGRAM)
-        except TimeoutError:
-            return None
-        return decode_sample(raw)
+        deadline = time.monotonic() + timeout_s
+        while True:
+            remaining = max(0.0, deadline - time.monotonic())
+            self._socket.settimeout(remaining)
+            try:
+                raw = self._socket.recv(_MAX_DATAGRAM)
+            except TimeoutError:
+                return None
+            except InterruptedError:
+                continue
+            return decode_sample(raw)
 
     def close(self) -> None:
         """Close the socket and remove the socket file."""

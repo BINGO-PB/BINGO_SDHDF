@@ -54,6 +54,9 @@ nav:
       - Legacy line (sdhdf_27): user-guide/legacy-line.md
       - Migrating from SDFITS: user-guide/migration-from-sdfits.md
       - Database access (proposal): user-guide/database-access.md
+  - Uirapuru control:
+      - Control quickstart: user-guide/control-quickstart.md
+      - Field validation (SKARAB): user-guide/field-validation.md
   - BINGO schema:
       - BINGO schema (v1.0 proposal): bingo_schema.md
   - API reference: api/reference.md
@@ -64,6 +67,7 @@ nav:
       - 0004 Database access layer (accepted): adr/0004-database-access-layer.md
       - 0005 Acquisition system (Uirapuru): adr/0005-acquisition-system.md
       - 0006 SDHDF next sprint: adr/0006-sdhdf-next-sprint.md
+      - 0007 Skarab Control (accepted): adr/0007-skarab-control.md
   - Reference:
       - Requirements traceability: reference/requirements-traceability.md
       - Glossary: reference/glossary.md

@@ -53,6 +53,9 @@ jobs:
           python -m venv /tmp/venv
           /tmp/venv/bin/pip install dist/*.whl
           /tmp/venv/bin/python -c "import bingo_sdhdf; print('import OK', bingo_sdhdf.__version__)"
+          /tmp/venv/bin/uirapuru_control --help
+          /tmp/venv/bin/uirapuru_control run --config examples/uirapuru_control.toml --dry-run >/dev/null
+          echo "wheel smoke OK (bingo_sdhdf + uirapuru_control)"
 
       - name: Upload distributions
         uses: actions/upload-artifact@v4

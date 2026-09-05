@@ -52,6 +52,46 @@ jobs:
       - name: Test (pytest, incl. unit/integration/performance/legacy)
         run: pytest
 
+  control:
+    # Explicit coverage of the uirapuru_control plane (Fase 8): the full
+    # suite above already runs tests/control on 3.11-3.13; this job gives a
+    # fast, focused signal on the control package (incl. E2E simulate and
+    # the SIGTERM service test).
+    name: control (tests/control)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package with dev dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Control-plane tests (E2E simulate + service)
+        run: pytest tests/control
+
+  docs:
+    # Build the mkdocs site (Fase 8): fails when a new page/ADR/nav entry or
+    # a broken include is introduced.
+    name: docs (mkdocs build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package with docs dependencies
+        run: pip install -e ".[docs]"
+
+      - name: Build documentation site
+        run: mkdocs build
+
   legacy-sdhdf-27:
     # The frozen Python 2.7-compatible line, exercised in an isolated py2.7
     # container so the modern matrix never has to host it. Runs the
