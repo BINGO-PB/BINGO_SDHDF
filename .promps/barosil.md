@@ -129,9 +129,13 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 
 ### 5.3 Questões em aberto (propor no §8)
 - Destino de `bingo_operations` (hoje dentro da dist `bingo-sdhdf`).
+    - renomear `bingo_operations` para `bingo_sdhdf_files`, funcionando como um plugin de `bingo_sdhdf`a medida em que prove métodos para criação e gerenciamento de banco de dados e ferramentas de inicialização de fechamento dos arquivos de dados. Podemos discutir mais, mas a ideia é que bingo_sdhdf seja uma descrição de domínio e infraestrutura e bingo_operations fornece os serviços necessários.
 - `sdhdf_27` permanece fora do meta-pacote (linha congelada) — confirmar.
+    - confirmado
+- `bingo_sdhdf` e `uirapuru-
 - Backend de build por membro (hatchling vs setuptools) e Python mínimo do
   meta (≥3.11 vs ≥3.12, dado `acquire` py2.7 em execução separada).
+  - `hatchling`
 
 ## 6. Rastreamento de progresso (checkboxes por área)
 
@@ -153,6 +157,7 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 ## 8. Propostas registradas (backlog de decisões)
 
 1. (aberta) Separar `bingo_operations` em dist própria — próxima sprint S5.
+    - renomear `bingo_operations` para `bingo_sdhdf_files`, funcionando como um plugin de `bingo_sdhdf`a medida em que prove métodos para criação e gerenciamento de banco de dados e ferramentas de inicialização de fechamento dos arquivos de dados. Podemos discutir mais, mas a ideia é que bingo_sdhdf seja uma descrição de domínio e infraestrutura e bingo_operations fornece os serviços necessários.
 2. (aberta) Nomeação dos pacotes: `uirapuru-acquire` etc. e script unificado
    `uirapuru` (meta) ou manter os scripts atuais por app.
 3. (aberta) Python mínimo por membro (meta ≥3.11; `acquire` runtime py2.7 em

@@ -1,13 +1,19 @@
 """uirapuru_telescope/apps/uirapuru_control/src/uirapuru_control/__init__.py
 
-Skeleton member of the uirapuru_telescope uv workspace (sprint
-2026-09-uirapuru-telescope). The control plane (phases 1-8, currently in
-src/bingo_sdhdf's distribution) migrates here in a later sprint — see
-.promps/barosil.md §5.2 and docs/adr/0007-skarab-control.md.
+Uirapuru control application (``uirapuru_control``).
+
+Control-plane application that schedules SKARAB observations and manages the
+lifecycle of the acquisition software and the SKARAB controller, receives
+telemetry from the acquisition process and exposes a metrics/monitor HTTP
+service — reusing the ``uirapuru_acquire`` / ``uirapuru_record`` /
+``uirapuru_orchestrator`` applications behind ports (hexagonal). Planned in
+``.promps/skarab_control.md``.
 
 # BINGO Collaboration
 # @BINGO-PB
 """
+
+from __future__ import annotations
 
 __version__ = "0.1.0"
 

@@ -2,10 +2,13 @@
 name = "uirapuru-control"
 version = "0.1.0"
 description = "Uirapuru control plane: scheduler, telemetry, metrics, launcher and status/recovery for SKARAB observations."
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["typer>=0.12", "pydantic>=2.6"]
-# TODO(S2+ migration): the control plane code moves from src/bingo_sdhdf's
-# distribution into this member (see .promps/barosil.md §5.2).
+# Runtime E2E also uses the standalone `bingo_sdhdf` engine (and its
+# `bingo_operations` catalog). Those become path dependencies once the
+# workspace is wired end-to-end (barosil §5.2/S6); in the S2 sprint the tests
+# run against the engine installed in the shared dev environment.
 
 [build-system]
 requires = ["hatchling"]

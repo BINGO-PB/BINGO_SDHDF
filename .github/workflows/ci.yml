@@ -18,7 +18,9 @@ jobs:
           python-version: "3.12"
 
       - name: Install package with dev dependencies
-        run: pip install -e ".[dev]"
+        run: |
+          pip install -e ".[dev]"
+          pip install -e uirapuru_telescope/apps/uirapuru_control
 
       - name: Lint (ruff)
         run: |
@@ -26,10 +28,12 @@ jobs:
           ruff format --check .
 
       - name: Check module docstring headers
-        run: find src tests tools -name "*.py" -print0 | xargs -0 python tools/check_module_header.py
+        run: >
+          find src tests tools uirapuru_telescope/apps/uirapuru_control/src
+          -name "*.py" -print0 | xargs -0 python tools/check_module_header.py
 
       - name: Type check (mypy)
-        run: mypy src
+        run: mypy src uirapuru_telescope/apps/uirapuru_control/src
 
   test:
     name: test (Python ${{ matrix.python-version }})
@@ -47,7 +51,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install package with dev dependencies
-        run: pip install -e ".[dev]"
+        run: |
+          pip install -e ".[dev]"
+          pip install -e uirapuru_telescope/apps/uirapuru_control
 
       - name: Test (pytest, incl. unit/integration/performance/legacy)
         run: pytest
@@ -68,7 +74,9 @@ jobs:
           python-version: "3.12"
 
       - name: Install package with dev dependencies
-        run: pip install -e ".[dev]"
+        run: |
+          pip install -e ".[dev]"
+          pip install -e uirapuru_telescope/apps/uirapuru_control
 
       - name: Control-plane tests (E2E simulate + service)
         run: pytest tests/control
@@ -87,7 +95,9 @@ jobs:
           python-version: "3.12"
 
       - name: Install package with docs dependencies
-        run: pip install -e ".[docs]"
+        run: |
+          pip install -e ".[docs]"
+          pip install -e uirapuru_telescope/apps/uirapuru_control
 
       - name: Build documentation site
         run: mkdocs build

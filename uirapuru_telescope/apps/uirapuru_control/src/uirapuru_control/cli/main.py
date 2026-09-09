@@ -1,0 +1,281 @@
+"""uirapuru_telescope/apps/uirapuru_control/src/uirapuru_control/cli/main.py
+
+Typer CLI entry point for uirapuru_control.
+
+- ``run`` (Fase 6/7) parses an observation plan (``observation.toml``), builds
+  the control stack (composition root) and executes the planned observations
+  spawning ``uirapuru_orchestrator`` (simulate) as the acquisition software.
+  Fase 7 adds operation/robustness: ``--daemon`` (double-fork + PID file),
+  ``SIGTERM``/``SIGINT`` ordered shutdown (stop the AS, then the HTTP server),
+  single-instance guard via the PID file, and safe recovery — a stale
+  interrupted session (persisted non-terminal state) is aborted before start.
+- ``status`` (Fase 7) shows the persisted last control state; an interrupted
+  session is reported and can be aborted consistently with ``--abort``.
+- ``check-remote`` validates the SSH target (Fase 5).
+
+# BINGO Collaboration
+# @BINGO-PB
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import signal
+from pathlib import Path
+
+import typer
+
+from uirapuru_control.config import Settings, load_settings
+from uirapuru_control.domain.states import ControlState, is_terminal
+
+app = typer.Typer(
+    name="uirapuru_control",
+    help="Uirapuru control application: scheduler, telemetry and metrics for SKARAB observations.",
+)
+
+
+class _RunContext:
+    """Shared stop flag between the signal handler and the run loop."""
+
+    def __init__(self) -> None:
+        self.stop_requested = False
+
+
+def _load_settings(config: Path | None) -> Settings:
+    """Resolve settings from an optional TOML file (defaults otherwise)."""
+    settings: Settings = load_settings(config)
+    return settings
+
+
+def _live_pid(pid_file: str) -> int | None:
+    """Return the PID stored at ``pid_file`` when the process is alive."""
+    from uirapuru_control.adapters.daemon import read_pid_file
+
+    pid = read_pid_file(pid_file)
+    if pid is None:
+        return None
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return None
+    return pid
+
+
+def _run_plan(
+    settings: Settings,
+    *,
+    plan: Path,
+    output_dir: Path | None,
+    db_url: str | None,
+    simulate: bool,
+    pid_file: str,
+) -> int:
+    """Execute the observations of ``plan``; return the process exit code."""
+    from uirapuru_control.adapters.daemon import remove_pid_file
+    from uirapuru_control.application.launch import build_observation_metadata
+    from uirapuru_control.domain.models import build_acquisition_spec
+    from uirapuru_control.domain.plan import build_observation_requests, load_observation_plan
+    from uirapuru_control.factory import build_control_stack
+
+    plan_obj = load_observation_plan(plan)
+    requests = build_observation_requests(plan_obj)
+    if not requests:
+        message = "plan has no observations"
+        typer.echo(message)
+        return 1
+    base = (output_dir or Path.cwd()).resolve()
+    base.mkdir(parents=True, exist_ok=True)
+
+    stack = build_control_stack(settings, db_url=db_url, simulate=simulate)
+    context = _RunContext()
+    scheduler = stack.scheduler
+
+    def _on_signal(signum: int, frame: object) -> None:
+        """Request an ordered stop of the running observation (or the loop)."""
+        del signum, frame
+        context.stop_requested = True
+        if scheduler.running:
+            scheduler.request_stop()
+
+    signal.signal(signal.SIGTERM, _on_signal)
+    signal.signal(signal.SIGINT, _on_signal)
+
+    stack.write_pid(pid_file)
+
+    # safe recovery: a stale interrupted session (non-terminal persisted state)
+    # is aborted before a new observation starts
+    persisted = stack.state_store.load()
+    if persisted is not None:
+        state_text = persisted.get("state")
+        state = ControlState(str(state_text)) if isinstance(state_text, str) else None
+        try:
+            if state is not None and not is_terminal(state):
+                observation = persisted.get("observation")
+                observation_name = str(observation) if isinstance(observation, str) else None
+                warning = (
+                    f"previous session interrupted (state={state.value} "
+                    f"observation={observation_name}); aborting stale state before start"
+                )
+                stack.log.warning(warning)
+                typer.echo(warning)
+                stack.state_store.save(
+                    state=ControlState.ABORTED,
+                    observation=observation_name,
+                    message="recovered: interrupted session aborted",
+                )
+        except (ValueError, OSError):
+            pass
+
+    stack.metrics_server.start()
+    try:
+        for request in requests:
+            if context.stop_requested:
+                break
+            output = base / f"{request.name}.hdf"
+            metadata = build_observation_metadata(request)
+            spec = build_acquisition_spec(request, output_path=str(output), metadata=metadata)
+            result = scheduler.run_observation(request, spec)
+            summary = result.model_dump(mode="json")
+            typer.echo(json.dumps(summary, sort_keys=True))
+            if result.state in (ControlState.ABORTED, ControlState.ERROR):
+                return 1
+            if context.stop_requested:
+                break
+        return 0
+    finally:
+        stack.shutdown()  # ordered: stop the AS already done -> HTTP server
+        remove_pid_file(pid_file)
+
+
+@app.command()
+def run(
+    config: Path | None = typer.Option(None, "--config", help="TOML configuration file."),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="Resolve and print the configuration, then exit."
+    ),
+    plan: Path | None = typer.Option(
+        None, "--plan", help="Observation plan TOML (observation.toml)."
+    ),
+    output_dir: Path | None = typer.Option(
+        None, "--output-dir", help="Directory for the SDHDF output files."
+    ),
+    db_url: str | None = typer.Option(None, "--db-url", help="Catalog database URL."),
+    simulate: bool = typer.Option(
+        True, "--simulate/--no-simulate", help="Run the acquisition in loopback (no hardware)."
+    ),
+    daemon: bool = typer.Option(
+        False, "--daemon", help="Detach into the background (double-fork + PID file)."
+    ),
+    pid_file: str | None = typer.Option(
+        None, "--pid-file", help="Override the PID file path (default: control.pid_file)."
+    ),
+) -> None:
+    """Run the control scheduler over an observation plan (Fase 6/7)."""
+    settings = _load_settings(config)
+    if dry_run:
+        payload = json.dumps(settings.model_dump(mode="json"), indent=2, sort_keys=True)
+        typer.echo(payload)
+        return
+    if plan is None:
+        raise typer.BadParameter("run requires --plan <observation.toml> (unless --dry-run)")
+    pid_target = pid_file or settings.control.pid_file
+
+    # single-instance guard: refuse when another control process is alive
+    live = _live_pid(pid_target)
+    if live is not None:
+        message = f"another uirapuru_control is running (pid {live}); refusing to start"
+        typer.echo(message)
+        raise typer.Exit(code=1)
+
+    if daemon:
+        from uirapuru_control.adapters.daemon import daemonize
+
+        daemonize()
+
+    code = _run_plan(
+        settings,
+        plan=plan,
+        output_dir=output_dir,
+        db_url=db_url,
+        simulate=simulate,
+        pid_file=pid_target,
+    )
+    if code:
+        raise typer.Exit(code=code)
+
+
+@app.command()
+def status(
+    config: Path | None = typer.Option(None, "--config", help="TOML configuration file."),
+    abort: bool = typer.Option(
+        False, "--abort", help="Abort an interrupted (non-terminal) session consistently."
+    ),
+) -> None:
+    """Show the persisted control state with safe recovery (Fase 7)."""
+    from uirapuru_control.adapters.json_state import JsonStateStore
+
+    settings = _load_settings(config)
+    store = JsonStateStore(settings.control.state_path)
+    record = store.load()
+    if record is None:
+        message = "no persisted state (idle)"
+        typer.echo(message)
+        return
+
+    state_text = record.get("state")
+    state = ControlState(str(state_text)) if isinstance(state_text, str) else None
+    interrupted = state is None or not is_terminal(state)
+
+    if abort:
+        if not interrupted:
+            message = f"state is terminal ({record.get('state')}); nothing to abort"
+            typer.echo(message)
+            return
+        observation = record.get("observation")
+        observation_name = str(observation) if isinstance(observation, str) else None
+        store.save(
+            state=ControlState.ABORTED,
+            observation=observation_name,
+            message="aborted by operator",
+        )
+        message = "interrupted session aborted (state reset to aborted)"
+        typer.echo(message)
+        return
+
+    payload = json.dumps(record, sort_keys=True, indent=2)
+    typer.echo(payload)
+    if interrupted:
+        message = "previous session was interrupted; run `status --abort` to recover"
+        typer.echo(message)
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def check_remote(
+    config: Path | None = typer.Option(None, "--config", help="TOML configuration file."),
+) -> None:
+    """Validate the remote (SSH) target without starting an observation (Phase 5)."""
+    settings = _load_settings(config)
+    launcher_cfg = settings.launcher
+    if launcher_cfg.kind == "local":
+        message = "launcher=local; nothing to check remotely"
+        typer.echo(message)
+        return
+    if not launcher_cfg.host:
+        raise typer.BadParameter("launcher.kind=ssh requires launcher.host")
+    from uirapuru_control.adapters.ssh_launcher import SshLauncher
+
+    ssh = SshLauncher(
+        host=launcher_cfg.host,
+        user=launcher_cfg.user,
+        identity_file=launcher_cfg.identity_file,
+    )
+    ok = ssh.check(timeout_s=launcher_cfg.connect_timeout_s)
+    target = f"{launcher_cfg.user}@{launcher_cfg.host}" if launcher_cfg.user else launcher_cfg.host
+    if not ok:
+        message = f"ssh target {target} is not reachable"
+        typer.echo(message)
+        raise typer.Exit(code=1)
+    message = f"ssh target {target} is reachable"
+    typer.echo(message)
