@@ -55,16 +55,17 @@ def test_ssh_requires_host() -> None:
 
 
 def test_build_remote_command() -> None:
-    """The remote argv runs the orchestrator on the remote repo checkout."""
+    """The remote argv runs the orchestrator as an installed module."""
     launcher = _launcher()
     spec = build_acquisition_spec(
         ObservationRequest(name="r", duration_s=3.0, nchannels=64, mode="bram"),
         output_path="/srv/data/r.hdf",
     )
     command = launcher.build_remote_command(spec)
-    assert command[:2] == [
+    assert command[:3] == [
         "python3.11",
-        "/srv/bingo-sdhdf/uirapuru_orchestrator/uirapuru_orchestrator.py",
+        "-m",
+        "uirapuru_orchestrator.uirapuru_orchestrator",
     ]
     assert "--simulate" in command
     assert "--mode" in command and "bram" in command
@@ -74,11 +75,12 @@ def test_build_remote_command() -> None:
     assert "--record-python" in command and "python3.11" in command
 
 
-def test_ssh_spawn_without_remote_repo_fails() -> None:
+def test_remote_command_does_not_require_remote_repo() -> None:
+    """The module-based command needs no repo checkout path."""
     launcher = SshLauncher(host="skarab-acq.invalid")
     spec = build_acquisition_spec(ObservationRequest(name="x"), output_path="/tmp/x.hdf")
-    with pytest.raises(ValueError):
-        launcher.spawn(spec)
+    command = launcher.build_remote_command(spec)
+    assert command[:3] == ["python3", "-m", "uirapuru_orchestrator.uirapuru_orchestrator"]
 
 
 @pytest.mark.skipif(not _ssh_localhost_ok(), reason="ssh localhost is not available")

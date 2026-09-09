@@ -19,7 +19,7 @@ from pathlib import Path
 from bingo_operations.adapters.postgres import PostgresObservationRegistry
 from bingo_sdhdf import factory as sdhdf_factory
 
-ORCH = Path(__file__).resolve().parents[2] / "uirapuru_orchestrator" / "uirapuru_orchestrator.py"
+ORCHESTRATOR_MODULE = "uirapuru_orchestrator.uirapuru_orchestrator"
 
 
 def _free_port() -> int:
@@ -55,7 +55,8 @@ def test_orchestrator_end_to_end(tmp_path: Path) -> None:
 
     cmd = [
         sys.executable,
-        str(ORCH),
+        "-m",
+        ORCHESTRATOR_MODULE,
         "--output",
         str(output),
         "--metadata",

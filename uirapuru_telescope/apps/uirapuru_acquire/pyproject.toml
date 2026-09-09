@@ -2,6 +2,8 @@
 name = "uirapuru-acquire"
 version = "0.1.0"
 description = "Uirapuru SKARAB controller/configurator and data source (BRAM/SPEAD)."
+# NOTE: module code must keep the py2.7+py3 common subset (field runtime uses
+# a conda Python 2.7 environment), even though packaging targets >=3.11.
 requires-python = ">=3.11"
 
 [build-system]

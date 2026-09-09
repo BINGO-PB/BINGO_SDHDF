@@ -38,4 +38,4 @@ repos:
         description: "Validate module docstring header (path + BINGO Collaboration markers), see AGENTS.md"
         entry: python tools/check_module_header.py
         language: system
-        files: ^(src|tests|tools|uirapuru_telescope/apps/uirapuru_control/src)/.*\.py$
+        files: ^(src|tests|tools|uirapuru_telescope/apps/(uirapuru_acquire|uirapuru_record|uirapuru_orchestrator|uirapuru_control)/src)/.*\.py$

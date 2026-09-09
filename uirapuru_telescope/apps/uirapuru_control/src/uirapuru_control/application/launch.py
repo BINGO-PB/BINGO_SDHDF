@@ -20,9 +20,10 @@ from pathlib import Path
 
 from uirapuru_control.domain.models import AcquisitionSpec, ObservationRequest
 
-ACQUIRE_SCRIPT_REL = Path("uirapuru_acquire/uirapuru_acquire.py")
-RECORD_SCRIPT_REL = Path("uirapuru_record/uirapuru_record.py")
-ORCHESTRATOR_SCRIPT_REL = Path("uirapuru_orchestrator/uirapuru_orchestrator.py")
+# The Uirapuru apps run as installed modules (uv workspace members) — spawning
+# by ``python -m <module>`` decouples the launcher from any filesystem layout.
+RECORD_MODULE = "uirapuru_record.uirapuru_record"
+ORCHESTRATOR_MODULE = "uirapuru_orchestrator.uirapuru_orchestrator"
 
 
 def payload_sections(spec: AcquisitionSpec) -> dict[str, dict[str, object]]:
@@ -80,14 +81,14 @@ def build_record_args(
     spec: AcquisitionSpec,
     *,
     python: str,
-    script: Path,
     metadata_path: Path,
     db_url: str | None = None,
 ) -> list[str]:
     """Build the ``uirapuru_record`` CLI arguments for ``spec``."""
     args = [
         python,
-        str(script),
+        "-m",
+        RECORD_MODULE,
         "--output",
         spec.output_path,
         "--metadata",
@@ -111,7 +112,6 @@ def build_orchestrator_args(
     spec: AcquisitionSpec,
     *,
     python: str,
-    script: Path,
     metadata_path: Path,
     db_url: str | None = None,
     simulate: bool = True,
@@ -125,11 +125,12 @@ def build_orchestrator_args(
     Uirapuru controller (``uirapuru_acquire``) and data server
     (``uirapuru_record``); ``--simulate`` runs it loopback without hardware
     (Fase 6 E2E). ``acquire_python``/``record_python`` default inside the
-    orchestrator to its own interpreter (``uirapuru_orchestrator.py``).
+    orchestrator to its own interpreter.
     """
     args = [
         python,
-        str(script),
+        "-m",
+        ORCHESTRATOR_MODULE,
         "--output",
         spec.output_path,
         "--metadata",

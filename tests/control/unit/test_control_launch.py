@@ -56,16 +56,13 @@ def test_build_record_args() -> None:
         ),
         output_path="/tmp/r.hdf",
     )
-    script = Path("/repo/uirapuru_record.py")
     args = build_record_args(
         spec,
         python="py",
-        script=script,
         metadata_path=Path("/tmp/r.metadata.json"),
         db_url="sqlite:///catalog.db",
     )
-    assert args[0] == "py"
-    assert args[1] == str(script)
+    assert args[:3] == ["py", "-m", "uirapuru_record.uirapuru_record"]
     assert "--output" in args and "/tmp/r.hdf" in args
     assert "--metadata" in args and "/tmp/r.metadata.json" in args
     assert "--duration" in args and "5.0" in args
@@ -90,16 +87,13 @@ def test_build_orchestrator_args_default_simulate_udp() -> None:
         ObservationRequest(name="o", duration_s=5.0, nchannels=64),
         output_path="/tmp/o.hdf",
     )
-    script = Path("/repo/uirapuru_orchestrator.py")
     args = build_orchestrator_args(
         spec,
         python="py",
-        script=script,
         metadata_path=Path("/tmp/o.metadata.json"),
         db_url="sqlite:///catalog.db",
     )
-    assert args[0] == "py"
-    assert args[1] == str(script)
+    assert args[:3] == ["py", "-m", "uirapuru_orchestrator.uirapuru_orchestrator"]
     assert "--simulate" in args
     assert "--mode" in args and "spead" in args
     assert "--output" in args and "/tmp/o.hdf" in args
@@ -118,12 +112,12 @@ def test_build_orchestrator_args_unix_bram() -> None:
     args = build_orchestrator_args(
         spec,
         python="py",
-        script=Path("/repo/uirapuru_orchestrator.py"),
         metadata_path=Path("/tmp/o.metadata.json"),
         acquire_python="py2.7",
         record_python="py3",
         bind_port=9001,
     )
+    assert args[:3] == ["py", "-m", "uirapuru_orchestrator.uirapuru_orchestrator"]
     assert "--mode" in args and "bram" in args
     assert "--transport" in args and "unix" in args
     assert "--unix-socket" in args and "/tmp/data.sock" in args

@@ -31,11 +31,9 @@ uirapuru_control — ver §5 sobre a migração)
 ├── src/bingo_sdhdf        engine (schema-driven, hexagonal)  ✅ standalone-alvo
 ├── src/bingo_operations   catálogo/registro (sqlmodel)       ⚠️ a decidir destino
 ├── (src/uirapuru_control → migrado em S2)
-├── uirapuru_acquire/      controlador SKARAB (py2.7+py3)     → migra p/ uirapuru_telescope
-├── uirapuru_record/       data server → SDHDF                 → migra p/ uirapuru_telescope
-├── uirapuru_orchestrator/ coordena acquire+record             → migra p/ uirapuru_telescope
+├── (uirapuru_acquire|record|orchestrator → migrados em S3+S4)
 ├── sdhdf_27/              linha legada congelada (py2.7)      fica (standalone compat)
-├── uirapuru_telescope/    uv workspace (S1) + control migrado (S2) — demais apps: S3–S4
+├── uirapuru_telescope/    uv workspace: apps migradas S2–S4; spawn por módulo (`python -m`)
 ├── docs/ mkdocs, schemas/, refs/, examples/, tests/, tools/
 ```
 
@@ -122,8 +120,12 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
       da dist `bingo-sdhdf` (wheel/scripts); testes verdes (385) rodando da
       raiz com o member editable; ruff/mypy/pre-commit/mkdocs ok. Branch
       `sprint/2026-09-s2-migrate-control` (commit `8d99e4a`).
-- [ ] **S3** — migrar `uirapuru_record` e `uirapuru_orchestrator`.
-- [ ] **S4** — migrar `uirapuru_acquire` (resolver subset py2.7 + empacotamento).
+- [x] **S3+S4 (2026-09-08)** — `uirapuru_record`, `uirapuru_orchestrator` e
+      `uirapuru_acquire` migrados para os membros (git mv + headers; acquire
+      mantém subset py2.7 e sai do ruff). Spawn interno desacoplado do
+      filesystem: `python -m <app>` (control → orchestrator → record/acquire).
+      Testes verdes; ruff/mypy/pre-commit/mkdocs ok. Branch
+      `sprint/2026-09-s3-s4-apps`.
 - [ ] **S5** — tornar `bingo_sdhdf` standalone puro na árvore (mover
       `bingo_operations`/`uirapuru_control` para fora) e decidir destino de
       `bingo_operations` (dist própria ou meta do catálogo).
@@ -167,6 +169,10 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 
 ## 9. Progresso por sprint
 
+- **2026-09-08 · `sprint/2026-09-s3-s4-apps`** — S3+S4 concluídas:
+  `uirapuru_record`, `uirapuru_orchestrator` e `uirapuru_acquire` migrados
+  para os membros do workspace; spawn interno por `python -m` (desacoplado do
+  layout). Testes verdes; ruff/mypy/pre-commit/mkdocs ok.
 - **2026-09-08 · `sprint/2026-09-s2-migrate-control`** — S2 concluída:
   `uirapuru_control` migrado para o workspace (member `uirapuru-control`) e
   removido da dist `bingo-sdhdf`; tooling/CI/docs ajustados; testes 385

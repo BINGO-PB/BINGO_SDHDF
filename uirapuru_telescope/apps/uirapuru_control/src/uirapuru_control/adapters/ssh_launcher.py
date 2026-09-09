@@ -8,10 +8,11 @@ orchestrator in the background on the remote host and returns a
 :class:`RemoteSshProcess` handle whose ``stop``/``poll``/``kill`` act on the
 remote PID over ``ssh``.
 
-The remote machine must expose the repository checkout at ``remote_repo``
-(the orchestrator resolves the ``uirapuru_acquire``/``uirapuru_record``
-scripts relative to its own path). Real SKARAB hardware (py2.7 ``casperfpga``
-on the LAN machine) is exercised in the hardware phase (Fase 8b).
+The remote machine must run the Uirapuru members installed (uv workspace /
+venv); the orchestrator is launched as ``python -m
+uirapuru_orchestrator.uirapuru_orchestrator``. Real SKARAB hardware (py2.7
+``casperfpga`` on the LAN machine) is exercised in the hardware phase
+(Fase 8b).
 
 # BINGO Collaboration
 # @BINGO-PB
@@ -25,7 +26,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from uirapuru_control.application.launch import ORCHESTRATOR_SCRIPT_REL, build_orchestrator_args
+from uirapuru_control.application.launch import build_orchestrator_args
 from uirapuru_control.domain.models import AcquisitionSpec
 from uirapuru_control.ports.launcher import LaunchedProcess
 
@@ -97,18 +98,11 @@ class SshLauncher:
         """Remote path of the metadata JSON next to the output file."""
         return f"{spec.output_path}.metadata.json"
 
-    def _remote_script(self) -> Path:
-        """Path of the orchestrator script on the remote host."""
-        if self._remote_repo is None:
-            raise ValueError("remote spawn requires launcher.remote_repo")
-        return self._remote_repo / ORCHESTRATOR_SCRIPT_REL
-
     def build_remote_command(self, spec: AcquisitionSpec) -> list[str]:
         """Build the argv the remote host runs (orchestrator, simulate)."""
         return build_orchestrator_args(
             spec,
             python=self._remote_python,
-            script=self._remote_script(),
             metadata_path=Path(self._metadata_path(spec)),
             simulate=self._simulate,
             acquire_python=self._acquire_python,
@@ -137,11 +131,9 @@ class SshLauncher:
         """Start the observation on the remote host in the background.
 
         The metadata JSON is pushed first, then the orchestrator is launched
-        with ``nohup`` and its remote PID is captured for ``stop``/``poll``/
-        ``kill``.
+        as a module (``python -m``) with ``nohup`` and its remote PID is
+        captured for ``stop``/``poll``/``kill``.
         """
-        if self._remote_repo is None:
-            raise ValueError("remote spawn requires launcher.remote_repo")
         if not self.check(timeout_s=self._timeout_s):
             raise RuntimeError(f"ssh target is not reachable: {self._host}")
         self._push_metadata(spec)

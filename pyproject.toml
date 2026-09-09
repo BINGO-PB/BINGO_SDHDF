@@ -82,7 +82,7 @@ target-version = "py310"
 # hand-written examples.
 extend-exclude = [
     "sdhdf_27",
-    "uirapuru_acquire",
+    "uirapuru_telescope/apps/uirapuru_acquire",
     "Observations",
     "docs",
     "notebooks",
@@ -97,7 +97,6 @@ select = ["E", "F", "I", "UP", "B", "N", "G"]
 [tool.ruff.lint.per-file-ignores]
 "src/bingo_operations/cli/main.py" = ["B008"]
 "uirapuru_telescope/apps/uirapuru_control/src/uirapuru_control/cli/main.py" = ["B008"]
-"uirapuru_*/uirapuru_*.py" = ["E402"]
 
 [tool.mypy]
 python_version = "3.12"
