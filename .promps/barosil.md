@@ -184,7 +184,7 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   renomeados (35 arquivos); pyproject raiz sem packages/scripts de
   operations; mypy/ruff/pre-commit/CI/mkdocs/README/docs apontam para
   `bingo_sdhdf_files`; testes de operations continuam na raiz (editable).
-  Gates verdes. Commit `a097b1c`.
+  Gates verdes. Commit `efe67e2`.
 - **2026-09-08 · `sprint/2026-09-s3-s4-apps`** — S3+S4 concluídas:
   `uirapuru_record`, `uirapuru_orchestrator` e `uirapuru_acquire` migrados
   para os membros do workspace; spawn interno por `python -m` (desacoplado do
