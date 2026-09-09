@@ -191,7 +191,7 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   deps do engine; path-deps uv do member `uirapuru_record` (engine e
   `bingo_sdhdf_files` por path; sources no workspace root e no
   `bingo_sdhdf_files`); job `uv-workspace` na CI (mantendo os jobs pip de
-  teste). Docs/README atualizados. Gates verdes. Commit (ver log da branch).
+  teste). Docs/README atualizados. Gates verdes. Commit `328188f`.
 - **2026-09-09 · `sprint/2026-09-s5-bingo-sdhdf-files`** — S5 concluída:
   `bingo_operations` extraído (git mv) para o projeto no topo
   `bingo_sdhdf_files` (dist própria hatchling, deps typer+sqlmodel, script
