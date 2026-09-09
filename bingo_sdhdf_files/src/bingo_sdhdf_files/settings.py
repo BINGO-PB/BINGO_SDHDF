@@ -1,4 +1,4 @@
-"""src/bingo_operations/settings.py
+"""bingo_sdhdf_files/src/bingo_sdhdf_files/settings.py
 
 Environment-based configuration for BingoOperations.
 

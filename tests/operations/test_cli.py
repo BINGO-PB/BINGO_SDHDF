@@ -14,7 +14,7 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from bingo_operations.cli.main import app
+from bingo_sdhdf_files.cli.main import app
 
 _runner = CliRunner()
 

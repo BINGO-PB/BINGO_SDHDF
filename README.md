@@ -38,7 +38,7 @@ Python 2.7-compatible legacy line (`sdhdf_27`), test-suite completion
   `sdhdf_27` legacy line (Python 2.7 + 3.x compatible), interoperable at the
   file-format level (see [ADR-0002](docs/adr/0002-dual-product-line-sdhdf-27.md)).
 - **BingoOperations** — a decoupled application
-  (`src/bingo_operations/`) with a CLI:
+  (`src/bingo_sdhdf_files/`) with a CLI:
   `bingooperations run --folder <obs> --output <file>` turns an
   observation-settings folder into an empty SDHDF file with metadata
   (ALT/AZ, auto `UTC_END`, SHA-256 hashes) and registers users/observations/
@@ -62,7 +62,7 @@ Python 2.7-compatible legacy line (`sdhdf_27`), test-suite completion
 
 ```
 src/bingo_sdhdf/     # library source (hexagonal architecture)
-src/bingo_operations/ # decoupled DB ACCESS / observation-management app (CLI)
+src/bingo_sdhdf_files/ # decoupled DB ACCESS / observation-management app (CLI)
 uirapuru_acquire/    # Acquisition System: SKARAB controller (Python 2.7 subset)
 uirapuru_record/     # Acquisition System: UDP -> SDHDF recorder (Python >= 3.12)
 uirapuru_orchestrator/ # Acquisition System: start/stop the processes

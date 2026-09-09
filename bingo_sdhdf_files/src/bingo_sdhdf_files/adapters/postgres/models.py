@@ -1,4 +1,4 @@
-"""src/bingo_operations/adapters/postgres/models.py
+"""bingo_sdhdf_files/src/bingo_sdhdf_files/adapters/postgres/models.py
 
 SQLModel table models for the observation catalog (from ``.promps/BINGO.erd``).
 

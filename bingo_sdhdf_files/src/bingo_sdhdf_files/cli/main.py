@@ -1,4 +1,4 @@
-"""src/bingo_operations/cli/main.py
+"""bingo_sdhdf_files/src/bingo_sdhdf_files/cli/main.py
 
 Typer CLI entry point for BingoOperations.
 
@@ -25,14 +25,14 @@ from pathlib import Path
 
 import typer
 
-from bingo_operations.application.run import run_observation
-from bingo_operations.factory import (
+from bingo_sdhdf_files.application.run import run_observation
+from bingo_sdhdf_files.factory import (
     default_file_creator,
     default_machine_identity,
     registry_from_url,
 )
-from bingo_operations.ports.registry import ObservationRegistryPort
-from bingo_operations.settings import Settings
+from bingo_sdhdf_files.ports.registry import ObservationRegistryPort
+from bingo_sdhdf_files.settings import Settings
 
 app = typer.Typer(
     name="bingooperations",

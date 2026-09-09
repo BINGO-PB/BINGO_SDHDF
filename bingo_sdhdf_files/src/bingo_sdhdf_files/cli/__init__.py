@@ -1,4 +1,4 @@
-"""src/bingo_operations/cli/__init__.py
+"""bingo_sdhdf_files/src/bingo_sdhdf_files/cli/__init__.py
 
 Command-line interface for BingoOperations.
 

@@ -14,8 +14,8 @@ from pathlib import Path
 import numpy as np
 from uirapuru_record.adapters.sdhdf_writer import SdhdfRecordSink
 
-from bingo_operations.adapters.postgres import PostgresObservationRegistry
 from bingo_sdhdf import factory as sdhdf_factory
+from bingo_sdhdf_files.adapters.postgres import PostgresObservationRegistry
 
 
 def test_sink_writes_valid_sdhdf_and_registers(tmp_path: Path, metadata_file: Path) -> None:

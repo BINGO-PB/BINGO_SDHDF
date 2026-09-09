@@ -1,4 +1,4 @@
-"""src/bingo_operations/application/hashing.py
+"""bingo_sdhdf_files/src/bingo_sdhdf_files/application/hashing.py
 
 File hashing helper (SHA-256) used for bitstream/diagram/product integrity.
 

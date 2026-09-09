@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from bingo_operations.application.hashing import sha256_file
+from bingo_sdhdf_files.application.hashing import sha256_file
 
 
 def test_sha256_file_matches_hashlib(tmp_path: Path) -> None:

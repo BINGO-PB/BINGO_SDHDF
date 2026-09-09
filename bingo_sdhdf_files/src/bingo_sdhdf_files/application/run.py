@@ -1,11 +1,11 @@
-"""src/bingo_operations/application/run.py
+"""bingo_sdhdf_files/src/bingo_sdhdf_files/application/run.py
 
 The ``run`` use case: turn an observation-settings folder into an empty SDHDF
 file (with metadata and hashes) and, when a registry is available, register
 the observation and its products.
 
 Depends only on ports — the SDHDF creator and the observation registry are
-injected (see :mod:`bingo_operations.factory` for the defaults).
+injected (see :mod:`bingo_sdhdf_files.factory` for the defaults).
 
 # BINGO Collaboration
 # @BINGO-PB
@@ -19,14 +19,14 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from bingo_operations.application.hashing import sha256_file
-from bingo_operations.ports.registry import (
+from bingo_sdhdf_files.application.hashing import sha256_file
+from bingo_sdhdf_files.ports.registry import (
     ObservationDraft,
     ObservationRegistryPort,
     ProductDraft,
 )
-from bingo_operations.ports.sdhdf import SdhdfFileCreatorPort
-from bingo_operations.settings import DEFAULT_METADATA_FILE
+from bingo_sdhdf_files.ports.sdhdf import SdhdfFileCreatorPort
+from bingo_sdhdf_files.settings import DEFAULT_METADATA_FILE
 
 _UTC_FORMAT = "%Y-%m-%dT%H:%M:%S"
 

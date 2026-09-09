@@ -1,4 +1,4 @@
-"""src/bingo_operations/application/__init__.py
+"""bingo_sdhdf_files/src/bingo_sdhdf_files/application/__init__.py
 
 Use cases for BingoOperations — depend only on ports.
 

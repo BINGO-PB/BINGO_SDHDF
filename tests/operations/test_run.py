@@ -15,10 +15,10 @@ from pathlib import Path
 
 import pytest
 
-from bingo_operations.adapters.postgres import PostgresObservationRegistry
-from bingo_operations.adapters.sdhdf import BingoSdhdfFileCreator
-from bingo_operations.application.run import run_observation
 from bingo_sdhdf import factory as sdhdf_factory
+from bingo_sdhdf_files.adapters.postgres import PostgresObservationRegistry
+from bingo_sdhdf_files.adapters.sdhdf import BingoSdhdfFileCreator
+from bingo_sdhdf_files.application.run import run_observation
 
 
 def test_run_creates_valid_file_without_registry(observation_folder: Path, tmp_path: Path) -> None:

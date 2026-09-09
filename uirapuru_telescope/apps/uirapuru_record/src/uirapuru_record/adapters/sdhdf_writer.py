@@ -6,7 +6,7 @@ SDHDF sink: accumulates the received spectra and writes an SDHDF file (via
 ``metadata/history`` line is appended recording the flush. On close the
 remaining frames are flushed, ``UTC_END`` is auto-populated, and — when a
 registry is provided — the observation and its product are registered in the
-``bingo_operations`` catalog.
+``bingo_sdhdf_files`` catalog.
 
 # BINGO Collaboration
 # @BINGO-PB
@@ -23,13 +23,13 @@ from pathlib import Path
 
 import numpy as np
 
-from bingo_operations.ports.registry import (
+from bingo_sdhdf import factory as sdhdf_factory
+from bingo_sdhdf.application.history import HistoryRecorder
+from bingo_sdhdf_files.ports.registry import (
     ObservationDraft,
     ObservationRegistryPort,
     ProductDraft,
 )
-from bingo_sdhdf import factory as sdhdf_factory
-from bingo_sdhdf.application.history import HistoryRecorder
 
 _UTC_FORMAT = "%Y-%m-%dT%H:%M:%S"
 _DEFAULT_PROJECT = "Uirapuru First Light"

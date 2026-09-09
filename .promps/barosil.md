@@ -23,17 +23,14 @@
    são as aplicações que a consomem. Nada de aplicações “grudadas” na dist do
    engine.
 
-## 2. Árvore atual (2026-09-08)
+## 2. Árvore atual (2026-09-09, pós-S5)
 
 ```
-bingo_sdhdf (dist no topo da árvore; ainda contém bingo_operations e
-uirapuru_control — ver §5 sobre a migração)
-├── src/bingo_sdhdf        engine (schema-driven, hexagonal)  ✅ standalone-alvo
-├── src/bingo_operations   catálogo/registro (sqlmodel)       ⚠️ a decidir destino
-├── (src/uirapuru_control → migrado em S2)
-├── (uirapuru_acquire|record|orchestrator → migrados em S3+S4)
-├── sdhdf_27/              linha legada congelada (py2.7)      fica (standalone compat)
-├── uirapuru_telescope/    uv workspace: apps migradas S2–S4; spawn por módulo (`python -m`)
+bingo-sdhdf (engine standalone na raiz; S5 removeu as apps da dist)
+├── src/bingo_sdhdf            engine (schema-driven, hexagonal)   ✅ standalone
+├── bingo_sdhdf_files/         projeto no topo: catálogo/registro + init-close (S5)
+├── sdhdf_27/                  linha legada congelada (py2.7)      fica (standalone compat)
+├── uirapuru_telescope/        uv workspace: apps migradas S2–S4; spawn por módulo (`python -m`)
 ├── docs/ mkdocs, schemas/, refs/, examples/, tests/, tools/
 ```
 
@@ -42,11 +39,11 @@ uirapuru_control — ver §5 sobre a migração)
 | App | Papel | Onde hoje | Python | Existente (verificado) | Planejado/Pendente |
 |---|---|---|---|---|---|
 | `bingo_sdhdf` | engine SDHDF v4.0/BINGO (ler/escrever/validar/inspetar/exportar) | `src/bingo_sdhdf` | ≥3.11 | fases 0–9: schema como fonte, hexagonal, history/proveniência, netCDF4, wheel c/ schemas, ~99% cobertura | fase 10: validação com dados BINGO reais; exportar para standalone puro |
-| `bingo_operations` | catálogo/registro de observações e produtos | `src/bingo_operations` | ≥3.11 | entrega inicial (run, usuários, SQLite/Postgres) | destino em aberto; pendências CI-postgres/policy/GUI |
-| `uirapuru_control` | control plane (scheduler, monitor, launcher, status/recovery) | `src/uirapuru_control` | ≥3.11 | fases 1–8: estados, scheduler c/ supervisão, métricas HTTP, telemetria unix, launcher local/ssh, E2E simulate, sinais/daemon/status | migrar p/ meta-pacote; campo (hardware) F8b |
-| `uirapuru_acquire` | Skarab Controller/Configurator + fonte (BRAM/SPEAD) | `uirapuru_acquire/` | py2.7+py3 | esqueleto testável (simulate, transportes udp/unix) | SPEAD real (`spead2`), `casperfpga` py2.7 no campo |
-| `uirapuru_record` | AS/Data Server → SDHDF chunked + catálogo | `uirapuru_record/` | ≥3.12 | esqueleto testável (flush/history, catálogo) | empacotar no meta-pacote; campo |
-| `uirapuru_orchestrator` | coordena acquire+record | `uirapuru_orchestrator/` | ≥3.12 | E2E simulate → SDHDF válido + catálogo | empacotar no meta-pacote |
+| `bingo_sdhdf_files` | catálogo/registro de observações e produtos + ferramentas init-close (antes `bingo_operations`) | `bingo_sdhdf_files/` (topo) | ≥3.11 | entrega inicial (run, usuários, SQLite/Postgres); extraída em dist própria na S5; testes na raiz (editable) | pendências CI-postgres/policy/GUI; trim de deps do engine (typer/sqlmodel) p/ S6 |
+| `uirapuru_control` | control plane (scheduler, monitor, launcher, status/recovery) | member `uirapuru_telescope/apps/uirapuru_control` | ≥3.11 | fases 1–8: estados, scheduler c/ supervisão, métricas HTTP, telemetria unix, launcher local/ssh, E2E simulate, sinais/daemon/status | campo (hardware) F8b |
+| `uirapuru_acquire` | Skarab Controller/Configurator + fonte (BRAM/SPEAD) | member `uirapuru_telescope/apps/uirapuru_acquire` | py2.7+py3 | esqueleto testável (simulate, transportes udp/unix) | SPEAD real (`spead2`), `casperfpga` py2.7 no campo |
+| `uirapuru_record` | AS/Data Server → SDHDF chunked + catálogo | member `uirapuru_telescope/apps/uirapuru_record` | ≥3.12 | esqueleto testável (flush/history, catálogo) | campo |
+| `uirapuru_orchestrator` | coordena acquire+record | member `uirapuru_telescope/apps/uirapuru_orchestrator` | ≥3.12 | E2E simulate → SDHDF válido + catálogo | campo |
 | `sdhdf_27` | linha legada congelada (interop de arquivo) | `sdhdf_27/` | py2.7 | round-trip em CI (container py2.7) | congelada (não entra no meta-pacote) |
 
 ## 4. Funcionalidades existentes (detalhe por app)
@@ -126,14 +123,23 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
       filesystem: `python -m <app>` (control → orchestrator → record/acquire).
       Testes verdes; ruff/mypy/pre-commit/mkdocs ok. Branch
       `sprint/2026-09-s3-s4-apps`.
-- [ ] **S5** — tornar `bingo_sdhdf` standalone puro na árvore (mover
-      `bingo_operations`/`uirapuru_control` para fora) e decidir destino de
-      `bingo_operations` (dist própria ou meta do catálogo).
-- [ ] **S6** — CI uv (matrix por membro), docs/mkdocs e runbook de campo (F8b).
+- [x] **S5 (2026-09-09)** — `bingo_sdhdf` standalone puro: `bingo_operations`
+      extraído (git mv) para projeto no topo `bingo_sdhdf_files` (dist própria
+      hatchling, script `bingooperations`, env `BINGO_OPERATIONS_DB_URL`
+      mantidos) e removido da dist `bingo-sdhdf` (packages/scripts). Nomes
+      internos/imports/headers renomeados; tooling/CI/mkdocs/README/docs
+      atualizados p/ `bingo_sdhdf_files`; testes na raiz via editable. Gates
+      verdes (ruff/mypy/headers/pytest/mkdocs). Branch
+      `sprint/2026-09-s5-bingo-sdhdf-files`.
+- [ ] **S6** — CI uv (matrix por membro), path-deps `bingo-sdhdf` p/ membros,
+      trim de deps do engine (typer/sqlmodel), docs/mkdocs e runbook de campo (F8b).
 
 ### 5.3 Questões em aberto (propor no §8)
-- Destino de `bingo_operations` (hoje dentro da dist `bingo-sdhdf`).
-    - renomear `bingo_operations` para `bingo_sdhdf_files`, funcionando como um plugin de `bingo_sdhdf`a medida em que prove métodos para criação e gerenciamento de banco de dados e ferramentas de inicialização de fechamento dos arquivos de dados. Podemos discutir mais, mas a ideia é que bingo_sdhdf seja uma descrição de domínio e infraestrutura e bingo_operations fornece os serviços necessários.
+- Destino de `bingo_operations` — **resolvido em S5**: renomeado p/
+    `bingo_sdhdf_files`, projeto no topo, dist própria standalone (plugin do
+    engine), testes na raiz via editable; CLI `bingooperations`/env
+    `BINGO_OPERATIONS_DB_URL` mantidos. Rename de marca e trim de deps do
+    engine (typer/sqlmodel saem da dist do engine) ficam para S6.
 - `sdhdf_27` permanece fora do meta-pacote (linha congelada) — confirmar.
     - confirmado
 - `bingo_sdhdf` e `uirapuru-
@@ -147,7 +153,7 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 - [x] `uirapuru_control` fases 1–8 (dev completo; campo pendente F8b).
 - [x] `uirapuru_record`/`acquire`/`orchestrator` esqueleto testável + E2E.
 - [ ] `uirapuru_telescope` uv workspace: migração de todos os apps (§5.2).
-- [ ] `bingo_operations` destino definido.
+- [x] `bingo_operations` destino definido → `bingo_sdhdf_files` no topo (S5).
 - [ ] Campo: First Light com SKARAB real (`casperfpga` py2.7 + SPEAD real).
 
 ## 7. Como usar este documento
@@ -160,8 +166,10 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 
 ## 8. Propostas registradas (backlog de decisões)
 
-1. (aberta) Separar `bingo_operations` em dist própria — próxima sprint S5.
-    - renomear `bingo_operations` para `bingo_sdhdf_files`, funcionando como um plugin de `bingo_sdhdf`a medida em que prove métodos para criação e gerenciamento de banco de dados e ferramentas de inicialização de fechamento dos arquivos de dados. Podemos discutir mais, mas a ideia é que bingo_sdhdf seja uma descrição de domínio e infraestrutura e bingo_operations fornece os serviços necessários.
+1. (resolvida em S5) Separar `bingo_operations` em dist própria → renomeado
+   para `bingo_sdhdf_files`, projeto no topo `bingo_sdhdf_files/` (hatchling,
+   script `bingooperations`); removido da dist `bingo-sdhdf`. Resta em S6 o
+   trim das deps do engine e o rename de marca (se desejado).
 2. (aberta) Nomeação dos pacotes: `uirapuru-acquire` etc. e script unificado
    `uirapuru` (meta) ou manter os scripts atuais por app.
 3. (aberta) Python mínimo por membro (meta ≥3.11; `acquire` runtime py2.7 em
@@ -169,6 +177,14 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 
 ## 9. Progresso por sprint
 
+- **2026-09-09 · `sprint/2026-09-s5-bingo-sdhdf-files`** — S5 concluída:
+  `bingo_operations` extraído (git mv) para o projeto no topo
+  `bingo_sdhdf_files` (dist própria hatchling, deps typer+sqlmodel, script
+  `bingooperations`) e removido da dist `bingo-sdhdf`; imports/headers
+  renomeados (35 arquivos); pyproject raiz sem packages/scripts de
+  operations; mypy/ruff/pre-commit/CI/mkdocs/README/docs apontam para
+  `bingo_sdhdf_files`; testes de operations continuam na raiz (editable).
+  Gates verdes. Commit `a097b1c`.
 - **2026-09-08 · `sprint/2026-09-s3-s4-apps`** — S3+S4 concluídas:
   `uirapuru_record`, `uirapuru_orchestrator` e `uirapuru_acquire` migrados
   para os membros do workspace; spawn interno por `python -m` (desacoplado do

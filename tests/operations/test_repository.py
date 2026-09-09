@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from bingo_operations.adapters.postgres import PostgresObservationRegistry
-from bingo_operations.ports.registry import ObservationDraft, ProductDraft
+from bingo_sdhdf_files.adapters.postgres import PostgresObservationRegistry
+from bingo_sdhdf_files.ports.registry import ObservationDraft, ProductDraft
 
 # SQLite stores naive datetimes (no timezone), so the tests use naive UTC.
 

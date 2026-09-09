@@ -1,4 +1,4 @@
-"""src/bingo_operations/adapters/postgres/repository.py
+"""bingo_sdhdf_files/src/bingo_sdhdf_files/adapters/postgres/repository.py
 
 sqlmodel-backed implementation of :class:`ObservationRegistryPort`.
 
@@ -22,13 +22,13 @@ from datetime import datetime
 
 from sqlmodel import Session, SQLModel, create_engine, select
 
-from bingo_operations.adapters.postgres.models import (
+from bingo_sdhdf_files.adapters.postgres.models import (
     Observation,
     ObservationUser,
     Project,
     User,
 )
-from bingo_operations.ports.registry import (
+from bingo_sdhdf_files.ports.registry import (
     ObservationDraft,
     ObservationInfo,
     ProductDraft,

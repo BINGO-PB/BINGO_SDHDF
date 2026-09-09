@@ -5,7 +5,7 @@ Uirapuru recording client CLI.
 
 Receives the UDP data stream from ``uirapuru_acquire`` and saves it to an
 SDHDF file on disk. When a database URL is provided it also registers the
-observation and its product in the ``bingo_operations`` catalog on close.
+observation and its product in the ``bingo_sdhdf_files`` catalog on close.
 
 Usage:
     python uirapuru_record.py --bind-port 9000 --output obs.hdf \
@@ -27,8 +27,8 @@ import signal
 import sys
 import threading
 
-from bingo_operations.adapters.postgres import PostgresObservationRegistry
-from bingo_operations.ports.registry import ObservationRegistryPort
+from bingo_sdhdf_files.adapters.postgres import PostgresObservationRegistry
+from bingo_sdhdf_files.ports.registry import ObservationRegistryPort
 from uirapuru_record.adapters.sdhdf_writer import SdhdfRecordSink
 from uirapuru_record.adapters.udp_receiver import UdpStreamReceiver
 from uirapuru_record.adapters.unix_receiver import UnixStreamReceiver

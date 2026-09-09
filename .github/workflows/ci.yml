@@ -20,6 +20,7 @@ jobs:
       - name: Install package with dev dependencies
         run: |
           pip install -e ".[dev]"
+          pip install -e "bingo_sdhdf_files"
           for m in uirapuru_control uirapuru_record uirapuru_orchestrator uirapuru_acquire; do
             pip install -e "uirapuru_telescope/apps/$m"
           done
@@ -31,11 +32,12 @@ jobs:
 
       - name: Check module docstring headers
         run: >
-          find src tests tools uirapuru_telescope/apps/*/src
+          find src tests tools bingo_sdhdf_files/src
+          uirapuru_telescope/apps/*/src
           -name "*.py" -print0 | xargs -0 python tools/check_module_header.py
 
       - name: Type check (mypy)
-        run: mypy src uirapuru_telescope/apps/uirapuru_control/src
+        run: mypy src bingo_sdhdf_files/src uirapuru_telescope/apps/uirapuru_control/src
 
   test:
     name: test (Python ${{ matrix.python-version }})
@@ -55,6 +57,7 @@ jobs:
       - name: Install package with dev dependencies
         run: |
           pip install -e ".[dev]"
+          pip install -e "bingo_sdhdf_files"
           for m in uirapuru_control uirapuru_record uirapuru_orchestrator uirapuru_acquire; do
             pip install -e "uirapuru_telescope/apps/$m"
           done
@@ -80,6 +83,7 @@ jobs:
       - name: Install package with dev dependencies
         run: |
           pip install -e ".[dev]"
+          pip install -e "bingo_sdhdf_files"
           for m in uirapuru_control uirapuru_record uirapuru_orchestrator uirapuru_acquire; do
             pip install -e "uirapuru_telescope/apps/$m"
           done
@@ -103,6 +107,7 @@ jobs:
       - name: Install package with docs dependencies
         run: |
           pip install -e ".[docs]"
+          pip install -e "bingo_sdhdf_files"
           for m in uirapuru_control uirapuru_record uirapuru_orchestrator uirapuru_acquire; do
             pip install -e "uirapuru_telescope/apps/$m"
           done

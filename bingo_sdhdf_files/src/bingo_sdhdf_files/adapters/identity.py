@@ -1,4 +1,4 @@
-"""src/bingo_operations/adapters/identity.py
+"""bingo_sdhdf_files/src/bingo_sdhdf_files/adapters/identity.py
 
 Machine-identity adapter backed by the OS login (``getpass.getuser()``).
 

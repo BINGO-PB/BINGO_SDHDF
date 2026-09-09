@@ -16,8 +16,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from bingo_operations.adapters.postgres import PostgresObservationRegistry
 from bingo_sdhdf import factory as sdhdf_factory
+from bingo_sdhdf_files.adapters.postgres import PostgresObservationRegistry
 
 ORCHESTRATOR_MODULE = "uirapuru_orchestrator.uirapuru_orchestrator"
 

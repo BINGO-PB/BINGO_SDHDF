@@ -1,4 +1,4 @@
-"""src/bingo_operations/factory.py
+"""bingo_sdhdf_files/src/bingo_sdhdf_files/factory.py
 
 Composition root: wire the default adapters (bingo_sdhdf file creator, env
 secret store, sqlmodel-backed registry, OS machine identity) to the use cases.
@@ -9,14 +9,14 @@ secret store, sqlmodel-backed registry, OS machine identity) to the use cases.
 
 from __future__ import annotations
 
-from bingo_operations.adapters.env import EnvSecretStore
-from bingo_operations.adapters.identity import SystemMachineIdentity
-from bingo_operations.adapters.postgres import PostgresObservationRegistry
-from bingo_operations.adapters.sdhdf import BingoSdhdfFileCreator
-from bingo_operations.ports.identity import MachineIdentityPort
-from bingo_operations.ports.registry import ObservationRegistryPort, SecretStorePort
-from bingo_operations.ports.sdhdf import SdhdfFileCreatorPort
-from bingo_operations.settings import Settings
+from bingo_sdhdf_files.adapters.env import EnvSecretStore
+from bingo_sdhdf_files.adapters.identity import SystemMachineIdentity
+from bingo_sdhdf_files.adapters.postgres import PostgresObservationRegistry
+from bingo_sdhdf_files.adapters.sdhdf import BingoSdhdfFileCreator
+from bingo_sdhdf_files.ports.identity import MachineIdentityPort
+from bingo_sdhdf_files.ports.registry import ObservationRegistryPort, SecretStorePort
+from bingo_sdhdf_files.ports.sdhdf import SdhdfFileCreatorPort
+from bingo_sdhdf_files.settings import Settings
 
 
 def default_file_creator() -> SdhdfFileCreatorPort:

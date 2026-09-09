@@ -46,14 +46,11 @@ docs = [
     "mkdocstrings[python]>=0.26",
 ]
 
-[project.scripts]
-bingooperations = "bingo_operations.cli.main:app"
-
 [project.urls]
 Repository = "https://github.com/bingo-collaboration/bingo-sdhdf"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/bingo_sdhdf", "src/bingo_operations"]
+packages = ["src/bingo_sdhdf"]
 
 # The engine is schema-driven: the JSON structural schemas are required at
 # runtime, so they are bundled as package data inside the wheel (copied at
@@ -71,7 +68,7 @@ markers = [
 
 [tool.ruff]
 line-length = 100
-src = ["src", "tests", "uirapuru_telescope/apps/uirapuru_control/src"]
+src = ["src", "tests", "bingo_sdhdf_files/src", "uirapuru_telescope/apps/uirapuru_control/src"]
 target-version = "py310"
 # sdhdf_27, uirapuru_acquire and the Observations/ scripts are the frozen
 # Python 2.7-compatible legacy / hardware-tutorial lines: they deliberately
@@ -95,14 +92,14 @@ select = ["E", "F", "I", "UP", "B", "N", "G"]
 # bugbear B008 false positive; the standalone Uirapuru CLI scripts insert the
 # repo root into ``sys.path`` before importing their package (E402).
 [tool.ruff.lint.per-file-ignores]
-"src/bingo_operations/cli/main.py" = ["B008"]
+"bingo_sdhdf_files/src/bingo_sdhdf_files/cli/main.py" = ["B008"]
 "uirapuru_telescope/apps/uirapuru_control/src/uirapuru_control/cli/main.py" = ["B008"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
-packages = ["bingo_sdhdf", "bingo_operations"]
-mypy_path = "src:uirapuru_telescope/apps/uirapuru_control/src"
+packages = ["bingo_sdhdf", "bingo_sdhdf_files"]
+mypy_path = "src:bingo_sdhdf_files/src:uirapuru_telescope/apps/uirapuru_control/src"
 
 # numpy's bundled stubs (>= 2.1) use PEP 695 ``type`` statements, which mypy
 # can only parse when targeting Python 3.12 — see python_version above.

@@ -1,4 +1,4 @@
-"""src/bingo_operations/ports/__init__.py
+"""bingo_sdhdf_files/src/bingo_sdhdf_files/ports/__init__.py
 
 Abstract interfaces (``typing.Protocol``) the application layer depends on.
 
@@ -8,8 +8,8 @@ Abstract interfaces (``typing.Protocol``) the application layer depends on.
 
 from __future__ import annotations
 
-from bingo_operations.ports.identity import MachineIdentityPort
-from bingo_operations.ports.registry import (
+from bingo_sdhdf_files.ports.identity import MachineIdentityPort
+from bingo_sdhdf_files.ports.registry import (
     ObservationDraft,
     ObservationInfo,
     ObservationRegistryPort,
@@ -17,7 +17,7 @@ from bingo_operations.ports.registry import (
     SecretStorePort,
     UserInfo,
 )
-from bingo_operations.ports.sdhdf import SdhdfFileCreatorPort
+from bingo_sdhdf_files.ports.sdhdf import SdhdfFileCreatorPort
 
 __all__ = [
     "MachineIdentityPort",

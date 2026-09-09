@@ -12,7 +12,7 @@ import getpass
 
 import pytest
 
-from bingo_operations.adapters.identity import SystemMachineIdentity
+from bingo_sdhdf_files.adapters.identity import SystemMachineIdentity
 
 
 def _raise_keyerror() -> str:

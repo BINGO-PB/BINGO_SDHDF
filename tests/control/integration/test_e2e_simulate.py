@@ -5,7 +5,7 @@ Fase 6 E2E in loopback (no hardware): the control stack
 real observation through ``uirapuru_orchestrator --simulate`` —
 ``uirapuru_acquire`` streams synthetic spectra to ``uirapuru_record``, which
 writes an SDHDF file chunk by chunk (history line per flush), registers the
-observation/product in the ``bingo_operations`` catalog on close, and the
+observation/product in the ``bingo_sdhdf_files`` catalog on close, and the
 monitor (``GET /status``) receives lifecycle + telemetry during the run.
 
 Covers the Fase 6 gate: COMPLETED with a valid ``bingo-1.0`` file + catalog
@@ -27,8 +27,8 @@ from pathlib import Path
 
 import pytest
 
-from bingo_operations.adapters.postgres import PostgresObservationRegistry
 from bingo_sdhdf import factory as sdhdf_factory
+from bingo_sdhdf_files.adapters.postgres import PostgresObservationRegistry
 from uirapuru_control.adapters.unix_telemetry import send_sample
 from uirapuru_control.application.launch import build_observation_metadata
 from uirapuru_control.config import Settings, load_settings

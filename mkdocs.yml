@@ -38,7 +38,10 @@ plugins:
       default_handler: python
       handlers:
         python:
-          paths: [src, "uirapuru_telescope/apps/uirapuru_control/src"]
+          paths:
+            - src
+            - "bingo_sdhdf_files/src"
+            - "uirapuru_telescope/apps/uirapuru_control/src"
           options:
             show_source: false
             show_root_heading: true

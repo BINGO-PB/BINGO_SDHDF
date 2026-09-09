@@ -3,7 +3,7 @@
 This page describes the **persistence layer** from the project brief
 ([`todo.md` § DB ACCESS](../reference/requirements-traceability.md)) and its
 **initial implementation** in the decoupled application **BingoOperations**
-(`src/bingo_operations/`). The architecture decision is captured in
+(`src/bingo_sdhdf_files/`). The architecture decision is captured in
 [ADR-0004](../adr/0004-database-access-layer.md); the roadmap slot is
 [Phase 11](../reference/implementation-plan.md).
 

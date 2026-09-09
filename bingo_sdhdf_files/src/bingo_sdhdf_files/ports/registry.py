@@ -1,4 +1,4 @@
-"""src/bingo_operations/ports/registry.py
+"""bingo_sdhdf_files/src/bingo_sdhdf_files/ports/registry.py
 
 Observation-catalog ports and neutral data types.
 

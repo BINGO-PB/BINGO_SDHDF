@@ -1,4 +1,4 @@
-"""src/bingo_operations/ports/sdhdf.py
+"""bingo_sdhdf_files/src/bingo_sdhdf_files/ports/sdhdf.py
 
 Port for creating (empty) SDHDF files from observation metadata.
 

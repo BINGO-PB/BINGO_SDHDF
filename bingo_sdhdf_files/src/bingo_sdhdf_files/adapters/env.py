@@ -1,4 +1,4 @@
-"""src/bingo_operations/adapters/env.py
+"""bingo_sdhdf_files/src/bingo_sdhdf_files/adapters/env.py
 
 Secret-store adapter reading the database URL from the environment via
 ``settings.Settings``.
@@ -9,7 +9,7 @@ Secret-store adapter reading the database URL from the environment via
 
 from __future__ import annotations
 
-from bingo_operations.settings import Settings
+from bingo_sdhdf_files.settings import Settings
 
 
 class EnvSecretStore:

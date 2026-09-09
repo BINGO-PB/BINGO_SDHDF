@@ -1,9 +1,9 @@
-"""src/bingo_operations/adapters/sdhdf.py
+"""bingo_sdhdf_files/src/bingo_sdhdf_files/adapters/sdhdf.py
 
 SDHDF file creator adapter backed by the ``bingo_sdhdf`` factory.
 
 The application layer talks to this adapter through
-:class:`~bingo_operations.ports.sdhdf.SdhdfFileCreatorPort`; this is the only
+:class:`~bingo_sdhdf_files.ports.sdhdf.SdhdfFileCreatorPort`; this is the only
 place that imports the concrete ``bingo_sdhdf`` composition root.
 
 # BINGO Collaboration

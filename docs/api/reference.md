@@ -48,41 +48,42 @@ Concrete backends that implement the ports.
 
 ---
 
-# BingoOperations — `bingo_operations`
+# Bingo Sdhdf Files — `bingo_sdhdf_files`
 
-The decoupled observation-management application (DB ACCESS, Phase 11). See
-the [database access guide](../user-guide/database-access.md) and
+Companion services over the standalone engine (DB ACCESS, Phase 11; renamed
+from `bingo_operations` in S5): catalog database + file init/close tooling.
+See the [database access guide](../user-guide/database-access.md) and
 [ADR-0004](../adr/0004-database-access-layer.md).
 
-## Composition root — `bingo_operations.factory`
+## Composition root — `bingo_sdhdf_files.factory`
 
 Wires the SDHDF file creator, the environment secret store and the
 sqlmodel-backed registry.
 
-::: bingo_operations.factory
+::: bingo_sdhdf_files.factory
 
 ## Ports (interfaces)
 
-::: bingo_operations.ports.registry
-::: bingo_operations.ports.sdhdf
-::: bingo_operations.ports.identity
+::: bingo_sdhdf_files.ports.registry
+::: bingo_sdhdf_files.ports.sdhdf
+::: bingo_sdhdf_files.ports.identity
 
 ## Application use cases
 
-::: bingo_operations.application.run
-::: bingo_operations.application.hashing
+::: bingo_sdhdf_files.application.run
+::: bingo_sdhdf_files.application.hashing
 
 ## Adapters
 
-::: bingo_operations.adapters.postgres.models
-::: bingo_operations.adapters.postgres.repository
-::: bingo_operations.adapters.sdhdf
-::: bingo_operations.adapters.env
-::: bingo_operations.adapters.identity
+::: bingo_sdhdf_files.adapters.postgres.models
+::: bingo_sdhdf_files.adapters.postgres.repository
+::: bingo_sdhdf_files.adapters.sdhdf
+::: bingo_sdhdf_files.adapters.env
+::: bingo_sdhdf_files.adapters.identity
 
 ## Settings
 
-::: bingo_operations.settings
+::: bingo_sdhdf_files.settings
 
 ---
 

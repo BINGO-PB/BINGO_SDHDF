@@ -1,4 +1,4 @@
-"""src/bingo_operations/__init__.py
+"""bingo_sdhdf_files/src/bingo_sdhdf_files/__init__.py
 
 BingoOperations: observation-management and acquisition-settings application
 for the BINGO radio telescope collaboration.
