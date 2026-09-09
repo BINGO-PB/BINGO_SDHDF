@@ -30,12 +30,12 @@ bingo_sdhdf (dist no topo da árvore; ainda contém bingo_operations e
 uirapuru_control — ver §5 sobre a migração)
 ├── src/bingo_sdhdf        engine (schema-driven, hexagonal)  ✅ standalone-alvo
 ├── src/bingo_operations   catálogo/registro (sqlmodel)       ⚠️ a decidir destino
-├── src/uirapuru_control   control plane (fases 1–8)          → migra p/ uirapuru_telescope
+├── (src/uirapuru_control → migrado em S2)
 ├── uirapuru_acquire/      controlador SKARAB (py2.7+py3)     → migra p/ uirapuru_telescope
 ├── uirapuru_record/       data server → SDHDF                 → migra p/ uirapuru_telescope
 ├── uirapuru_orchestrator/ coordena acquire+record             → migra p/ uirapuru_telescope
 ├── sdhdf_27/              linha legada congelada (py2.7)      fica (standalone compat)
-├── uirapuru_telescope/    ESQUELETO uv workspace (nova)       alvo desta sprint
+├── uirapuru_telescope/    uv workspace (S1) + control migrado (S2) — demais apps: S3–S4
 ├── docs/ mkdocs, schemas/, refs/, examples/, tests/, tools/
 ```
 
@@ -117,9 +117,11 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
       `uirapuru_controll` (commit `15d0112`).
 - [ ] **S1 (esta sprint)** — limpeza da árvore; `.promps/barosil.md`;
       esqueleto uv `uirapuru_telescope/` com membros e `uv lock/sync`.
-- [ ] **S2** — migrar `uirapuru_control` de `src/` para
-      `uirapuru_telescope/apps/uirapuru_control` (mantendo testes verdes e
-      removendo-o da dist `bingo-sdhdf`); remover script da dist antiga.
+- [x] **S2 (2026-09-08)** — `uirapuru_control` migrado para
+      `uirapuru_telescope/apps/uirapuru_control` (git mv + headers) e removido
+      da dist `bingo-sdhdf` (wheel/scripts); testes verdes (385) rodando da
+      raiz com o member editable; ruff/mypy/pre-commit/mkdocs ok. Branch
+      `sprint/2026-09-s2-migrate-control` (commit `8d99e4a`).
 - [ ] **S3** — migrar `uirapuru_record` e `uirapuru_orchestrator`.
 - [ ] **S4** — migrar `uirapuru_acquire` (resolver subset py2.7 + empacotamento).
 - [ ] **S5** — tornar `bingo_sdhdf` standalone puro na árvore (mover
@@ -165,6 +167,10 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 
 ## 9. Progresso por sprint
 
+- **2026-09-08 · `sprint/2026-09-s2-migrate-control`** — S2 concluída:
+  `uirapuru_control` migrado para o workspace (member `uirapuru-control`) e
+  removido da dist `bingo-sdhdf`; tooling/CI/docs ajustados; testes 385
+  verdes. Commit `8d99e4a`.
 - **2026-09-08 · `sprint/2026-09-uirapuru-telescope`** — limpeza da árvore
   (artefatos gerados), criação do `.promps/barosil.md` e do esqueleto
   `uirapuru_telescope/` (uv workspace multi-membro). Migração de código nas
