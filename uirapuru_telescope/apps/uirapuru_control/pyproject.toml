@@ -1,0 +1,18 @@
+[project]
+name = "uirapuru-control"
+version = "0.1.0"
+description = "Uirapuru control plane: scheduler, telemetry, metrics, launcher and status/recovery for SKARAB observations."
+requires-python = ">=3.11"
+dependencies = ["typer>=0.12", "pydantic>=2.6"]
+# TODO(S2+ migration): the control plane code moves from src/bingo_sdhdf's
+# distribution into this member (see .promps/barosil.md §5.2).
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uirapuru_control"]
+
+[project.scripts]
+uirapuru_control = "uirapuru_control.cli.main:app"
