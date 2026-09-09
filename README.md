@@ -102,7 +102,8 @@ mkdocs serve
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev,db]"   # db extra = PostgreSQL driver for BingoOperations
+pip install -e ".[dev]"
+pip install -e "bingo_sdhdf_files[db]"   # db extra = PostgreSQL driver (companion catalog)
 pre-commit install
 pytest
 ```

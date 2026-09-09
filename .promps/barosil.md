@@ -23,7 +23,7 @@
    são as aplicações que a consomem. Nada de aplicações “grudadas” na dist do
    engine.
 
-## 2. Árvore atual (2026-09-09, pós-S5)
+## 2. Árvore atual (2026-09-09, pós-S5/S6)
 
 ```
 bingo-sdhdf (engine standalone na raiz; S5 removeu as apps da dist)
@@ -131,15 +131,23 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
       atualizados p/ `bingo_sdhdf_files`; testes na raiz via editable. Gates
       verdes (ruff/mypy/headers/pytest/mkdocs). Branch
       `sprint/2026-09-s5-bingo-sdhdf-files`.
-- [ ] **S6** — CI uv (matrix por membro), path-deps `bingo-sdhdf` p/ membros,
-      trim de deps do engine (typer/sqlmodel), docs/mkdocs e runbook de campo (F8b).
+- [x] **S6 (2026-09-09)** — trim de deps do engine (`bingo-sdhdf` fica só
+      `pydantic`+`h5py`; extra `db`/psycopg movido p/ `bingo_sdhdf_files`);
+      path-deps uv: `uirapuru_record` declara `bingo-sdhdf`+`bingo-sdhdf-files`
+      (sources no workspace root; `bingo_sdhdf_files` declara o engine via
+      path `..`); job `uv-workspace` na CI (lock check + sync + smoke dos
+      membros/CLIs/schemas), jobs pip de teste mantidos. Docs/README
+      atualizados (extra db). Gates verdes (ruff/mypy/headers/pytest/mkdocs).
+      Runbook de campo F8b permanece pendente (hardware). Branch
+      `sprint/2026-09-s6-uv-workspace`.
 
 ### 5.3 Questões em aberto (propor no §8)
 - Destino de `bingo_operations` — **resolvido em S5**: renomeado p/
     `bingo_sdhdf_files`, projeto no topo, dist própria standalone (plugin do
     engine), testes na raiz via editable; CLI `bingooperations`/env
-    `BINGO_OPERATIONS_DB_URL` mantidos. Rename de marca e trim de deps do
-    engine (typer/sqlmodel saem da dist do engine) ficam para S6.
+    `BINGO_OPERATIONS_DB_URL` mantidos. **S6**: trim de deps do engine
+    (typer/sqlmodel/psycopg fora da dist do engine; extra `db` no files).
+    Só o rename de marca (CLI/env) segue aberto (§8).
 - `sdhdf_27` permanece fora do meta-pacote (linha congelada) — confirmar.
     - confirmado
 - `bingo_sdhdf` e `uirapuru-
@@ -152,7 +160,8 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 - [x] `bingo_sdhdf` standalone-alvo (fases 0–9; portas/adapters limpas).
 - [x] `uirapuru_control` fases 1–8 (dev completo; campo pendente F8b).
 - [x] `uirapuru_record`/`acquire`/`orchestrator` esqueleto testável + E2E.
-- [ ] `uirapuru_telescope` uv workspace: migração de todos os apps (§5.2).
+- [x] `uirapuru_telescope` uv workspace: migração de todos os apps (§5.2) +
+  path-deps do engine/catálogo (S6).
 - [x] `bingo_operations` destino definido → `bingo_sdhdf_files` no topo (S5).
 - [ ] Campo: First Light com SKARAB real (`casperfpga` py2.7 + SPEAD real).
 
@@ -168,8 +177,9 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 
 1. (resolvida em S5) Separar `bingo_operations` em dist própria → renomeado
    para `bingo_sdhdf_files`, projeto no topo `bingo_sdhdf_files/` (hatchling,
-   script `bingooperations`); removido da dist `bingo-sdhdf`. Resta em S6 o
-   trim das deps do engine e o rename de marca (se desejado).
+   script `bingooperations`); removido da dist `bingo-sdhdf`. Trim das deps
+   do engine feito na S6 (engine só pydantic+h5py; extra `db` no files).
+   Resta apenas o rename de marca (se desejado).
 2. (aberta) Nomeação dos pacotes: `uirapuru-acquire` etc. e script unificado
    `uirapuru` (meta) ou manter os scripts atuais por app.
 3. (aberta) Python mínimo por membro (meta ≥3.11; `acquire` runtime py2.7 em
@@ -177,6 +187,11 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 
 ## 9. Progresso por sprint
 
+- **2026-09-09 · `sprint/2026-09-s6-uv-workspace`** — S6 concluída: trim de
+  deps do engine; path-deps uv do member `uirapuru_record` (engine e
+  `bingo_sdhdf_files` por path; sources no workspace root e no
+  `bingo_sdhdf_files`); job `uv-workspace` na CI (mantendo os jobs pip de
+  teste). Docs/README atualizados. Gates verdes. Commit (ver log da branch).
 - **2026-09-09 · `sprint/2026-09-s5-bingo-sdhdf-files`** — S5 concluída:
   `bingo_operations` extraído (git mv) para o projeto no topo
   `bingo_sdhdf_files` (dist própria hatchling, deps typer+sqlmodel, script

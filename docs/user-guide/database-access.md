@@ -3,12 +3,13 @@
 This page describes the **persistence layer** from the project brief
 ([`todo.md` § DB ACCESS](../reference/requirements-traceability.md)) and its
 **initial implementation** in the decoupled application **BingoOperations**
-(`src/bingo_sdhdf_files/`). The architecture decision is captured in
+(`bingo_sdhdf_files/`). The architecture decision is captured in
 [ADR-0004](../adr/0004-database-access-layer.md); the roadmap slot is
 [Phase 11](../reference/implementation-plan.md).
 
 > **Status: initial delivery implemented.** SQLite is used for development/
-> tests; PostgreSQL requires the optional `db` extra (`psycopg`). The `users`
+> tests; PostgreSQL requires the optional `db` extra of `bingo_sdhdf_files`
+> (`psycopg`). The `users`
 > table extends the ERD with a `password_hash` column for authorized access.
 
 ## 1. Purpose

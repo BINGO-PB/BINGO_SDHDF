@@ -5,10 +5,10 @@ description = "Uirapuru control plane: scheduler, telemetry, metrics, launcher a
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["typer>=0.12", "pydantic>=2.6"]
-# Runtime E2E also uses the standalone `bingo_sdhdf` engine (and its
-# `bingo_sdhdf_files` catalog). Those become path dependencies once the
-# workspace is wired end-to-end (barosil §5.2/S6); in the S2 sprint the tests
-# run against the engine installed in the shared dev environment.
+# uirapuru_control imports only typer/pydantic. The engine + catalog are
+# consumed by uirapuru_record (path deps, S6) and spawned at runtime by the
+# orchestrator/launchers; integration tests run against the engine/catalog
+# installed in the shared dev/CI environment.
 
 [build-system]
 requires = ["hatchling"]

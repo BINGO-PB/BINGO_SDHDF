@@ -26,3 +26,8 @@ uirapuru-acquire = { workspace = true }
 uirapuru-control = { workspace = true }
 uirapuru-orchestrator = { workspace = true }
 uirapuru-record = { workspace = true }
+# External (non-member) projects resolved by path: the standalone engine at
+# the repo root and its companion catalog project (barosil §5.2/S6). Paths
+# are relative to this workspace root.
+bingo-sdhdf = { path = ".." }
+bingo-sdhdf-files = { path = "../bingo_sdhdf_files" }

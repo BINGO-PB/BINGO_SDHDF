@@ -3,8 +3,9 @@ name = "uirapuru-record"
 version = "0.1.0"
 description = "Uirapuru acquisition software / data server writing SDHDF (chunked + catalog)."
 requires-python = ">=3.11"
-# The standalone engine (`bingo_sdhdf`) + `bingo_sdhdf_files` catalog become a
-# path dependency once the workspace is wired end-to-end (barosil §5.2/S6).
+# Runtime deps on the standalone engine + catalog (S6): resolved as uv path
+# sources declared at the workspace root (uirapuru_telescope/pyproject.toml).
+dependencies = ["bingo-sdhdf", "bingo-sdhdf-files"]
 
 [build-system]
 requires = ["hatchling"]

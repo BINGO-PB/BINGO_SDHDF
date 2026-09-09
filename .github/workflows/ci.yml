@@ -91,6 +91,40 @@ jobs:
       - name: Control-plane tests (E2E simulate + service)
         run: pytest tests/control
 
+  uv-workspace:
+    # S6: validates the uirapuru_telescope uv workspace end-to-end — the
+    # committed lock is in sync, the external path deps (engine at the repo
+    # root, bingo_sdhdf_files catalog) resolve/build, and the member CLIs
+    # smoke from the workspace venv. The pip-based test jobs above remain
+    # authoritative for pytest.
+    name: uv workspace (sync + smoke)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: pip install uv
+
+      - name: Lock is in sync
+        run: uv lock --project uirapuru_telescope --check
+
+      - name: Sync workspace (builds engine + catalog path deps)
+        run: uv sync --project uirapuru_telescope
+
+      - name: Smoke imports + CLIs from the workspace venv
+        run: |
+          cd uirapuru_telescope
+          uv run python -c "import bingo_sdhdf, bingo_sdhdf_files, uirapuru_acquire, uirapuru_control, uirapuru_orchestrator, uirapuru_record"
+          uv run python -c "from bingo_sdhdf.adapters.json_schema.repository import JsonSchemaRepository; assert JsonSchemaRepository().available_versions() == ('4.0', 'bingo-1.0')"
+          uv run uirapuru_control --help >/dev/null
+          uv run uirapuru-record --help >/dev/null
+          uv run uirapuru-orchestrator --help >/dev/null
+
   docs:
     # Build the mkdocs site (Fase 8): fails when a new page/ADR/nav entry or
     # a broken include is introduced.

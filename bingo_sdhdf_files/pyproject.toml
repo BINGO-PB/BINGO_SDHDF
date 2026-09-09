@@ -4,10 +4,12 @@ version = "0.1.0"
 description = "Bingo Sdhdf Files: catalog database + file init/close services as a companion of the standalone bingo_sdhdf engine."
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["typer>=0.12", "sqlmodel>=0.0.22"]
-# The standalone engine (`bingo_sdhdf`) becomes a path dependency once the
-# workspace is wired end-to-end (barosil §5.2/S6); in S5 the engine is
-# installed in the shared dev environment.
+dependencies = ["typer>=0.12", "sqlmodel>=0.0.22", "bingo-sdhdf"]
+# The standalone engine (`bingo-sdhdf`) is a runtime dependency (the file
+# creator adapter imports its factory); wired as a uv path dependency since S6.
+
+[project.optional-dependencies]
+db = ["psycopg[binary]>=3.1"]
 
 [build-system]
 requires = ["hatchling"]
@@ -18,3 +20,8 @@ packages = ["src/bingo_sdhdf_files"]
 
 [project.scripts]
 bingooperations = "bingo_sdhdf_files.cli.main:app"
+
+# Path resolution for the engine when this project is pulled into the uv
+# workspace as a path dependency (barosil §5.2/S6).
+[tool.uv.sources]
+bingo-sdhdf = { path = ".." }
