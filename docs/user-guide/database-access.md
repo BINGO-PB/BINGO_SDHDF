@@ -79,24 +79,49 @@ flowchart LR
 
 ## 3. Configuration
 
-Proposed environment variables (resolved via `SecretStorePort`):
+Environment variables (resolved via `SecretStorePort`):
 
 ```bash
-BINGO_DB_URL=postgresql+psycopg://bingo:******@db-host:5432/bingo
-BINGO_DB_POOL_SIZE=5
-BINGO_OBSERVATIONS_SETTINGS=/data/Observations_Settings
+export BINGO_SDHDF_FILES_DB_URL=postgresql+psycopg://bingo:******@db-host:5432/bingo
 ```
 
-For local development/tests the same port can be backed by SQLite
-(`sqlite:///bingo.db`) — no application code changes.
+The legacy `BINGO_OPERATIONS_DB_URL` name (pre-S7) is still honoured with a
+deprecation warning. For local development/tests the same port can be backed
+by SQLite (`sqlite:///bingo.db`) — no application code changes.
+
+### 3.1 Provisioning with PostgreSQL
+
+Local development uses a `postgres:16-alpine` container (compose project
+`postgresql`, container `postgres_container`, port 5432). Use a **dedicated
+database** for the catalog (and a separate one for tests):
+
+```bash
+docker exec postgres_container createdb -U radio bingo_sdhdf_test
+export BINGO_SDHDF_FILES_DB_URL=postgresql+psycopg://radio:<password>@localhost:5432/bingo_sdhdf_test
+bingo-sdhdf-files db init     # create the catalog tables (idempotent)
+bingo-sdhdf-files db status   # connectivity + tables + row counts (exit 1 if incomplete)
+```
+
+`db init` is the explicit provisioning step (`SQLModel.metadata.create_all`);
+`run`/`users add` still initialize the schema on demand if the database is
+empty. The `db` extra of `bingo_sdhdf_files` provides the `psycopg` driver.
+
+CI runs `tests/operations/test_postgres_integration.py` against a
+`postgres:16-alpine` service (job `postgres`), exercising provisioning,
+`db status`, the OS-identity user flow and the full `run` → close cycle over
+PostgreSQL. Locally, set `BINGO_TEST_POSTGRES_URL` to a database whose name
+contains `test` (the fixtures drop and recreate the catalog tables and refuse
+to touch any other database).
 
 ## 4. Workflows
 
 ### 4.1 Initialize the schema
 
-On startup, the composition root (`factory.py`) builds the sqlmodel engine
-and runs `SQLModel.metadata.create_all(engine)` — creating `users`,
-`observations`, and `products` if absent (behind `ObservationRegistryPort`).
+The catalog schema is provisioned explicitly with `bingo-sdhdf-files db init`
+(sqlmodel `SQLModel.metadata.create_all`), creating `users`, `project`,
+`observations` and `observation_users` if absent (behind
+`ObservationRegistryPort`). `run`/`users add` run the same idempotent
+initialization before writing.
 
 ### 4.2 Users & authentication (OS identity)
 
@@ -107,25 +132,25 @@ user by name and **does not auto-register**: an unregistered OS user is
 denied. Users are added explicitly via the CLI **registration entrypoint**:
 
 ```bash
-export BINGO_OPERATIONS_DB_URL=postgresql+psycopg://bingo:******@db-host:5432/bingo
-bingooperations users add --name operator --email operator@bingo.org
+export BINGO_SDHDF_FILES_DB_URL=postgresql+psycopg://bingo:******@db-host:5432/bingo
+bingo-sdhdf-files users add --name operator --email operator@bingo.org
 ```
 
 `--password` is optional and stored hashed for a future GUI login. Check who
 the machine sees and whether they are registered:
 
 ```bash
-bingooperations whoami [--db-url ...]   # machine user: <os-user> -> registered | NOT registered
+bingo-sdhdf-files whoami [--db-url ...]   # machine user: <os-user> -> registered | NOT registered
 ```
 
 The `run`/close flow does **not** require authentication: as soon as the HDF
 file is created/closed, the application registers the observation and its
 products automatically (the observer is the OS user running the command).
 
-### 4.3 Create the dataset (`bingooperations run`)
+### 4.3 Create the dataset (`bingo-sdhdf-files run`)
 
 ```bash
-bingooperations run \
+bingo-sdhdf-files run \
   --folder /data/Observations_Settings/BS-001-night01 \
   --output /data/products/BS-001-night01.hdf \
   --beams 28 --bands 2
@@ -168,7 +193,7 @@ loop that fills the file with data.
 - **Integration:** `run` end-to-end with the real `bingo_sdhdf` file creator,
   validating the produced file against `bingo-1.0` and checking `ALT/AZ` and
   `UTC_END` on disk (`test_run.py`).
-- **CLI:** `bingooperations run` / `users add` via `typer.testing.CliRunner`
+- **CLI:** `bingo-sdhdf-files run` / `users add` via `typer.testing.CliRunner`
   (`test_cli.py`).
 - **Contract:** hashes match `hashlib.sha256`; `UTC_END` present in file and
   catalog; products rows match files on disk.

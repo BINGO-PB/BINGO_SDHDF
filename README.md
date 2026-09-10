@@ -20,8 +20,8 @@ Pre-alpha. The phased roadmap is in
 so far: SDHDF v4.0 schema + BINGO variant, I/O engine, file creation,
 validation & introspection, history/provenance, netCDF4 export, the frozen
 Python 2.7-compatible legacy line (`sdhdf_27`), test-suite completion
-(185 tests), and the DB ACCESS **BingoOperations** application (CLI
-`bingooperations run`, sqlmodel catalog).
+(185 tests), and the DB ACCESS **Bingo Sdhdf Files** companion application
+(`bingo_sdhdf_files/`; CLI `bingo-sdhdf-files run`, sqlmodel catalog).
 
 ## Features
 
@@ -37,12 +37,13 @@ Python 2.7-compatible legacy line (`sdhdf_27`), test-suite completion
 - **Two product lines** — modern `bingo_sdhdf` (Python ≥ 3.11) and the frozen
   `sdhdf_27` legacy line (Python 2.7 + 3.x compatible), interoperable at the
   file-format level (see [ADR-0002](docs/adr/0002-dual-product-line-sdhdf-27.md)).
-- **BingoOperations** — a decoupled application
-  (`src/bingo_sdhdf_files/`) with a CLI:
-  `bingooperations run --folder <obs> --output <file>` turns an
+- **Bingo Sdhdf Files** — companion application (`bingo_sdhdf_files/`,
+  distribution `bingo-sdhdf-files`) with a CLI:
+  `bingo-sdhdf-files run --folder <obs> --output <file>` turns an
   observation-settings folder into an empty SDHDF file with metadata
   (ALT/AZ, auto `UTC_END`, SHA-256 hashes) and registers users/observations/
-  products in a PostgreSQL/sqlmodel catalog (see
+  products in a PostgreSQL/sqlmodel catalog, provisioned with
+  `bingo-sdhdf-files db init` (see
   [ADR-0004](docs/adr/0004-database-access-layer.md) and the
   [database access guide](docs/user-guide/database-access.md)).
 - **Acquisition System (Uirapuru)** — three decoupled apps

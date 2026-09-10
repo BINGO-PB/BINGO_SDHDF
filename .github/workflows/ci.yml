@@ -125,6 +125,48 @@ jobs:
           uv run uirapuru-record --help >/dev/null
           uv run uirapuru-orchestrator --help >/dev/null
 
+  postgres:
+    # S7: exercises the catalog against a real PostgreSQL server (the default
+    # test matrix only uses SQLite). The service mirrors the local dev
+    # container (postgres:16-alpine); BINGO_TEST_POSTGRES_URL activates the
+    # tests/operations/test_postgres_integration.py suite.
+    name: postgres (catalog integration)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: bingo
+          POSTGRES_PASSWORD: bingo
+          POSTGRES_DB: bingo_sdhdf_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bingo -d bingo_sdhdf_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install engine, catalog (with db extra) and members
+        run: |
+          pip install -e ".[dev]"
+          pip install -e "bingo_sdhdf_files[db]"
+          for m in uirapuru_control uirapuru_record uirapuru_orchestrator uirapuru_acquire; do
+            pip install -e "uirapuru_telescope/apps/$m"
+          done
+
+      - name: Catalog integration tests (PostgreSQL)
+        env:
+          BINGO_TEST_POSTGRES_URL: postgresql+psycopg://bingo:bingo@localhost:5432/bingo_sdhdf_test
+        run: pytest tests/operations -q
+
   docs:
     # Build the mkdocs site (Fase 8): fails when a new page/ADR/nav entry or
     # a broken include is introduced.

@@ -1,6 +1,6 @@
 """bingo_sdhdf_files/src/bingo_sdhdf_files/__init__.py
 
-BingoOperations: observation-management and acquisition-settings application
+Bingo Sdhdf Files: catalog database + observation-management application
 for the BINGO radio telescope collaboration.
 
 Turns an observation-settings folder into an empty, schema-driven SDHDF file

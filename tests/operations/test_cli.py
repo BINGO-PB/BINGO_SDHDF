@@ -1,7 +1,7 @@
 """tests/operations/test_cli.py
 
-Typer CLI: ``bingooperations run``, ``bingooperations users add`` (OS-identity
-registration entrypoint) and ``bingooperations whoami``.
+Typer CLI: ``bingo-sdhdf-files run``, ``bingo-sdhdf-files users add``
+(OS-identity registration entrypoint) and ``bingo-sdhdf-files whoami``.
 
 # BINGO Collaboration
 # @BINGO-PB
@@ -94,3 +94,32 @@ def test_cli_whoami_not_registered(tmp_path: Path, monkeypatch) -> None:
     result = _runner.invoke(app, ["whoami", "--db-url", db_url])
     assert result.exit_code != 0
     assert "NOT registered" in result.output
+
+
+def test_cli_db_init_and_status(tmp_path: Path) -> None:
+    db_url = f"sqlite:///{tmp_path / 'catalog.db'}"
+    init = _runner.invoke(app, ["db", "init", "--db-url", db_url])
+    assert init.exit_code == 0, init.output
+    assert "catalog schema ready" in init.output
+    for table in ("users", "project", "observations", "observation_users"):
+        assert table in init.output
+
+    status = _runner.invoke(app, ["db", "status", "--db-url", db_url])
+    assert status.exit_code == 0, status.output
+    assert "dialect: sqlite" in status.output
+    assert "catalog schema OK" in status.output
+
+
+def test_cli_db_status_reports_missing_tables(tmp_path: Path) -> None:
+    db_url = f"sqlite:///{tmp_path / 'empty.db'}"
+    status = _runner.invoke(app, ["db", "status", "--db-url", db_url])
+    assert status.exit_code == 1
+    assert "missing tables" in status.output
+
+
+def test_cli_db_init_requires_url(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.delenv("BINGO_SDHDF_FILES_DB_URL", raising=False)
+    monkeypatch.delenv("BINGO_OPERATIONS_DB_URL", raising=False)
+    result = _runner.invoke(app, ["db", "init"])
+    assert result.exit_code != 0
+    assert "database URL is required" in result.output

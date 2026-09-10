@@ -1,6 +1,6 @@
 """tests/operations/conftest.py
 
-Fixtures for the BingoOperations test suite: a realistic observation-settings
+Fixtures for the Bingo Sdhdf Files test suite: a realistic observation-settings
 folder (metadata JSON + bitstream/diagram assets) used by the run and CLI
 tests.
 

@@ -79,3 +79,13 @@ class ObservationUser(SQLModel, table=True):
 
     observation_id: int = Field(primary_key=True, foreign_key="observations.id")
     user_id: int = Field(primary_key=True, foreign_key="users.id")
+
+
+def catalog_table_names() -> tuple[str, ...]:
+    """Return the catalog table names registered on the sqlmodel metadata.
+
+    Importing this module registers every table, so callers that need the
+    complete schema (provisioning/status) can rely on this helper instead of
+    importing the model classes individually.
+    """
+    return tuple(SQLModel.metadata.tables)

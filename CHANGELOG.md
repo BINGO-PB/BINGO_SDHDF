@@ -6,6 +6,23 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Companion application split out and renamed (S5–S7).** The former in-tree
+  `BingoOperations` (`src/bingo_operations/`) is now the top-level
+  `bingo_sdhdf_files` project (distribution `bingo-sdhdf-files`), so the
+  engine ships only the engine: `typer`, `sqlmodel` and the `db` extra
+  (`psycopg`) are no longer engine dependencies.
+- **Catalog provisioning and PostgreSQL validation (S7).** New
+  `bingo-sdhdf-files db init` / `db status` commands provision and inspect
+  the catalog schema; the CLI name and the connection env var
+  (`BINGO_SDHDF_FILES_DB_URL`) were renamed with a compatibility alias and
+  fallback (`bingooperations`, `BINGO_OPERATIONS_DB_URL`). The catalog is now
+  exercised against a real PostgreSQL 16 server in CI.
+- **Uirapuru applications moved (S2–S4)** into the `uirapuru_telescope` uv
+  workspace (`apps/*`, launched as installed modules via `python -m`) and out
+  of the engine distribution.
+
 ### Added
 
 - **Phase 11 — DB ACCESS initial delivery:** a new decoupled application,

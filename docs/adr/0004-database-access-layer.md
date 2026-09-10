@@ -5,6 +5,15 @@
 - **Deciders:** BINGO collaboration software group
 - **Relates to:** [todo.md § DB ACCESS](../reference/requirements-traceability.md), [ADR-0001](0001-hexagonal-architecture.md), [ADR-0002](0002-dual-product-line-sdhdf-27.md), [database access user guide](../user-guide/database-access.md)
 
+> **Update (S5–S7, 2026-09-09).** The application was extracted from the
+> engine distribution into the top-level `bingo_sdhdf_files` project (S5) and
+> renamed with the rest of the stack: distribution `bingo-sdhdf-files`, CLI
+> `bingo-sdhdf-files` (alias `bingooperations` kept), connection env var
+> `BINGO_SDHDF_FILES_DB_URL` (legacy `BINGO_OPERATIONS_DB_URL` honoured with a
+> deprecation warning). S7 added explicit provisioning (`db init` / `db
+> status`, `adapters/postgres/schema.py`) and a CI job validating the catalog
+> against a real PostgreSQL 16 server.
+
 ## Context
 
 The project brief ([`todo.md` § DB ACCESS](../reference/requirements-traceability.md)) adds a
@@ -31,7 +40,7 @@ Two constraints shape the design:
    (ports + sqlmodel adapter) and was implemented as an initial delivery in
    the decoupled **BingoOperations** application (`src/bingo_operations/`):
    `BINGO.erd` is now filled (Users/Project/Observations), the BINGO schema
-   gained `ALT`/`AZ`/`UTC_END`, and the CLI `bingooperations run` creates the
+   gained `ALT`/`AZ`/`UTC_END`, and the CLI `bingo-sdhdf-files run` creates the
    file and registers observation products. Remaining work is tracked in
    [Phase 11](../reference/implementation-plan.md).
 

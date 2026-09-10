@@ -12,9 +12,17 @@ the engine). See `.promps/barosil.md` for the ecosystem vision/progress.
 ## Commands
 
 ```bash
-bingooperations run --folder <obs> --output obs.hdf [--db-url sqlite:///catalog.db]
-bingooperations users add
-bingooperations whoami
+bingo-sdhdf-files db init                 # provision the catalog schema
+bingo-sdhdf-files db status               # connectivity + tables + row counts
+bingo-sdhdf-files run --folder <obs> --output obs.hdf [--db-url sqlite:///catalog.db]
+bingo-sdhdf-files users add
+bingo-sdhdf-files whoami
 ```
 
-The engine (`bingo_sdhdf`) must be installed in the same environment.
+The pre-S7 script name `bingooperations` is still installed as a deprecated
+alias, and the legacy `BINGO_OPERATIONS_DB_URL` env var is still honoured
+(deprecated) in favour of `BINGO_SDHDF_FILES_DB_URL`.
+
+The engine (`bingo_sdhdf`) is declared as a path dependency (uv resolves it
+from the repository root; see `uirapuru_telescope/pyproject.toml` for the
+workspace wiring) and must be installed in the same environment.

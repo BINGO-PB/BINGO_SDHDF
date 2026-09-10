@@ -1,6 +1,6 @@
 """bingo_sdhdf_files/src/bingo_sdhdf_files/application/__init__.py
 
-Use cases for BingoOperations — depend only on ports.
+Use cases for Bingo Sdhdf Files — depend only on ports.
 
 # BINGO Collaboration
 # @BINGO-PB

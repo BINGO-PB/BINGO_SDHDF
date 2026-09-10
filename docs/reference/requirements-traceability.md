@@ -49,17 +49,19 @@ roadmap slot: [Phase 11](implementation-plan.md).
 | D1 | Beam carries **ALT / AZ** information | ✅ Delivered (initial) | [Database access](../user-guide/database-access.md) § *Beam pointing (ALT/AZ)* | per-beam `ALT`/`AZ` in `beam_parameters` (metadata `beams` list → one row per beam) via `tools/generate_bingo_schema.py` + `application/observations.py` |
 | D2 | Observation has **UTC_END** auto-populated | ✅ Delivered (initial) | [Database access](../user-guide/database-access.md) § *Observation lifecycle* | auto-fill on file close — `UTC_END` in `primary_header` + `date_end` in the catalog (`application/run.py`, `adapters/postgres/`) |
 | D3 | **`Observations_Settings/`** folder; app generates **hash** from `BITSTREAM` / `DIAGRAM_FILE` | ✅ Delivered (initial) | [Database access](../user-guide/database-access.md) § *Observations_Settings* | SHA-256 via `application/hashing.py`, fills `BITSTREAM_HASH`/`DIAGRAM_HASH` (`application/run.py`) |
-| D4 | **PostgreSQL** database on a machine | 🚧 In progress (sqlmodel engine; SQLite for dev/tests, `psycopg` via the `db` extra of `bingo_sdhdf_files`) | [ADR-0004](../adr/0004-database-access-layer.md) | `adapters/postgres/` (sqlmodel models + repository) |
+| D4 | **PostgreSQL** database on a machine | 🚧 In progress (sqlmodel engine; SQLite for dev/tests and PostgreSQL 16 validated in CI: service `postgres:16-alpine`, `db init`/`db status`; driver `psycopg` via the `db` extra of `bingo_sdhdf_files`) | [ADR-0004](../adr/0004-database-access-layer.md) | `adapters/postgres/` (sqlmodel models + repository + `schema.py`) |
 | D5 | **Users table** sketched in `BINGO.erd` | ✅ Delivered (initial) | [Database access](../user-guide/database-access.md) § *Data model* | `BINGO.erd` filled (Users/Project/Observations) → `adapters/postgres/models.py` |
-| D6 | Engine + **sqlmodel** models; create schema; register user info and **observation products on file close** (automatic, no database auth); **authentication by OS/machine user identity** (no auto-register) | ✅ Delivered (initial) | [ADR-0004](../adr/0004-database-access-layer.md), [Database access](../user-guide/database-access.md) § *Workflows* | `ObservationRegistryPort`, `adapters/postgres/repository.py` (`authorize_machine`), `ports/identity.py`, `factory.registry_from_url`, CLI `bingooperations run` / `users add` / `whoami` |
+| D6 | Engine + **sqlmodel** models; create schema; register user info and **observation products on file close** (automatic, no database auth); **authentication by OS/machine user identity** (no auto-register) | ✅ Delivered (initial) | [ADR-0004](../adr/0004-database-access-layer.md), [Database access](../user-guide/database-access.md) § *Workflows* | `ObservationRegistryPort`, `adapters/postgres/repository.py` (`authorize_machine`), `ports/identity.py`, `factory.registry_from_url`, CLI `bingo-sdhdf-files run` / `users add` / `whoami` |
 
-## BingoOperations
+## Bingo Sdhdf Files
 
-Decoupled from the `bingo_sdhdf` engine: `src/bingo_operations/` exposes a CLI
-(a GUI is planned later) with:
+Decoupled from the `bingo_sdhdf` engine: the top-level `bingo_sdhdf_files/`
+project exposes a CLI (a GUI is planned later) with:
 
 ```bash
-bingooperations run --folder /path/to/obs --output /path/to/output
+bingo-sdhdf-files run --folder /path/to/obs --output /path/to/output
+bingo-sdhdf-files db init          # provision the catalog schema
+bingo-sdhdf-files db status        # connectivity + tables + row counts
 ```
 
 which produces an **empty SDHDF with metadata** (per-beam ALT/AZ, auto
@@ -67,8 +69,8 @@ which produces an **empty SDHDF with metadata** (per-beam ALT/AZ, auto
 loop of another application; when a database is configured, the observation
 and its products are registered **automatically on close** (no database
 authentication). **Authentication uses the OS (machine) user identity** with
-**no auto-registration** — `bingooperations users add` is the registration
-entrypoint and `bingooperations whoami` reports the machine user's status.
+**no auto-registration** — `bingo-sdhdf-files users add` is the registration
+entrypoint and `bingo-sdhdf-files whoami` reports the machine user's status.
 See the [database access user guide](../user-guide/database-access.md).
 
 ## Acquisition System — traceability

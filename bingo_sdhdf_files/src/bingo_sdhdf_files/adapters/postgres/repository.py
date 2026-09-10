@@ -109,7 +109,7 @@ class PostgresObservationRegistry:
             if user is None:
                 raise ValueError(
                     f"OS user {username!r} is not registered; add it with "
-                    "'bingooperations users add --name <user>'"
+                    "'bingo-sdhdf-files users add --name <user>'"
                 )
             return _to_user_info(user)
 

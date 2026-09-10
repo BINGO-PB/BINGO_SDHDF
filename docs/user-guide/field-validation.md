@@ -49,7 +49,7 @@ processes after `SIGTERM`.
 | 3 | FPG loaded + registers applied | config step `CONFIGURED`; wrong register → `ABORTED` | ⬜ field |
 | 4 | Data stream (BRAM and/or SPEAD) reaches `uirapuru_record` | frames > 0 on `GET /status` | ⬜ field |
 | 5 | SDHDF product valid `bingo-1.0` with expected dimensions | `validate_sdhdf` ok; `nchannels` matches mezzanine | ⬜ field |
-| 6 | Catalog entry closed with product hash | `bingooperations`/SQLite lists the observation | ⬜ field |
+| 6 | Catalog entry closed with product hash | `bingo-sdhdf-files`/SQLite lists the observation | ⬜ field |
 | 7 | Latencies acceptable (ssh command, UDP stream) | bounds recorded in the session log | ⬜ field |
 | 8 | Link loss / controller failure → forced stop `ABORTED` | manual cable pull test; no orphan processes | ⬜ field |
 | 9 | Supervision: kill the AS mid-run → restart (≤ `max_restarts`) or `ERROR` | policy applied; state persisted | ⬜ field |
