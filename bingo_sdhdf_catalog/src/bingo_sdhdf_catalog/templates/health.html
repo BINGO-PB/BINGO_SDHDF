@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block page_title %} · health{% endblock %}
+{% block content %}
+<h2>Health</h2>
+<table>
+  <tr><th>Catalog</th><td>reachable</td></tr>
+  <tr><th>Observations</th><td>{{ total }}</td></tr>
+  <tr><th>Open</th><td>{{ open }}</td></tr>
+  <tr><th>Closed</th><td>{{ closed }}</td></tr>
+</table>
+<p class="muted">JSON: <a href="/api/v1/health">/api/v1/health</a> · OpenAPI: <a href="/api/docs">/api/docs</a></p>
+{% endblock %}

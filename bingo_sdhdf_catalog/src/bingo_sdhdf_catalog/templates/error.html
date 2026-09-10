@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block page_title %} · error {{ status_code }}{% endblock %}
+{% block content %}
+<h2>{{ status_code }}</h2>
+<p class="flash error">{{ message }}</p>
+<p><a href="/observations">← back to the list</a></p>
+{% endblock %}

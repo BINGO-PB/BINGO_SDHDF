@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block page_title %} · observations{% endblock %}
+{% block content %}
+<h2>Observations ({{ observations|length }})</h2>
+<form method="get" action="/observations">
+  <label>Name <input name="q" value="{{ q }}"></label>
+  <label>Observer <input name="observer" value="{{ observer }}"></label>
+  <label>Status
+    <select name="status">
+      <option value="" {% if not status_filter %}selected{% endif %}>all</option>
+      <option value="open" {% if status_filter == "open" %}selected{% endif %}>open</option>
+      <option value="closed" {% if status_filter == "closed" %}selected{% endif %}>closed</option>
+    </select>
+  </label>
+  <button type="submit">Filter</button>
+</form>
+{% if observations %}
+<table>
+  <thead>
+    <tr><th>Name</th><th>Observer</th><th>Start</th><th>End</th><th>Products</th></tr>
+  </thead>
+  <tbody>
+  {% for item in observations %}
+    <tr>
+      <td><a href="/observations/{{ item.name }}">{{ item.name }}</a></td>
+      <td>{{ item.observer or "—" }}</td>
+      <td>{{ item.date_start or "—" }}</td>
+      <td>{{ item.date_end or "open" }}</td>
+      <td>{{ (item.products or "").splitlines()|length }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No observations match the filter.</p>
+{% endif %}
+{% endblock %}

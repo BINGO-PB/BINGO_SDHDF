@@ -103,7 +103,10 @@ class ObservationRegistryPort(Protocol):
         stage: str | None = None,
         project_id: int | None = None,
     ) -> UserInfo:
-        """Register a user (password, when given, is stored hashed)."""
+        """Register a user (password, when given, is stored hashed).
+
+        Raises ``ValueError`` when the user name is already taken.
+        """
         ...
 
     def authorize_machine(self, username: str) -> UserInfo:
@@ -112,6 +115,10 @@ class ObservationRegistryPort(Protocol):
         Raises ``ValueError`` if the OS user is not registered — there is no
         auto-registration; users are added via the CLI (``users add``).
         """
+        ...
+
+    def list_users(self) -> list[UserInfo]:
+        """Return every catalog user, ordered by name."""
         ...
 
     def set_password(self, *, name: str, password: str | None) -> UserInfo:

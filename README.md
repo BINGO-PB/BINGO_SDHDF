@@ -21,7 +21,8 @@ so far: SDHDF v4.0 schema + BINGO variant, I/O engine, file creation,
 validation & introspection, history/provenance, netCDF4 export, the frozen
 Python 2.7-compatible legacy line (`sdhdf_27`), test-suite completion
 (185 tests), and the DB ACCESS **Bingo Sdhdf Files** companion application
-(`bingo_sdhdf_files/`; CLI `bingo-sdhdf-files run`, sqlmodel catalog).
+(`bingo_sdhdf_files/`; CLI `bingo-sdhdf-files run`, sqlmodel catalog) with its
+**catalog GUI** (`bingo_sdhdf_catalog/`; FastAPI web app + JSON API).
 
 ## Features
 
@@ -46,6 +47,11 @@ Python 2.7-compatible legacy line (`sdhdf_27`), test-suite completion
   `bingo-sdhdf-files db init` (see
   [ADR-0004](docs/adr/0004-database-access-layer.md) and the
   [database access guide](docs/user-guide/database-access.md)).
+- **Catalog GUI** — `bingo-sdhdf-catalog` (`bingo_sdhdf_catalog/`): a FastAPI +
+  Jinja2 web application to browse observations/products, administer users and
+  serve the catalog JSON API (`/api/v1`), with session login over the catalog
+  passwords (see [ADR-0008](docs/adr/0008-catalog-gui-stack.md) and the
+  [catalog GUI guide](docs/user-guide/catalog-gui.md)).
 - **Acquisition System (Uirapuru)** — three decoupled apps
   ([ADR-0005](docs/adr/0005-acquisition-system.md),
   [ADR-0006](docs/adr/0006-sdhdf-next-sprint.md)): `uirapuru_acquire/`

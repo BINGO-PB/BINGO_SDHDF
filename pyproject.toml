@@ -35,6 +35,7 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.10",
     "pre-commit>=3.7",
+    "httpx>=0.27",  # starlette TestClient (catalog GUI tests)
 ]
 docs = [
     "mkdocs>=1.6",
@@ -65,7 +66,13 @@ markers = [
 
 [tool.ruff]
 line-length = 100
-src = ["src", "tests", "bingo_sdhdf_files/src", "uirapuru_telescope/apps/uirapuru_control/src"]
+src = [
+    "src",
+    "tests",
+    "bingo_sdhdf_files/src",
+    "bingo_sdhdf_catalog/src",
+    "uirapuru_telescope/apps/uirapuru_control/src",
+]
 target-version = "py310"
 # sdhdf_27, uirapuru_acquire and the Observations/ scripts are the frozen
 # Python 2.7-compatible legacy / hardware-tutorial lines: they deliberately
@@ -95,8 +102,8 @@ select = ["E", "F", "I", "UP", "B", "N", "G"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-packages = ["bingo_sdhdf", "bingo_sdhdf_files"]
-mypy_path = "src:bingo_sdhdf_files/src:uirapuru_telescope/apps/uirapuru_control/src"
+packages = ["bingo_sdhdf", "bingo_sdhdf_files", "bingo_sdhdf_catalog"]
+mypy_path = "src:bingo_sdhdf_files/src:bingo_sdhdf_catalog/src:uirapuru_telescope/apps/uirapuru_control/src"
 
 # numpy's bundled stubs (>= 2.1) use PEP 695 ``type`` statements, which mypy
 # can only parse when targeting Python 3.12 — see python_version above.

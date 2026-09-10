@@ -87,6 +87,29 @@ sqlmodel-backed registry.
 
 ---
 
+# Bingo Sdhdf Catalog — `bingo_sdhdf_catalog`
+
+Web GUI + JSON API over the catalog (FastAPI + Jinja2; see
+[ADR-0008](../adr/0008-catalog-gui-stack.md)). A hexagonal adapter: it only
+uses the `bingo_sdhdf_files` ports, never SQL directly.
+
+## Settings — `bingo_sdhdf_catalog.config`
+
+::: bingo_sdhdf_catalog.config
+
+## Application factory — `bingo_sdhdf_catalog.app`
+
+::: bingo_sdhdf_catalog.app
+
+## HTTP layer
+
+::: bingo_sdhdf_catalog.deps
+::: bingo_sdhdf_catalog.auth
+::: bingo_sdhdf_catalog.api
+::: bingo_sdhdf_catalog.pages
+
+---
+
 # Uirapuru Control — `uirapuru_control`
 
 The control plane of a SKARAB/Uirapuru observation (scheduler, telemetry,

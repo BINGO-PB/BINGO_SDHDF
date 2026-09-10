@@ -23,12 +23,13 @@
    são as aplicações que a consomem. Nada de aplicações “grudadas” na dist do
    engine.
 
-## 2. Árvore atual (2026-09-09, pós-S5/S6)
+## 2. Árvore atual (2026-09-09, pós-S11)
 
 ```
 bingo-sdhdf (engine standalone na raiz; S5 removeu as apps da dist)
 ├── src/bingo_sdhdf            engine (schema-driven, hexagonal)   ✅ standalone
 ├── bingo_sdhdf_files/         projeto no topo: catálogo/registro + init-close (S5)
+├── bingo_sdhdf_catalog/       projeto no topo: GUI web + API JSON do catálogo (S11)
 ├── sdhdf_27/                  linha legada congelada (py2.7)      fica (standalone compat)
 ├── uirapuru_telescope/        uv workspace: apps migradas S2–S4; spawn por módulo (`python -m`)
 ├── docs/ mkdocs, schemas/, refs/, examples/, tests/, tools/
@@ -39,7 +40,8 @@ bingo-sdhdf (engine standalone na raiz; S5 removeu as apps da dist)
 | App | Papel | Onde hoje | Python | Existente (verificado) | Planejado/Pendente |
 |---|---|---|---|---|---|
 | `bingo_sdhdf` | engine SDHDF v4.0/BINGO (ler/escrever/validar/inspetar/exportar) | `src/bingo_sdhdf` | ≥3.11 | fases 0–9: schema como fonte, hexagonal, history/proveniência, netCDF4, wheel c/ schemas, ~99% cobertura | fase 10: validação com dados BINGO reais; exportar para standalone puro |
-| `bingo_sdhdf_files` | catálogo/registro de observações e produtos + ferramentas init-close (antes `bingo_operations`) | `bingo_sdhdf_files/` (topo) | ≥3.11 | entrega inicial (run, usuários, SQLite/Postgres); dist própria (S5); deps enxutas (S6); provisionamento `db init`/`db status` + PostgreSQL 16 validado em CI (S7) + E2E de aquisição em PostgreSQL (S8) + política de re-abertura/senhas (S10) | GUI do catálogo |
+| `bingo_sdhdf_files` | catálogo/registro de observações e produtos + ferramentas init-close (antes `bingo_operations`) | `bingo_sdhdf_files/` (topo) | ≥3.11 | entrega inicial (run, usuários, SQLite/Postgres); dist própria (S5); deps enxutas (S6); provisionamento `db init`/`db status` + PostgreSQL 16 validado em CI (S7) + E2E de aquisição em PostgreSQL (S8) + política de re-abertura/senhas (S10) | GUI entregue na S11 (projeto próprio) |
+| `bingo_sdhdf_catalog` | GUI web + API JSON do catálogo (FastAPI/Jinja2) | `bingo_sdhdf_catalog/` (topo) | ≥3.11 | S11: login com a senha do catálogo, lista/detalhe de observações com produtos, gestão de usuários (admin), `/api/v1` + `/api/docs`, CSRF por sessão; adapter hexagonal | RBAC por papéis, hashes do arquivo, tokens de API |
 | `uirapuru_control` | control plane (scheduler, monitor, launcher, status/recovery) | member `uirapuru_telescope/apps/uirapuru_control` | ≥3.11 | fases 1–8: estados, scheduler c/ supervisão, métricas HTTP, telemetria unix, launcher local/ssh, E2E simulate, sinais/daemon/status | campo (hardware) F8b |
 | `uirapuru_acquire` | Skarab Controller/Configurator + fonte (BRAM/SPEAD) | member `uirapuru_telescope/apps/uirapuru_acquire` | py2.7+py3 | esqueleto testável (simulate, transportes udp/unix) | SPEAD real (`spead2`), `casperfpga` py2.7 no campo |
 | `uirapuru_record` | AS/Data Server → SDHDF chunked + catálogo | member `uirapuru_telescope/apps/uirapuru_record` | ≥3.12 | esqueleto testável (flush/history, catálogo) | campo |
@@ -173,6 +175,8 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   6 dists — engine, catálogo e 4 members — com asserção do conteúdo do wheel).
 - [x] Política do catálogo (S10: observação fechada exige `--re-register` e os
   produtos são mesclados; senhas PBKDF2 com `users passwd` + `authenticate`).
+- [x] GUI do catálogo (S11: projeto `bingo_sdhdf_catalog`, FastAPI + Jinja2,
+  login por senha, lista/detalhe, usuários admin e `/api/v1`).
 - [ ] Campo: First Light com SKARAB real (`casperfpga` py2.7 + SPEAD real).
 
 ## 7. Como usar este documento
@@ -198,6 +202,20 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 
 ## 9. Progresso por sprint
 
+- **2026-09-09 · `sprint/2026-09-s11-catalog-gui`** — S11 concluída: GUI web do
+  catálogo. Novo projeto no topo `bingo_sdhdf_catalog` (dist
+  `bingo-sdhdf-catalog`, script `bingo-sdhdf-catalog`) em **FastAPI + Jinja2**
+  (decisão do autor entre FastAPI/Streamlit; ver ADR-0008) como **adapter
+  hexagonal** sobre os ports do `bingo_sdhdf_files`. Páginas: login (senha do
+  catálogo via `authenticate`), `/observations` (filtros nome/observer/open-
+  closed), detalhe com produtos, `/users` (admin: add/passwd), `/health`; API
+  `/api/v1` (health/observations) + `/api/docs`. Sessão por cookie assinado
+  (`itsdangerous`) com CSRF por sessão nos formulários. Testes HTTP com
+  `TestClient` (9 em SQLite + 1 `postgres`-marked); smoke real do uvicorn
+  validado (login 303, páginas 200, API ok). Wiring: ruff/mypy/pre-commit/CI
+  (installs, header, mypy, docs) + matrix `uv-build` agora com **7** dists +
+  `httpx` no dev extra; mkdocs (paths + nav + ADR-0008 + guia). Gates verdes.
+  Branch `sprint/2026-09-s11-catalog-gui`. Commit (ver log da branch).
 - **2026-09-09 · `sprint/2026-09-s10-catalog-policy`** — S10 concluída: política
   do catálogo. Observação **fechada** é dado entregue: `run` recusa antes de
   escrever (`is_closed`; `ObservationAlreadyClosedError`) salvo

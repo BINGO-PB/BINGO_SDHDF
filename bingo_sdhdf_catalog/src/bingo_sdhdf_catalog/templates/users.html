@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block page_title %} · users{% endblock %}
+{% block content %}
+<h2>Users ({{ users|length }})</h2>
+{% if message %}<p class="flash">{{ message }}</p>{% endif %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+
+<table>
+  <thead>
+    <tr><th>Name</th><th>E-mail</th><th>Institution</th><th>Stage</th></tr>
+  </thead>
+  <tbody>
+  {% for item in users %}
+    <tr>
+      <td>{{ item.name }}</td>
+      <td>{{ item.email or "—" }}</td>
+      <td>{{ item.institution or "—" }}</td>
+      <td>{{ item.stage or "—" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h3>Add a user</h3>
+<form method="post" action="/users/add?csrf={{ csrf }}">
+  <label>Name <input name="name" required></label>
+  <label>E-mail <input name="email" type="email"></label>
+  <label>Password <input name="password" type="password" autocomplete="new-password"></label>
+  <button type="submit">Add</button>
+</form>
+
+<h3>Set or clear a password</h3>
+<form method="post" action="/users/passwd?csrf={{ csrf }}">
+  <label>Name <input name="name" required></label>
+  <label>New password <input name="password" type="password" autocomplete="new-password"></label>
+  <label>Clear <input type="checkbox" name="clear" value="on"></label>
+  <button type="submit">Apply</button>
+</form>
+{% endblock %}

@@ -42,7 +42,8 @@ class User(SQLModel, table=True):
     __tablename__ = "users"
 
     id: int | None = Field(default=None, primary_key=True)
-    name: str = Field(index=True)
+    # Unique: the OS (machine) user name identifies the catalog user.
+    name: str = Field(index=True, unique=True)
     email: str | None = None
     phone: str | None = None
     institution: str | None = None

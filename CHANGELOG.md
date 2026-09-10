@@ -37,6 +37,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
   kept, `kind:path` union). Passwords are rotatable
   (`users passwd --name … [--clear]`) and verifiable through the new
   `authenticate()` port method for the future GUI login.
+- **Catalog GUI (S11).** New top-level project `bingo_sdhdf_catalog`
+  (distribution `bingo-sdhdf-catalog`, script `bingo-sdhdf-catalog`): a FastAPI
+  + Jinja2 web application over the catalog — session login with the catalog
+  password policy, observation list/detail with registered products,
+  administrator user management and a `/api/v1` JSON API — implemented as a
+  hexagonal adapter on the existing ports (see ADR-0008).
 
 ### Added
 

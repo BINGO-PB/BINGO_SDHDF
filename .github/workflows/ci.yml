@@ -21,6 +21,7 @@ jobs:
         run: |
           pip install -e ".[dev]"
           pip install -e "bingo_sdhdf_files"
+          pip install -e "bingo_sdhdf_catalog"
           for m in uirapuru_control uirapuru_record uirapuru_orchestrator uirapuru_acquire; do
             pip install -e "uirapuru_telescope/apps/$m"
           done
@@ -32,12 +33,12 @@ jobs:
 
       - name: Check module docstring headers
         run: >
-          find src tests tools bingo_sdhdf_files/src
+          find src tests tools bingo_sdhdf_files/src bingo_sdhdf_catalog/src
           uirapuru_telescope/apps/*/src
           -name "*.py" -print0 | xargs -0 python tools/check_module_header.py
 
       - name: Type check (mypy)
-        run: mypy src bingo_sdhdf_files/src uirapuru_telescope/apps/uirapuru_control/src
+        run: mypy src bingo_sdhdf_files/src bingo_sdhdf_catalog/src uirapuru_telescope/apps/uirapuru_control/src
 
   test:
     name: test (Python ${{ matrix.python-version }})
@@ -58,6 +59,7 @@ jobs:
         run: |
           pip install -e ".[dev]"
           pip install -e "bingo_sdhdf_files"
+          pip install -e "bingo_sdhdf_catalog"
           for m in uirapuru_control uirapuru_record uirapuru_orchestrator uirapuru_acquire; do
             pip install -e "uirapuru_telescope/apps/$m"
           done
@@ -163,6 +165,10 @@ jobs:
             path: uirapuru_telescope/apps/uirapuru_record
             wheel: uirapuru_record-0.1.0-py3-none-any.whl
             contains: uirapuru_record/uirapuru_record.py
+          - name: bingo-sdhdf-catalog (GUI)
+            path: bingo_sdhdf_catalog
+            wheel: bingo_sdhdf_catalog-0.1.0-py3-none-any.whl
+            contains: bingo_sdhdf_catalog/templates/base.html
     steps:
       - uses: actions/checkout@v4
 
@@ -221,10 +227,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install engine, catalog (with db extra) and members
+      - name: Install engine, catalog (with db extra), GUI and members
         run: |
           pip install -e ".[dev]"
           pip install -e "bingo_sdhdf_files[db]"
+          pip install -e "bingo_sdhdf_catalog"
           for m in uirapuru_control uirapuru_record uirapuru_orchestrator uirapuru_acquire; do
             pip install -e "uirapuru_telescope/apps/$m"
           done
@@ -251,6 +258,7 @@ jobs:
         run: |
           pip install -e ".[docs]"
           pip install -e "bingo_sdhdf_files"
+          pip install -e "bingo_sdhdf_catalog"
           for m in uirapuru_control uirapuru_record uirapuru_orchestrator uirapuru_acquire; do
             pip install -e "uirapuru_telescope/apps/$m"
           done

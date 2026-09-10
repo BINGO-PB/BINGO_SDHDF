@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block page_title %} · sign in{% endblock %}
+{% block content %}
+<h2>Sign in</h2>
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+<form method="post" action="/login">
+  <input type="hidden" name="next" value="{{ next_path }}">
+  <label>User <input name="username" autocomplete="username" required autofocus></label>
+  <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+  <button type="submit">Sign in</button>
+</form>
+<p class="muted">
+  Accounts are created by an administrator (<code>bingo-sdhdf-files users add</code>
+  or the Users page); passwords use the catalog policy (PBKDF2-SHA256).
+</p>
+{% endblock %}

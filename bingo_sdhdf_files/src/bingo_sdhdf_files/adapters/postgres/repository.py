@@ -20,6 +20,7 @@ import secrets
 from collections.abc import Sequence
 from datetime import datetime
 
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from bingo_sdhdf_files.adapters.postgres.models import (
@@ -120,6 +121,9 @@ class PostgresObservationRegistry:
         salt = secrets.token_bytes(16)
         password_hash = _hash_password(password, salt) if password else None
         with Session(self._engine) as session:
+            existing = session.exec(select(User).where(User.name == name)).first()
+            if existing is not None:
+                raise ValueError(f"user {name!r} already exists")
             user = User(
                 name=name,
                 email=email,
@@ -129,9 +133,18 @@ class PostgresObservationRegistry:
                 password_hash=password_hash,
             )
             session.add(user)
-            session.commit()
+            try:
+                session.commit()
+            except IntegrityError as exc:
+                session.rollback()
+                raise ValueError(f"user {name!r} already exists") from exc
             session.refresh(user)
             return _to_user_info(user)
+
+    def list_users(self) -> list[UserInfo]:
+        with Session(self._engine) as session:
+            rows = session.exec(select(User).order_by(User.name)).all()
+            return [_to_user_info(row) for row in rows]
 
     def authorize_machine(self, username: str) -> UserInfo:
         with Session(self._engine) as session:

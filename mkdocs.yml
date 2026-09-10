@@ -41,6 +41,7 @@ plugins:
           paths:
             - src
             - "bingo_sdhdf_files/src"
+            - "bingo_sdhdf_catalog/src"
             - "uirapuru_telescope/apps/uirapuru_control/src"
           options:
             show_source: false
@@ -57,6 +58,7 @@ nav:
       - Legacy line (sdhdf_27): user-guide/legacy-line.md
       - Migrating from SDFITS: user-guide/migration-from-sdfits.md
       - Database access (proposal): user-guide/database-access.md
+      - Catalog GUI (web): user-guide/catalog-gui.md
   - Uirapuru control:
       - Control quickstart: user-guide/control-quickstart.md
       - Field validation (SKARAB): user-guide/field-validation.md
@@ -71,6 +73,7 @@ nav:
       - 0005 Acquisition system (Uirapuru): adr/0005-acquisition-system.md
       - 0006 SDHDF next sprint: adr/0006-sdhdf-next-sprint.md
       - 0007 Skarab Control (accepted): adr/0007-skarab-control.md
+      - 0008 Catalog GUI stack (accepted): adr/0008-catalog-gui-stack.md
   - Reference:
       - Requirements traceability: reference/requirements-traceability.md
       - Glossary: reference/glossary.md

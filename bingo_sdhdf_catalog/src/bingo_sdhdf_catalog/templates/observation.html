@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block page_title %} · {{ observation.name }}{% endblock %}
+{% block content %}
+<h2>{{ observation.name }}</h2>
+<table>
+  <tr><th>Catalog id</th><td>{{ observation.id }}</td></tr>
+  <tr><th>Observer</th><td>{{ observation.observer or "—" }}</td></tr>
+  <tr><th>Start</th><td>{{ observation.date_start or "—" }}</td></tr>
+  <tr><th>End</th><td>{{ observation.date_end or "open" }}</td></tr>
+</table>
+
+<h3>Products ({{ products|length }})</h3>
+{% if products %}
+<table>
+  <thead>
+    <tr><th>Kind</th><th>File</th><th>Path</th></tr>
+  </thead>
+  <tbody>
+  {% for product in products %}
+    <tr>
+      <td>{{ product.kind }}</td>
+      <td>{{ product.name }}</td>
+      <td class="muted">{{ product.path }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted">
+  Content hashes are stored in the SDHDF file itself
+  (<code>BITSTREAM_HASH</code> / <code>DIAGRAM_HASH</code>); the catalog keeps
+  the product path summary registered on close.
+</p>
+{% else %}
+<p class="muted">No products registered yet.</p>
+{% endif %}
+
+<p><a href="/observations">← back to the list</a></p>
+{% endblock %}
