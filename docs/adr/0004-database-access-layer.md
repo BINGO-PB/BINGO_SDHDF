@@ -107,6 +107,25 @@ Closing/committing an observation file triggers, through the port:
 3. upsert the observation row;
 4. insert the product rows (file path, hash, size, owner).
 
+### 6. Catalog policy (S10)
+
+A **closed** observation is *delivered data*: it is never modified implicitly.
+
+- **Re-open / re-close** — `register_observation` / `close_observation` take
+  `force` (CLI: `bingo-sdhdf-files run --re-register`). Without it, touching a
+  closed observation raises `ObservationAlreadyClosedError`, and `run` checks
+  the policy **before** writing anything (`is_closed`), so a refused run leaves
+  the filesystem untouched. With `force`, the newly registered products are
+  **merged** into the recorded ones (`kind:path` union, existing entries
+  first), so a re-registration never drops history.
+- **Passwords** — optional, stored as PBKDF2-SHA256
+  (`iterations$salt_hex$digest_hex`, 200 000 iterations, 16-byte salt) through
+  `set_password` (rotation: `bingo-sdhdf-files users passwd --name …`;
+  clearing: `--clear`). `authenticate(username, password)` verifies with a
+  constant-time comparison and raises the *same* `ValueError` for an unknown
+  user, a user without a password and a wrong password. The OS (machine)
+  identity stays the primary login for the acquisition flow.
+
 ## Consequences
 
 - **Positive:** the DB stays swappable (SQLite for tests/dev, PostgreSQL in
@@ -138,9 +157,11 @@ Closing/committing an observation file triggers, through the port:
 
 1. Exact columns for the `users` table — **`BINGO.erd` is empty**; the
    [user guide](../user-guide/database-access.md) proposes a starting set.
-2. Password policy (argon2/bcrypt, hashing rounds, rotation).
+2. Password policy — **resolved in S10**: PBKDF2-SHA256, 200 000 iterations,
+   16-byte salt, `iterations$salt$digest` format, rotation via `users passwd`
+   (see § 6 *Catalog policy*); argon2/bcrypt remain possible future upgrades.
 3. Whether `UTC_END` should also be written into the SDHDF `primary_header`
-   or only registered in the DB.
+   or only registered in the DB — implemented both ways (schema + catalog).
 4. DB connection pooling / retry policy for the acquisition machine.
 
 See the [database access user guide](../user-guide/database-access.md) for the

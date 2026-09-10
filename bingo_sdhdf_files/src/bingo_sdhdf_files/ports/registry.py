@@ -68,6 +68,16 @@ class ObservationInfo:
     products: str | None = None
 
 
+class ObservationAlreadyClosedError(RuntimeError):
+    """A closed observation was modified without an explicit ``force``.
+
+    Catalog policy: a closed observation is delivered data. Re-opening or
+    re-closing it must be explicit (``force=True``; the CLI exposes it as
+    ``--re-register``) and the recorded products are then **merged**, never
+    dropped.
+    """
+
+
 class SecretStorePort(Protocol):
     """Provides the database connection URL."""
 
@@ -104,18 +114,54 @@ class ObservationRegistryPort(Protocol):
         """
         ...
 
+    def set_password(self, *, name: str, password: str | None) -> UserInfo:
+        """Set (or clear, with ``None``) the hashed password of a user.
+
+        Raises ``ValueError`` for an unknown user.
+        """
+        ...
+
+    def authenticate(self, *, username: str, password: str) -> UserInfo:
+        """Return the user when ``password`` matches the stored hash.
+
+        Raises ``ValueError`` when the user is unknown, has no password set or
+        the password does not match (the same error for every case, so the
+        caller cannot probe which users exist).
+        """
+        ...
+
     def ensure_project(self, *, name: str, description: str | None = None) -> int:
         """Get-or-create a project and return its id."""
         ...
 
-    def register_observation(self, draft: ObservationDraft) -> ObservationInfo:
-        """Open (create or update) an observation in the catalog."""
+    def register_observation(
+        self, draft: ObservationDraft, *, force: bool = False
+    ) -> ObservationInfo:
+        """Open (create or update) an observation in the catalog.
+
+        Raises :class:`ObservationAlreadyClosedError` when the observation is
+        already closed and ``force`` is not set.
+        """
+        ...
+
+    def is_closed(self, *, name: str) -> bool:
+        """True when ``name`` is catalogued and already closed."""
         ...
 
     def close_observation(
-        self, *, name: str, utc_end: datetime, products: Sequence[ProductDraft]
+        self,
+        *,
+        name: str,
+        utc_end: datetime,
+        products: Sequence[ProductDraft],
+        force: bool = False,
     ) -> ObservationInfo:
-        """Auto-fill ``UTC_END`` and register the products of an observation."""
+        """Auto-fill ``UTC_END`` and register the products of an observation.
+
+        Raises :class:`ObservationAlreadyClosedError` when the observation was
+        already closed and ``force`` is not set; with ``force`` the new
+        products are merged into the recorded ones.
+        """
         ...
 
     def list_observations(self) -> list[ObservationInfo]:

@@ -21,6 +21,7 @@ from pathlib import Path
 
 from bingo_sdhdf_files.application.hashing import sha256_file
 from bingo_sdhdf_files.ports.registry import (
+    ObservationAlreadyClosedError,
     ObservationDraft,
     ObservationRegistryPort,
     ProductDraft,
@@ -126,6 +127,7 @@ def run_observation(
     beams: int = 28,
     bands: int = 2,
     metadata_file: str = DEFAULT_METADATA_FILE,
+    force: bool = False,
 ) -> RunResult:
     """Create an empty SDHDF file for the observation in ``folder``.
 
@@ -142,6 +144,10 @@ def run_observation(
     When the metadata carries a ``beams`` list, each entry fills the
     corresponding ``beam_parameters`` row (per-beam ``ALT``/``AZ``) and the
     list length drives the number of beam instances created.
+
+    Catalog policy (S10): a *closed* observation is delivered data. Re-running
+    the same observation is refused (before anything is written) unless
+    ``force`` is set, in which case the products are merged, never dropped.
     """
     folder_path = Path(folder)
     if not folder_path.is_dir():
@@ -175,11 +181,16 @@ def run_observation(
         if asset is not None:
             assets.append(asset)
 
+    observation_name = folder_path.name
+    if registry is not None and not force and registry.is_closed(name=observation_name):
+        raise ObservationAlreadyClosedError(
+            f"observation {observation_name!r} is already closed; re-register it explicitly (force)"
+        )
+
     start, end = _normalize_timestamps(metadata)
 
     file_creator.create(path=output_path, metadata=metadata, beams=beams, bands=bands)
 
-    observation_name = folder_path.name
     registered = False
     observation_id: int | None = None
     if registry is not None:
@@ -210,12 +221,14 @@ def run_observation(
                 receiver_diagram=_asset_name(assets, "diagram"),
                 backend_file=_asset_name(assets, "bitstream"),
                 date_start=datetime.fromisoformat(start),
-            )
+            ),
+            force=force,
         )
         closed = registry.close_observation(
             name=observation_name,
             utc_end=datetime.fromisoformat(end),
             products=[*assets, _product_for(output_path)],
+            force=force,
         )
         registered = True
         observation_id = opened.id or closed.id

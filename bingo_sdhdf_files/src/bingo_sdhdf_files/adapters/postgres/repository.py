@@ -29,6 +29,7 @@ from bingo_sdhdf_files.adapters.postgres.models import (
     User,
 )
 from bingo_sdhdf_files.ports.registry import (
+    ObservationAlreadyClosedError,
     ObservationDraft,
     ObservationInfo,
     ProductDraft,
@@ -42,6 +43,35 @@ def _hash_password(password: str, salt: bytes) -> str:
     """Return ``iterations$salt_hex$digest_hex`` for ``password`` + ``salt``."""
     digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, _PBKDF2_ITERATIONS)
     return f"{_PBKDF2_ITERATIONS}${salt.hex()}${digest.hex()}"
+
+
+def _verify_password(password: str, stored: str) -> bool:
+    """Constant-time check of ``password`` against a ``_hash_password`` value."""
+    try:
+        iterations_text, salt_hex, digest_hex = stored.split("$", 2)
+        iterations = int(iterations_text)
+        salt = bytes.fromhex(salt_hex)
+    except ValueError:
+        return False
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+    return secrets.compare_digest(digest.hex(), digest_hex)
+
+
+def _merge_products(existing: str | None, products: Sequence[ProductDraft]) -> str:
+    """Union of ``kind:path`` entries; existing first, so nothing is dropped."""
+    entries: list[str] = []
+    seen: set[str] = set()
+    for line in (existing or "").splitlines():
+        entry = line.strip()
+        if entry and entry not in seen:
+            seen.add(entry)
+            entries.append(entry)
+    for product in products:
+        entry = f"{product.kind}:{product.path}"
+        if entry not in seen:
+            seen.add(entry)
+            entries.append(entry)
+    return "\n".join(entries)
 
 
 def _to_user_info(user: User) -> UserInfo:
@@ -113,6 +143,28 @@ class PostgresObservationRegistry:
                 )
             return _to_user_info(user)
 
+    def set_password(self, *, name: str, password: str | None) -> UserInfo:
+        with Session(self._engine) as session:
+            user = session.exec(select(User).where(User.name == name)).first()
+            if user is None:
+                raise ValueError(f"unknown user {name!r}")
+            salt = secrets.token_bytes(16)
+            user.password_hash = _hash_password(password, salt) if password else None
+            session.add(user)
+            session.commit()
+            session.refresh(user)
+            return _to_user_info(user)
+
+    def authenticate(self, *, username: str, password: str) -> UserInfo:
+        with Session(self._engine) as session:
+            user = session.exec(select(User).where(User.name == username)).first()
+            stored = user.password_hash if user is not None else None
+        if stored is None or not _verify_password(password, stored):
+            # Unknown user, no password set and wrong password all look alike.
+            raise ValueError(f"invalid credentials for {username!r}")
+        assert user is not None
+        return _to_user_info(user)
+
     def ensure_project(self, *, name: str, description: str | None = None) -> int:
         with Session(self._engine) as session:
             project = session.exec(select(Project).where(Project.project_name == name)).first()
@@ -124,11 +176,22 @@ class PostgresObservationRegistry:
             assert project.project_id is not None
             return project.project_id
 
-    def register_observation(self, draft: ObservationDraft) -> ObservationInfo:
+    def is_closed(self, *, name: str) -> bool:
+        with Session(self._engine) as session:
+            observation = session.exec(select(Observation).where(Observation.name == name)).first()
+            return observation is not None and observation.date_end is not None
+
+    def register_observation(
+        self, draft: ObservationDraft, *, force: bool = False
+    ) -> ObservationInfo:
         with Session(self._engine) as session:
             observation = session.exec(
                 select(Observation).where(Observation.name == draft.name)
             ).first()
+            if observation is not None and observation.date_end is not None and not force:
+                raise ObservationAlreadyClosedError(
+                    f"observation {draft.name!r} is closed; re-open it explicitly (force)"
+                )
             if observation is None:
                 observation = Observation(name=draft.name)
                 session.add(observation)
@@ -159,16 +222,23 @@ class PostgresObservationRegistry:
             return _to_observation_info(observation)
 
     def close_observation(
-        self, *, name: str, utc_end: datetime, products: Sequence[ProductDraft]
+        self,
+        *,
+        name: str,
+        utc_end: datetime,
+        products: Sequence[ProductDraft],
+        force: bool = False,
     ) -> ObservationInfo:
         with Session(self._engine) as session:
             observation = session.exec(select(Observation).where(Observation.name == name)).first()
             if observation is None:
                 raise KeyError(f"unknown observation {name!r}")
+            if observation.date_end is not None and not force:
+                raise ObservationAlreadyClosedError(
+                    f"observation {name!r} is already closed; re-register it explicitly (force)"
+                )
             observation.date_end = utc_end
-            observation.products = "\n".join(
-                f"{product.kind}:{product.path}" for product in products
-            )
+            observation.products = _merge_products(observation.products, products)
             session.add(observation)
             session.commit()
             session.refresh(observation)

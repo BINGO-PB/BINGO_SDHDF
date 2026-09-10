@@ -31,6 +31,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
   distributions with `uv build` — the engine, the catalog and the four
   Uirapuru members — and asserts the wheel contents (the engine wheel must
   bundle the JSON schemas, each project wheel its package modules).
+- **Catalog policy (S10).** A closed observation is delivered data: re-running
+  `bingo-sdhdf-files run` for it is refused *before anything is written* unless
+  `--re-register` is given, and the products are then merged (existing entries
+  kept, `kind:path` union). Passwords are rotatable
+  (`users passwd --name … [--clear]`) and verifiable through the new
+  `authenticate()` port method for the future GUI login.
 
 ### Added
 

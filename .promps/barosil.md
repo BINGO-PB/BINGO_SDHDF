@@ -39,7 +39,7 @@ bingo-sdhdf (engine standalone na raiz; S5 removeu as apps da dist)
 | App | Papel | Onde hoje | Python | Existente (verificado) | Planejado/Pendente |
 |---|---|---|---|---|---|
 | `bingo_sdhdf` | engine SDHDF v4.0/BINGO (ler/escrever/validar/inspetar/exportar) | `src/bingo_sdhdf` | ≥3.11 | fases 0–9: schema como fonte, hexagonal, history/proveniência, netCDF4, wheel c/ schemas, ~99% cobertura | fase 10: validação com dados BINGO reais; exportar para standalone puro |
-| `bingo_sdhdf_files` | catálogo/registro de observações e produtos + ferramentas init-close (antes `bingo_operations`) | `bingo_sdhdf_files/` (topo) | ≥3.11 | entrega inicial (run, usuários, SQLite/Postgres); dist própria (S5); deps enxutas (S6); provisionamento `db init`/`db status` + PostgreSQL 16 validado em CI (S7) + E2E de aquisição em PostgreSQL (S8) | pendências policy/GUI |
+| `bingo_sdhdf_files` | catálogo/registro de observações e produtos + ferramentas init-close (antes `bingo_operations`) | `bingo_sdhdf_files/` (topo) | ≥3.11 | entrega inicial (run, usuários, SQLite/Postgres); dist própria (S5); deps enxutas (S6); provisionamento `db init`/`db status` + PostgreSQL 16 validado em CI (S7) + E2E de aquisição em PostgreSQL (S8) + política de re-abertura/senhas (S10) | GUI do catálogo |
 | `uirapuru_control` | control plane (scheduler, monitor, launcher, status/recovery) | member `uirapuru_telescope/apps/uirapuru_control` | ≥3.11 | fases 1–8: estados, scheduler c/ supervisão, métricas HTTP, telemetria unix, launcher local/ssh, E2E simulate, sinais/daemon/status | campo (hardware) F8b |
 | `uirapuru_acquire` | Skarab Controller/Configurator + fonte (BRAM/SPEAD) | member `uirapuru_telescope/apps/uirapuru_acquire` | py2.7+py3 | esqueleto testável (simulate, transportes udp/unix) | SPEAD real (`spead2`), `casperfpga` py2.7 no campo |
 | `uirapuru_record` | AS/Data Server → SDHDF chunked + catálogo | member `uirapuru_telescope/apps/uirapuru_record` | ≥3.12 | esqueleto testável (flush/history, catálogo) | campo |
@@ -171,6 +171,8 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   (S8: marker `postgres`, fixtures no conftest raiz, job CI `pytest -m postgres`).
 - [x] Builds de produção validados por distribuição (S9: matrix `uv build` das
   6 dists — engine, catálogo e 4 members — com asserção do conteúdo do wheel).
+- [x] Política do catálogo (S10: observação fechada exige `--re-register` e os
+  produtos são mesclados; senhas PBKDF2 com `users passwd` + `authenticate`).
 - [ ] Campo: First Light com SKARAB real (`casperfpga` py2.7 + SPEAD real).
 
 ## 7. Como usar este documento
@@ -187,8 +189,8 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
    para `bingo_sdhdf_files`, projeto no topo `bingo_sdhdf_files/` (hatchling,
    script `bingooperations`); removido da dist `bingo-sdhdf`. Trim das deps
    do engine feito na S6 (engine só pydantic+h5py; extra `db` no files).
-   Rename de marca resolvido na S7 (alias/fallback deprecados); resta apenas
-   policy/GUI do catálogo.
+   Rename de marca resolvido na S7 (alias/fallback deprecados); política do
+   catálogo entregue na S10; resta a GUI.
 2. (aberta) Nomeação dos pacotes: `uirapuru-acquire` etc. e script unificado
    `uirapuru` (meta) ou manter os scripts atuais por app.
 3. (aberta) Python mínimo por membro (meta ≥3.11; `acquire` runtime py2.7 em
@@ -196,6 +198,18 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 
 ## 9. Progresso por sprint
 
+- **2026-09-09 · `sprint/2026-09-s10-catalog-policy`** — S10 concluída: política
+  do catálogo. Observação **fechada** é dado entregue: `run` recusa antes de
+  escrever (`is_closed`; `ObservationAlreadyClosedError`) salvo
+  `--re-register`, e aí `close_observation` **mescla** os produtos (`kind:path`,
+  existentes primeiro). Senhas: `users passwd --password/--clear`, verificação
+  constant-time (`_verify_password`, formato `iterations$salt$digest`, 200k
+  iterações) e `authenticate()` no port; erro uniforme p/ usuário
+  desconhecido/sem senha/senha errada. ADR-0004 ganhou § 6 (policy) e teve a
+  questão de senhas fechada; guia do banco (§4.2/§4.5/§6) e CHANGELOG
+  atualizados. Testes: +8 em operations (política/senhas) e +2 no CLI. Gates
+  verdes (pytest, `-m postgres` 6/6, ruff, mypy, mkdocs). Branch
+  `sprint/2026-09-s10-catalog-policy`. Commit (ver log da branch).
 - **2026-09-09 · `sprint/2026-09-s9-uv-build-matrix`** — S9 concluída: matrix
   uv de build por distribuição. Novo job CI `uv-build` (6 entradas: engine,
   catálogo, acquire, control, orchestrator, record) que faz `uv build <path>`

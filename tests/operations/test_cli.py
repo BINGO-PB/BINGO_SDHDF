@@ -123,3 +123,66 @@ def test_cli_db_init_requires_url(tmp_path: Path, monkeypatch) -> None:
     result = _runner.invoke(app, ["db", "init"])
     assert result.exit_code != 0
     assert "database URL is required" in result.output
+
+
+def test_cli_run_refuses_a_closed_observation(observation_folder: Path, tmp_path: Path) -> None:
+    db_url = f"sqlite:///{tmp_path / 'cat.db'}"
+    args = [
+        "run",
+        "--folder",
+        str(observation_folder),
+        "--output",
+        str(tmp_path / "obs.hdf"),
+        "--beams",
+        "2",
+        "--bands",
+        "1",
+        "--db-url",
+        db_url,
+    ]
+    first = _runner.invoke(app, args)
+    assert first.exit_code == 0, first.output
+
+    # a closed observation is delivered data: refused without --re-register
+    refused = _runner.invoke(app, args)
+    assert refused.exit_code == 1
+    assert "refused" in refused.output
+    assert "--re-register" in refused.output
+
+    forced = _runner.invoke(app, [*args, "--re-register"])
+    assert forced.exit_code == 0, forced.output
+    assert "registered" in forced.output
+
+
+def test_cli_users_passwd_set_and_clear(tmp_path: Path) -> None:
+    db_url = f"sqlite:///{tmp_path / 'cat.db'}"
+    add = _runner.invoke(app, ["users", "add", "--name", "alice", "--db-url", db_url])
+    assert add.exit_code == 0, add.output
+
+    updated = _runner.invoke(
+        app, ["users", "passwd", "--name", "alice", "--password", "s3cret", "--db-url", db_url]
+    )
+    assert updated.exit_code == 0, updated.output
+    assert "password updated" in updated.output
+
+    neither = _runner.invoke(app, ["users", "passwd", "--name", "alice", "--db-url", db_url])
+    assert neither.exit_code != 0
+    assert "exactly one" in neither.output
+
+    both = _runner.invoke(
+        app,
+        ["users", "passwd", "--name", "alice", "--password", "x", "--clear", "--db-url", db_url],
+    )
+    assert both.exit_code != 0
+
+    cleared = _runner.invoke(
+        app, ["users", "passwd", "--name", "alice", "--clear", "--db-url", db_url]
+    )
+    assert cleared.exit_code == 0, cleared.output
+    assert "password cleared" in cleared.output
+
+    unknown = _runner.invoke(
+        app, ["users", "passwd", "--name", "ghost", "--password", "x", "--db-url", db_url]
+    )
+    assert unknown.exit_code == 1
+    assert "refused" in unknown.output

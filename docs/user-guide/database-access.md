@@ -145,6 +145,19 @@ the machine sees and whether they are registered:
 bingo-sdhdf-files whoami [--db-url ...]   # machine user: <os-user> -> registered | NOT registered
 ```
 
+The optional password can be set or rotated (PBKDF2-SHA256, 200 000
+iterations, 16-byte salt, stored as `iterations$salt$digest`):
+
+```bash
+bingo-sdhdf-files users passwd --name operator --password '<new-secret>'
+bingo-sdhdf-files users passwd --name operator --clear   # OS identity only
+```
+
+`ObservationRegistryPort.authenticate(username, password)` verifies a password
+with a constant-time comparison and raises the *same* error for an unknown
+user, a user without a password and a wrong password — ready for the future
+GUI login.
+
 The `run`/close flow does **not** require authentication: as soon as the HDF
 file is created/closed, the application registers the observation and its
 products automatically (the observer is the OS user running the command).
@@ -180,6 +193,21 @@ SDHDF file paths) — automatically, without database authentication. The same
 `ObservationRegistryPort.close_observation` can be called by the acquisition
 loop that fills the file with data.
 
+### 4.5 Catalog policy (re-open / re-close)
+
+A **closed** observation is delivered data and is never modified implicitly
+(S10 policy):
+
+- Re-running `bingo-sdhdf-files run` for an already closed observation is
+  **refused before anything is written** (`ObservationAlreadyClosedError`; the
+  CLI exits 1 with a hint). Use `--re-register` to do it explicitly.
+- With `--re-register`, `close_observation` **merges** the products
+  (`kind:path` union, existing entries first) and refreshes `date_end`, so a
+  re-registration never drops history.
+- The policy lives in the port (`ObservationRegistryPort.is_closed` and the
+  `force` argument), so every registry implementation (SQLite, PostgreSQL)
+  behaves the same — see [ADR-0004](../adr/0004-database-access-layer.md) § 6.
+
 ## 5. SDHDF-side changes (Phase 11) ✅ delivered
 
 | Requirement | Change | Where |
@@ -191,12 +219,18 @@ loop that fills the file with data.
 ## 6. Testing strategy ✅ delivered
 
 - **Unit:** registry against **SQLite** (`tests/operations/test_repository.py`),
-  hashing (`test_hashing.py`), schema fields (`test_schema_fields.py`).
+  including the catalog policy (refuse/force + product merge) and the password
+  hashing/authentication; hashing (`test_hashing.py`), schema fields
+  (`test_schema_fields.py`).
 - **Integration:** `run` end-to-end with the real `bingo_sdhdf` file creator,
   validating the produced file against `bingo-1.0` and checking `ALT/AZ` and
   `UTC_END` on disk (`test_run.py`).
-- **CLI:** `bingo-sdhdf-files run` / `users add` via `typer.testing.CliRunner`
-  (`test_cli.py`).
+- **CLI:** `bingo-sdhdf-files run` / `users add` / `users passwd` via
+  `typer.testing.CliRunner` (`test_cli.py`).
+- **PostgreSQL (`postgres` marker):** `test_postgres_integration.py` (schema,
+  `db init`/`db status`, users, `run` → close) and the acquisition E2E in
+  `tests/control/integration/test_e2e_simulate.py`; run with
+  `BINGO_TEST_POSTGRES_URL` and `pytest -m postgres`.
 - **Contract:** hashes match `hashlib.sha256`; `UTC_END` present in file and
   catalog; products rows match files on disk.
 

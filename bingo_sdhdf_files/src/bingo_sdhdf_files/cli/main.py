@@ -8,12 +8,16 @@ Typer CLI entry point for Bingo Sdhdf Files.
   observation in the catalog **automatically on close** (no database
   authentication required) and registers its products.
 - ``bingo-sdhdf-files users add`` is the **registration entrypoint**: it adds
-  a catalog user identified by the OS (machine) user name.
+  a catalog user identified by the OS (machine) user name;
+  ``users passwd`` sets or clears the optional (hashed) password.
 - ``bingo-sdhdf-files whoami`` prints the OS user and, with a database,
   whether that machine user is registered (authentication uses the OS
   identity — there is **no auto-registration**).
 - ``bingo-sdhdf-files db init`` / ``db status`` provision and inspect the
   catalog schema (S7).
+
+Catalog policy (S10): re-running an observation that is already **closed** is
+refused unless ``--re-register`` is given (the products are then merged).
 
 The database URL comes from ``--db-url`` or ``BINGO_SDHDF_FILES_DB_URL``
 (the legacy ``BINGO_OPERATIONS_DB_URL`` is still honoured, deprecated).
@@ -36,7 +40,10 @@ from bingo_sdhdf_files.factory import (
     default_machine_identity,
     registry_from_url,
 )
-from bingo_sdhdf_files.ports.registry import ObservationRegistryPort
+from bingo_sdhdf_files.ports.registry import (
+    ObservationAlreadyClosedError,
+    ObservationRegistryPort,
+)
 from bingo_sdhdf_files.settings import DB_URL_ENV, LEGACY_DB_URL_ENV, Settings
 
 app = typer.Typer(
@@ -84,20 +91,30 @@ def run(
     ),
     beams: int = typer.Option(28, "--beams", help="Number of beam instances."),
     bands: int = typer.Option(2, "--bands", help="Number of band instances."),
+    re_register: bool = typer.Option(
+        False,
+        "--re-register",
+        help="Allow re-recording an already closed observation (products are merged).",
+    ),
 ) -> None:
     """Create an empty SDHDF file for the observation in ``folder``."""
     registry = _registry(db_url, no_register=no_register)
     if registry is not None:
         registry.initialize()
-    result = run_observation(
-        folder=folder,
-        output=output,
-        file_creator=default_file_creator(),
-        registry=registry,
-        observer=default_machine_identity().username(),
-        beams=beams,
-        bands=bands,
-    )
+    try:
+        result = run_observation(
+            folder=folder,
+            output=output,
+            file_creator=default_file_creator(),
+            registry=registry,
+            observer=default_machine_identity().username(),
+            beams=beams,
+            bands=bands,
+            force=re_register,
+        )
+    except ObservationAlreadyClosedError as exc:
+        typer.echo(f"refused: {exc}\n  hint: pass --re-register to update the catalog entry")
+        raise typer.Exit(code=1) from exc
     status = "registered" if result.registered else "created (no database registration)"
     message = (
         f"Observation {result.observation_name!r} {status}.\n"
@@ -133,6 +150,33 @@ def users_add(
         stage=stage,
     )
     typer.echo(f"Registered user {created.name!r} (id={created.id}).")
+
+
+@_users.command("passwd")
+def users_passwd(
+    name: str = typer.Option(..., "--name", help="Catalog user name."),
+    password: str | None = typer.Option(
+        None, "--password", help="New password (stored hashed with PBKDF2-SHA256)."
+    ),
+    clear: bool = typer.Option(
+        False, "--clear", help="Remove the password (OS identity remains the login)."
+    ),
+    db_url: str | None = typer.Option(None, "--db-url", help=_DB_URL_HELP),
+) -> None:
+    """Set (``--password``) or clear (``--clear``) a user's optional password."""
+    if (password is None) == (not clear):
+        raise typer.BadParameter("pass exactly one of --password or --clear")
+    registry = _registry(db_url)
+    if registry is None:
+        raise typer.BadParameter(f"a database URL is required (--db-url or env {DB_URL_ENV})")
+    registry.initialize()
+    try:
+        user = registry.set_password(name=name, password=None if clear else password)
+    except ValueError as exc:
+        typer.echo(f"refused: {exc}")
+        raise typer.Exit(code=1) from exc
+    state = "cleared" if clear else "updated"
+    typer.echo(f"password {state} for user {user.name!r} (id={user.id}).")
 
 
 @app.command()
