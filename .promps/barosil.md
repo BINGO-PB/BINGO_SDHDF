@@ -209,7 +209,7 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   questão de senhas fechada; guia do banco (§4.2/§4.5/§6) e CHANGELOG
   atualizados. Testes: +8 em operations (política/senhas) e +2 no CLI. Gates
   verdes (pytest, `-m postgres` 6/6, ruff, mypy, mkdocs). Branch
-  `sprint/2026-09-s10-catalog-policy`. Commit (ver log da branch).
+  `sprint/2026-09-s10-catalog-policy`. Commit `4be8cd0`.
 - **2026-09-09 · `sprint/2026-09-s9-uv-build-matrix`** — S9 concluída: matrix
   uv de build por distribuição. Novo job CI `uv-build` (6 entradas: engine,
   catálogo, acquire, control, orchestrator, record) que faz `uv build <path>`
