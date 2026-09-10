@@ -215,7 +215,7 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   validado (login 303, páginas 200, API ok). Wiring: ruff/mypy/pre-commit/CI
   (installs, header, mypy, docs) + matrix `uv-build` agora com **7** dists +
   `httpx` no dev extra; mkdocs (paths + nav + ADR-0008 + guia). Gates verdes.
-  Branch `sprint/2026-09-s11-catalog-gui`. Commit (ver log da branch).
+  Branch `sprint/2026-09-s11-catalog-gui`. Commit `9c18025`.
 - **2026-09-09 · `sprint/2026-09-s10-catalog-policy`** — S10 concluída: política
   do catálogo. Observação **fechada** é dado entregue: `run` recusa antes de
   escrever (`is_closed`; `ObservationAlreadyClosedError`) salvo
