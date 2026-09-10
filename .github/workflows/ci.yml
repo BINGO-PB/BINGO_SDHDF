@@ -121,9 +121,75 @@ jobs:
           cd uirapuru_telescope
           uv run python -c "import bingo_sdhdf, bingo_sdhdf_files, uirapuru_acquire, uirapuru_control, uirapuru_orchestrator, uirapuru_record"
           uv run python -c "from bingo_sdhdf.adapters.json_schema.repository import JsonSchemaRepository; assert JsonSchemaRepository().available_versions() == ('4.0', 'bingo-1.0')"
+          uv run bingo-sdhdf-files --help >/dev/null
+          uv run bingooperations --help >/dev/null   # deprecated pre-S7 alias
+          uv run uirapuru-acquire --help >/dev/null
           uv run uirapuru_control --help >/dev/null
           uv run uirapuru-record --help >/dev/null
           uv run uirapuru-orchestrator --help >/dev/null
+
+  uv-build:
+    # S9: builds every distribution with uv and asserts the wheel contents — a
+    # per-member packaging matrix. Guards the real packaging regressions: the
+    # engine wheel must bundle the JSON schemas (see Fase 9) and each project
+    # wheel its package modules.
+    name: uv build (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: bingo-sdhdf (engine)
+            path: .
+            wheel: bingo_sdhdf-0.1.0-py3-none-any.whl
+            contains: bingo_sdhdf/schemas/sdhdf_v4.0.json
+          - name: bingo-sdhdf-files (catalog)
+            path: bingo_sdhdf_files
+            wheel: bingo_sdhdf_files-0.1.0-py3-none-any.whl
+            contains: bingo_sdhdf_files/cli/main.py
+          - name: uirapuru-acquire
+            path: uirapuru_telescope/apps/uirapuru_acquire
+            wheel: uirapuru_acquire-0.1.0-py3-none-any.whl
+            contains: uirapuru_acquire/uirapuru_acquire.py
+          - name: uirapuru-control
+            path: uirapuru_telescope/apps/uirapuru_control
+            wheel: uirapuru_control-0.1.0-py3-none-any.whl
+            contains: uirapuru_control/cli/main.py
+          - name: uirapuru-orchestrator
+            path: uirapuru_telescope/apps/uirapuru_orchestrator
+            wheel: uirapuru_orchestrator-0.1.0-py3-none-any.whl
+            contains: uirapuru_orchestrator/uirapuru_orchestrator.py
+          - name: uirapuru-record
+            path: uirapuru_telescope/apps/uirapuru_record
+            wheel: uirapuru_record-0.1.0-py3-none-any.whl
+            contains: uirapuru_record/uirapuru_record.py
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: pip install uv
+
+      - name: Build wheel + sdist
+        run: uv build "${{ matrix.path }}" --out-dir dist
+
+      - name: Assert wheel contents
+        run: |
+          python - "${{ matrix.wheel }}" "${{ matrix.contains }}" <<'PY'
+          import pathlib
+          import sys
+          import zipfile
+
+          wheel_name, required = sys.argv[1], sys.argv[2]
+          wheel = next(pathlib.Path("dist").glob(wheel_name))
+          if required not in zipfile.ZipFile(wheel).namelist():
+              raise SystemExit(f"{required!r} missing from {wheel.name}")
+          print(f"OK: {wheel.name} contains {required}")
+          PY
 
   postgres:
     # S7/S8: exercises the catalog and the acquisition path (control →

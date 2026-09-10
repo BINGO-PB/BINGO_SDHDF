@@ -27,6 +27,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   the catalog on a real PostgreSQL server: new `postgres` pytest marker
   (`BINGO_TEST_POSTGRES_URL`, skipped by default) and a CI job that runs
   `pytest -m postgres`.
+- **Production builds validated per distribution (S9).** CI builds all six
+  distributions with `uv build` — the engine, the catalog and the four
+  Uirapuru members — and asserts the wheel contents (the engine wheel must
+  bundle the JSON schemas, each project wheel its package modules).
 
 ### Added
 

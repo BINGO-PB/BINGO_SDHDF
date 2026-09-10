@@ -15,17 +15,49 @@
 
 ## Local setup
 
+The repository holds three projects: the standalone engine (`bingo-sdhdf`, at
+the root), the companion catalog (`bingo_sdhdf_files/`) and the Uirapuru
+applications (the `uirapuru_telescope/` uv workspace, members in `apps/*`).
+Install all of them editable in one venv:
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate
+pip install -e .                        # engine (bingo-sdhdf)
+pip install -e "bingo_sdhdf_files[db]"  # catalog + psycopg (db extra)
+for m in uirapuru_control uirapuru_record uirapuru_orchestrator uirapuru_acquire; do
+  pip install -e "uirapuru_telescope/apps/$m"
+done
 pip install -e ".[dev]"
 pre-commit install
+```
+
+### uv workspace (Uirapuru apps)
+
+[uv](https://docs.astral.sh/uv/) owns the workspace lock and the per-member
+builds; the engine and the catalog are resolved as path dependencies
+(`uirapuru_telescope/pyproject.toml` → `[tool.uv.sources]`):
+
+```bash
+cd uirapuru_telescope
+uv sync                            # installs members + path deps (uv.lock is committed)
+uv build --package uirapuru-record # per-member wheel/sdist (CI builds all six distributions)
+uv run uirapuru_control --help     # run a member CLI from the workspace venv
+```
+
+The PostgreSQL integration tests need a real server and a **dedicated test
+database** (the fixtures drop and recreate the catalog tables):
+
+```bash
+export BINGO_TEST_POSTGRES_URL=postgresql+psycopg://user:pass@localhost:5432/bingo_sdhdf_test
+pytest -m postgres
 ```
 
 ## Before opening a PR
 
 - `ruff check .` and `ruff format --check .` pass.
-- `mypy src` passes (strict mode for `bingo_sdhdf`).
+- `mypy src bingo_sdhdf_files/src uirapuru_telescope/apps/uirapuru_control/src`
+  passes (strict).
 - `pytest` passes, including any new unit/integration tests for the change.
 - Public functions/classes have docstrings; new modules document their role
   in the hexagonal architecture (domain / application / ports / adapters).

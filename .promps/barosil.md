@@ -169,6 +169,8 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   status`, job CI `postgres:16`, testes de integração `run`→close).
 - [x] Aquisição (control→orchestrator→record) validada contra PostgreSQL real
   (S8: marker `postgres`, fixtures no conftest raiz, job CI `pytest -m postgres`).
+- [x] Builds de produção validados por distribuição (S9: matrix `uv build` das
+  6 dists — engine, catálogo e 4 members — com asserção do conteúdo do wheel).
 - [ ] Campo: First Light com SKARAB real (`casperfpga` py2.7 + SPEAD real).
 
 ## 7. Como usar este documento
@@ -194,6 +196,17 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 
 ## 9. Progresso por sprint
 
+- **2026-09-09 · `sprint/2026-09-s9-uv-build-matrix`** — S9 concluída: matrix
+  uv de build por distribuição. Novo job CI `uv-build` (6 entradas: engine,
+  catálogo, acquire, control, orchestrator, record) que faz `uv build <path>`
+  e assegura o conteúdo do wheel (engine deve conter
+  `bingo_sdhdf/schemas/sdhdf_v4.0.json`; cada projeto seu módulo principal) —
+  guarda contra regressões de empacotamento (cf. bug dos schemas da Fase 9).
+  Smoke do job `uv-workspace` ampliado (`bingo-sdhdf-files`, alias
+  `bingooperations` e `uirapuru-acquire` --help). CONTRIBUTING atualizado
+  (setup multi-projeto + seção do workspace uv + `pytest -m postgres`) e
+  CHANGELOG. Job simulado localmente (6/6 OK). Gates verdes. Branch
+  `sprint/2026-09-s9-uv-build-matrix`. Commit (ver log da branch).
 - **2026-09-09 · `sprint/2026-09-s8-acquisition-postgres`** — S8 concluída:
   caminho de aquisição validado contra PostgreSQL real. Fixtures compartilhadas
   no `tests/conftest.py` (`postgres_url` com skip/guarda `*test*` e
