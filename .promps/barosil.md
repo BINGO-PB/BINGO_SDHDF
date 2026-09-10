@@ -206,7 +206,7 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   `bingooperations` e `uirapuru-acquire` --help). CONTRIBUTING atualizado
   (setup multi-projeto + seção do workspace uv + `pytest -m postgres`) e
   CHANGELOG. Job simulado localmente (6/6 OK). Gates verdes. Branch
-  `sprint/2026-09-s9-uv-build-matrix`. Commit (ver log da branch).
+  `sprint/2026-09-s9-uv-build-matrix`. Commit `de925f7`.
 - **2026-09-09 · `sprint/2026-09-s8-acquisition-postgres`** — S8 concluída:
   caminho de aquisição validado contra PostgreSQL real. Fixtures compartilhadas
   no `tests/conftest.py` (`postgres_url` com skip/guarda `*test*` e
