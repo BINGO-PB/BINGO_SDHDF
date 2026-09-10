@@ -203,7 +203,7 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   (`test_e2e_simulate_postgres_catalog`); job CI `postgres` agora roda
   `pytest -m postgres` (6 testes). Teste de operations refatorado p/ as
   fixtures compartilhadas. Docs/CHANGELOG atualizados. Gates verdes. Branch
-  `sprint/2026-09-s8-acquisition-postgres`. Commit (ver log da branch).
+  `sprint/2026-09-s8-acquisition-postgres`. Commit `b7381e2`.
 - **2026-09-09 · `sprint/2026-09-s7-database`** — S7 concluída: "amarrar" o
   banco de dados. Rename de interface com compatibilidade (CLI
   `bingo-sdhdf-files` + alias `bingooperations`; env `BINGO_SDHDF_FILES_DB_URL`
