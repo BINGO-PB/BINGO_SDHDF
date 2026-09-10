@@ -203,7 +203,7 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   (`postgres:16-alpine`); guia de provisionamento em
   `docs/user-guide/database-access.md` §3.1; ADR-0004/README/CHANGELOG
   atualizados. Validado localmente no container `postgres_container`. Gates
-  verdes. Branch `sprint/2026-09-s7-database`. Commit (ver log da branch).
+  verdes. Branch `sprint/2026-09-s7-database`. Commit `81431b1`.
 - **2026-09-09 · `sprint/2026-09-s6-uv-workspace`** — S6 concluída: trim de
   deps do engine; path-deps uv do member `uirapuru_record` (engine e
   `bingo_sdhdf_files` por path; sources no workspace root e no
