@@ -126,10 +126,11 @@ jobs:
           uv run uirapuru-orchestrator --help >/dev/null
 
   postgres:
-    # S7: exercises the catalog against a real PostgreSQL server (the default
+    # S7/S8: exercises the catalog and the acquisition path (control →
+    # orchestrator → record) against a real PostgreSQL server (the default
     # test matrix only uses SQLite). The service mirrors the local dev
     # container (postgres:16-alpine); BINGO_TEST_POSTGRES_URL activates the
-    # tests/operations/test_postgres_integration.py suite.
+    # `postgres`-marked tests (tests/operations + the control E2E).
     name: postgres (catalog integration)
     runs-on: ubuntu-latest
     services:
@@ -162,10 +163,10 @@ jobs:
             pip install -e "uirapuru_telescope/apps/$m"
           done
 
-      - name: Catalog integration tests (PostgreSQL)
+      - name: Catalog + acquisition integration tests (PostgreSQL)
         env:
           BINGO_TEST_POSTGRES_URL: postgresql+psycopg://bingo:bingo@localhost:5432/bingo_sdhdf_test
-        run: pytest tests/operations -q
+        run: pytest -m postgres -q
 
   docs:
     # Build the mkdocs site (Fase 8): fails when a new page/ADR/nav entry or

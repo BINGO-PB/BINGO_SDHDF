@@ -106,12 +106,14 @@ bingo-sdhdf-files db status   # connectivity + tables + row counts (exit 1 if in
 `run`/`users add` still initialize the schema on demand if the database is
 empty. The `db` extra of `bingo_sdhdf_files` provides the `psycopg` driver.
 
-CI runs `tests/operations/test_postgres_integration.py` against a
-`postgres:16-alpine` service (job `postgres`), exercising provisioning,
-`db status`, the OS-identity user flow and the full `run` → close cycle over
-PostgreSQL. Locally, set `BINGO_TEST_POSTGRES_URL` to a database whose name
-contains `test` (the fixtures drop and recreate the catalog tables and refuse
-to touch any other database).
+CI runs the `postgres`-marked tests against a `postgres:16-alpine` service (job
+`postgres`): `tests/operations/test_postgres_integration.py` (provisioning,
+`db status`, OS-identity user flow and the full `run` → close cycle) plus the
+acquisition E2E in `tests/control/integration/test_e2e_simulate.py`, where the
+control plane drives `uirapuru_orchestrator`/`uirapuru_record` with `--db-url`
+pointing at PostgreSQL. Locally, set `BINGO_TEST_POSTGRES_URL` to a database
+whose name contains `test` (the fixtures drop and recreate the catalog tables
+and refuse to touch any other database), then run `pytest -m postgres`.
 
 ## 4. Workflows
 

@@ -60,6 +60,7 @@ testpaths = ["tests"]
 addopts = "-ra -q --cov=bingo_sdhdf --cov-report=term-missing"
 markers = [
     "performance: large-scale waterfall I/O, chunking and memory-bounded reads (regression thresholds).",
+    "postgres: requires a real PostgreSQL server (BINGO_TEST_POSTGRES_URL); skipped by default.",
 ]
 
 [tool.ruff]

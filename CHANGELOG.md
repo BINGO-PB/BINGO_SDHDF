@@ -22,6 +22,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - **Uirapuru applications moved (S2–S4)** into the `uirapuru_telescope` uv
   workspace (`apps/*`, launched as installed modules via `python -m`) and out
   of the engine distribution.
+- **Acquisition path validated on PostgreSQL (S8).** The control E2E
+  (`control` → `uirapuru_orchestrator` → `uirapuru_record`) now also runs with
+  the catalog on a real PostgreSQL server: new `postgres` pytest marker
+  (`BINGO_TEST_POSTGRES_URL`, skipped by default) and a CI job that runs
+  `pytest -m postgres`.
 
 ### Added
 

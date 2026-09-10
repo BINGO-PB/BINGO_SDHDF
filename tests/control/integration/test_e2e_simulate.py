@@ -12,6 +12,10 @@ Covers the Fase 6 gate: COMPLETED with a valid ``bingo-1.0`` file + catalog
 entry + per-chunk history + telemetry at /status; abort on configuration
 failure (no orphan data file); and bram/spead × udp/unix smoke combos.
 
+The ``postgres``-marked test (S8) repeats the happy path with the catalog on a
+real PostgreSQL server (activated by ``BINGO_TEST_POSTGRES_URL``; the shared
+``postgres_url`` fixture skips it otherwise).
+
 # BINGO Collaboration
 # @BINGO-PB
 """
@@ -167,6 +171,34 @@ def test_e2e_simulate_happy_spead_udp(tmp_path: Path) -> None:
         registry = PostgresObservationRegistry(db_url)
         names = [obs.name for obs in registry.list_observations()]
         assert output.stem in names
+    finally:
+        stack.metrics_server.stop()
+
+
+@pytest.mark.postgres
+def test_e2e_simulate_postgres_catalog(tmp_path: Path, clean_postgres_catalog: str) -> None:
+    """The same acquisition path with the catalog on a real PostgreSQL server
+    (S8): the orchestrator hands ``--db-url`` to ``uirapuru_record``, which
+    registers the observation and its products in PostgreSQL on close."""
+    db_url = clean_postgres_catalog
+    sock = tmp_path / "telemetry.sock"
+    settings = _settings(tmp_path, sock)
+    request = _request("e2e_pg")
+    spec, output, _ = _spec(request, tmp_path, db_url=db_url)
+
+    stack = build_control_stack(settings, db_url=db_url, simulate=True)
+    stack.metrics_server.start()
+    try:
+        result = stack.scheduler.run_observation(request, spec)
+        assert result.state is ControlState.COMPLETED, result.message
+        _assert_output(output)
+
+        registry = PostgresObservationRegistry(db_url)
+        observations = registry.list_observations()
+        assert [obs.name for obs in observations] == ["e2e_pg"]
+        assert observations[0].date_end is not None
+        assert observations[0].products is not None
+        assert "sdhdf:" in observations[0].products
     finally:
         stack.metrics_server.stop()
 

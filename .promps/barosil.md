@@ -39,7 +39,7 @@ bingo-sdhdf (engine standalone na raiz; S5 removeu as apps da dist)
 | App | Papel | Onde hoje | Python | Existente (verificado) | Planejado/Pendente |
 |---|---|---|---|---|---|
 | `bingo_sdhdf` | engine SDHDF v4.0/BINGO (ler/escrever/validar/inspetar/exportar) | `src/bingo_sdhdf` | ≥3.11 | fases 0–9: schema como fonte, hexagonal, history/proveniência, netCDF4, wheel c/ schemas, ~99% cobertura | fase 10: validação com dados BINGO reais; exportar para standalone puro |
-| `bingo_sdhdf_files` | catálogo/registro de observações e produtos + ferramentas init-close (antes `bingo_operations`) | `bingo_sdhdf_files/` (topo) | ≥3.11 | entrega inicial (run, usuários, SQLite/Postgres); dist própria (S5); deps enxutas (S6); provisionamento `db init`/`db status` + PostgreSQL 16 validado em CI (S7) | pendências policy/GUI |
+| `bingo_sdhdf_files` | catálogo/registro de observações e produtos + ferramentas init-close (antes `bingo_operations`) | `bingo_sdhdf_files/` (topo) | ≥3.11 | entrega inicial (run, usuários, SQLite/Postgres); dist própria (S5); deps enxutas (S6); provisionamento `db init`/`db status` + PostgreSQL 16 validado em CI (S7) + E2E de aquisição em PostgreSQL (S8) | pendências policy/GUI |
 | `uirapuru_control` | control plane (scheduler, monitor, launcher, status/recovery) | member `uirapuru_telescope/apps/uirapuru_control` | ≥3.11 | fases 1–8: estados, scheduler c/ supervisão, métricas HTTP, telemetria unix, launcher local/ssh, E2E simulate, sinais/daemon/status | campo (hardware) F8b |
 | `uirapuru_acquire` | Skarab Controller/Configurator + fonte (BRAM/SPEAD) | member `uirapuru_telescope/apps/uirapuru_acquire` | py2.7+py3 | esqueleto testável (simulate, transportes udp/unix) | SPEAD real (`spead2`), `casperfpga` py2.7 no campo |
 | `uirapuru_record` | AS/Data Server → SDHDF chunked + catálogo | member `uirapuru_telescope/apps/uirapuru_record` | ≥3.12 | esqueleto testável (flush/history, catálogo) | campo |
@@ -167,6 +167,8 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 - [x] `bingo_operations` destino definido → `bingo_sdhdf_files` no topo (S5).
 - [x] Catálogo provisionável e validado em PostgreSQL real (S7: `db init`/`db
   status`, job CI `postgres:16`, testes de integração `run`→close).
+- [x] Aquisição (control→orchestrator→record) validada contra PostgreSQL real
+  (S8: marker `postgres`, fixtures no conftest raiz, job CI `pytest -m postgres`).
 - [ ] Campo: First Light com SKARAB real (`casperfpga` py2.7 + SPEAD real).
 
 ## 7. Como usar este documento
@@ -192,6 +194,16 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 
 ## 9. Progresso por sprint
 
+- **2026-09-09 · `sprint/2026-09-s8-acquisition-postgres`** — S8 concluída:
+  caminho de aquisição validado contra PostgreSQL real. Fixtures compartilhadas
+  no `tests/conftest.py` (`postgres_url` com skip/guarda `*test*` e
+  `clean_postgres_catalog` que dropa/recria o schema); novo marker `postgres`
+  (registrado no pyproject); E2E `control → uirapuru_orchestrator →
+  uirapuru_record` com `--db-url` PostgreSQL
+  (`test_e2e_simulate_postgres_catalog`); job CI `postgres` agora roda
+  `pytest -m postgres` (6 testes). Teste de operations refatorado p/ as
+  fixtures compartilhadas. Docs/CHANGELOG atualizados. Gates verdes. Branch
+  `sprint/2026-09-s8-acquisition-postgres`. Commit (ver log da branch).
 - **2026-09-09 · `sprint/2026-09-s7-database`** — S7 concluída: "amarrar" o
   banco de dados. Rename de interface com compatibilidade (CLI
   `bingo-sdhdf-files` + alias `bingooperations`; env `BINGO_SDHDF_FILES_DB_URL`
