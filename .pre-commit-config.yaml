@@ -26,10 +26,11 @@ repos:
     hooks:
       - id: trailing-whitespace
         # Observations/ holds reference/hardware artifacts (bitstreams, slx,
-        # tutorial scripts): do not rewrite them.
-        exclude: ^Observations/
+        # tutorial scripts) and slides/ the Marp exports (generated HTML/PDF):
+        # do not rewrite either.
+        exclude: ^(Observations/|slides/project-overview\.(html|pdf)$)
       - id: end-of-file-fixer
-        exclude: ^Observations/
+        exclude: ^(Observations/|slides/project-overview\.(html|pdf)$)
       - id: check-yaml
       - id: check-added-large-files
         # Scientific/reference artifacts (.slx, design PDFs) legitimately exceed

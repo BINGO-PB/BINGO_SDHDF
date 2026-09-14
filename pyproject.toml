@@ -76,16 +76,17 @@ src = [
 target-version = "py310"
 # sdhdf_27, uirapuru_acquire and the Observations/ scripts are the frozen
 # Python 2.7-compatible legacy / hardware-tutorial lines: they deliberately
-# avoid f-strings/annotations that ruff's UP rules would demand. docs/ and
-# notebooks/ hold markdown prose / Jupyter cells with illustrative code (not
-# engine source) and are intentionally excluded so ruff's notebook/markdown
-# linting and formatting (newer than the pinned pre-commit ruff) do not fight
-# hand-written examples.
+# avoid f-strings/annotations that ruff's UP rules would demand. docs/,
+# slides/ and notebooks/ hold markdown prose (Jupyter cells) with illustrative
+# code (not engine source) and are intentionally excluded so ruff's
+# notebook/markdown linting and formatting (newer than the pinned pre-commit
+# ruff) do not fight hand-written examples.
 extend-exclude = [
     "sdhdf_27",
     "uirapuru_telescope/apps/uirapuru_acquire",
     "Observations",
     "docs",
+    "slides",
     "notebooks",
 ]
 
