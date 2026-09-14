@@ -11,7 +11,7 @@ from bingo_sdhdf import factory
 
 ```python
 factory.create_sdhdf("obs.hdf")                       # default: BINGO variant
-factory.create_sdhdf("obs.hdf", beams=28, bands=2)    # 28 feed horns, 2 sub-bands
+factory.create_sdhdf("obs.hdf", beams=28, bands=1)    # 28 feed horns, 1 band
 ```
 
 This writes an empty file whose structure comes entirely from the schema

@@ -6,10 +6,11 @@ from the base SDHDF v4.0 contract (`schemas/sdhdf_v4.0.json`) — not a fork —
 so BINGO files remain valid SDHDF v4.0 files while carrying the metadata the
 BINGO collaboration needs.
 
-> **Status: proposal for review.** Instrument parameters below are based on
-> public knowledge of the BINGO telescope and are meant to be confirmed by the
-> collaboration before BINGO v1.0 is frozen. Every value is a *default* in the
-> schema contract, never a hard constraint on a produced file.
+> **Status: reviewed.** The collaboration reviewed the open questions on
+> 2026-09-14 (see §6); the outcomes are **applied to the generator**
+> (`tools/generate_bingo_schema.py`) and to the committed schema. Every value is
+> a *default* in the schema contract, never a hard constraint on a produced
+> file. The decision record is [ADR-0009](adr/0009-bingo-v1-schema-review.md).
 
 ## 1. How the BINGO schema is built
 
@@ -36,7 +37,7 @@ python tools/generate_bingo_schema.py
 | SDHDF v4.0 node            | BINGO meaning                                                       |
 |----------------------------|--------------------------------------------------------------------|
 | `beam_{n}` (repeatable)    | one beam per feed horn; **28 feed horns → `beam_0` … `beam_27`**    |
-| `band_{n}` (repeatable)    | frequency sub-band processed by the correlator; **2 sub-bands**     |
+| `band_{n}` (repeatable)    | frequency sub-band processed by the correlator; **1 by default** (more when other receivers/backends are attached) |
 | `band/astronomy_data`      | science data waterfall, frequency, flags, weights                  |
 | `band/calibrator_data`     | mirror of `astronomy_data` (calibration observations, `cal on/off`) |
 | `band/metadata`            | `observation_parameters`, `calibrator_observation_parameters`      |
@@ -47,14 +48,21 @@ python tools/generate_bingo_schema.py
 BINGO specifics mapped onto this tree:
 
 - **Frequency:** 980–1260 MHz (`LOW_FREQUENCY`/`HIGH_FREQUENCY`), centre
-  ≈ 1120 MHz, split across 2 sub-bands.
+  ≈ 1120 MHz, processed as **one band by default** (more bands are valid when
+  other receivers/backends are attached).
 - **Polarisation:** each feed is dual-polarisation (linear), so
-  `NUMBER_OF_POLARISATIONS = 2`; correlator products `XX`, `YY` (and cross
-  products as required) → `POLARISATION_TYPE = "XXYY"`.
+  `NUMBER_OF_POLARISATIONS = 2`; the correlator products are each feed's linear
+  pols against a **reference chain** (`X`/`Y` against `R`) →
+  `POLARISATION_TYPE = "XRYR"`.
 - **Transit operation:** fixed mount, drift scans →
   `OBSERVATION_TYPE = "SCAN"`, `MOUNT_TYPE = "fixed"`, `TELESCOPE_TYPE = "transit"`.
-- **Data volumes:** 1500 spectral channels per sub-band (proposed), 1-s
-  integration dumps, 1 phase bin.
+- **Data volumes:** 1500 spectral channels in band, 1-s integration dumps,
+  1 phase bin.
+- **RF chains:** BINGO feeds **4 RF chains** into the digital backend; that is a
+  property of the *acquisition plan* (`observation.toml`,
+  `[[observations.channels]]`), **not** of the SDHDF file — so the file keeps the
+  SDHDF v4.0 meaning of `NUMBER_OF_CHANNELS` (channels in band, i.e. spectral
+  channels). See [ADR-0009](adr/0009-bingo-v1-schema-review.md).
 
 ## 3. BINGO defaults applied to standard fields
 
@@ -81,7 +89,7 @@ BINGO specifics mapped onto this tree:
 
 | Field             | Default |
 |-------------------|---------|
-| `NUMBER_OF_BANDS` | `2`     |
+| `NUMBER_OF_BANDS` | `1`     |
 
 ### `beam/metadata/band_parameters` and `calibrator_band_parameters`
 
@@ -90,9 +98,9 @@ BINGO specifics mapped onto this tree:
 | `CENTRE_FREQUENCY`           | `1120.0` (MHz) |
 | `LOW_FREQUENCY`              | `980.0` (MHz)  |
 | `HIGH_FREQUENCY`             | `1260.0` (MHz) |
-| `NUMBER_OF_CHANNELS`         | `1500` |
+| `NUMBER_OF_CHANNELS`         | `1500` (spectral channels in band) |
 | `NUMBER_OF_POLARISATIONS`    | `2`    |
-| `POLARISATION_TYPE`          | `XXYY` |
+| `POLARISATION_TYPE`          | `XRYR` |
 | `REQUESTED_INTEGRATION_TIME` | `1.0` (s) |
 | `NUMBER_OF_BINS`             | `1`    |
 
@@ -153,7 +161,7 @@ schema replaces them with real fields.
 | `DIAGRAM_HASH`             | `|S64`   | —    | —                | SHA256 hash of the receiver diagram  |
 
 **`configuration/instrument_configuration`** — the digital backend (usually a
-Skarab; a USRB or Callisto when used for Uirapuru observations). The bitstream
+Skarab; a USRP or Callisto when used for Uirapuru observations). The bitstream
 file declares the processing chain; its name and hash are registered.
 
 | Field                        | dtype    | unit | default          | description                            |
@@ -165,9 +173,8 @@ file declares the processing chain; its name and hash are registered.
 | `BITSTREAM_HASH`             | `|S64`   | —    | —                | SHA256 hash of the bitstream file      |
 | `CONNECTION_TYPE`            | `|S16`   | —    | —                | Physical connection to controller — enum: `1GbE`, `10GbE`, `40GbE`, `USB`, `SERIAL`, `PCIe`, `Other` |
 | `CORRELATOR_TYPE`            | `|S16`   | —    | `BINGO Correlator` | Digital backend correlator            |
-| `FFT_LENGTH`                 | `int64`  | —    | `0`              | FFT length in spectral channels        |
+| `FFT_LENGTH`                 | `int64`  | —    | `0`              | FFT length in spectral channels — the **single** carrier of the spectral channel count (see §6, item 2) |
 | `CHANNEL_BANDWIDTH`          | `float64`| `Hz` | `0.0`            | Spectral channel bandwidth             |
-| `NUMBER_OF_SPECTRAL_CHANNELS`| `int64`  | —    | `1500`           | Number of spectral channels per band   |
 | `DUMP_TIME`                  | `float64`| `s`  | `1.0`            | Integration dump time                  |
 
 **`configuration/controller_configuration`** — *new BINGO table*: the
@@ -225,29 +232,51 @@ the config). Example config:
   `sdhdf_weights`) and their dimension scales are inherited unchanged.
 - `history` and `software_versions` table contracts are inherited unchanged.
 
-## 6. Open questions for review
+## 6. Review outcomes (2026-09-14)
 
-1. **Band split:** is 2 sub-bands correct, and what are the exact
-   `LOW_FREQUENCY` / `HIGH_FREQUENCY` / `CENTRE_FREQUENCY` per sub-band?
-2. **Channel count:** confirm `NUMBER_OF_CHANNELS = 1500` per sub-band and the
-   correlator `FFT_LENGTH` / `CHANNEL_BANDWIDTH`.
-3. **Polarisation products:** `XXYY` vs a fuller product set
-   (`XX, YY, XY, YX` / Stokes `IQUV`)? Does `NUMBER_OF_POLARISATIONS` stay `2`?
-4. **Backend/bitstream:** hashes are confirmed as **SHA256 hex (64 chars) in
-   `|S64`**. `MODEL` is an enum (`Skarab`, `USRP`, `Callisto`, `SDR`, `Other`)
-   and `CONNECTION_TYPE` is an enum (`1GbE`, `10GbE`, `40GbE`, `USB`, `SERIAL`,
-   `PCIe`, `Other`) — confirm the vocabulary is complete. Note: an earlier
-   draft used `USRB`; the current enum uses `USRP` — confirm which is intended.
-5. **Other libraries:** defined in the builder constructor as a list of names
-   and/or a JSON file; `application/libraries.py::LibraryResolver` fills the
-   `OTHER_PYTHON_LIBRARIES` / `OTHER_C_LIBRARIES` `KEY=VALUE` pairs (Python
-   via `importlib.metadata`, C from the config). Confirm the JSON layout.
-6. **Project metadata:** should `REAL_USER`, `PROJECT_NAME`,
-   `PROJECT_DESCRIPTION`, `PROJECT_PI` live in `primary_header` (as here) or in
-   a dedicated project table?
-7. **Calibration model:** does BINGO need `metadata/calibrator_beam_parameters`
-   (mirroring `calibrator_band_parameters`)? Currently not in v1.0.
-8. **`HEADER_DEFINITION_VERSION`:** BINGO files still declare `4.0` (they are
-   SDHDF v4.0 files); the registry key for the BINGO variant is `bingo-1.0`.
-   Confirm this is the intended mechanism rather than a distinct
-   `HEADER_DEFINITION` value.
+The open questions below were answered by the collaboration on 2026-09-14. The
+outcomes are **applied** to `tools/generate_bingo_schema.py` and to the
+committed `schemas/bingo_sdhdf_v1.0.json`; the decision record is
+[ADR-0009](adr/0009-bingo-v1-schema-review.md).
+
+1. **Band split → 1 band by default.** BINGO runs a single receiver + backend,
+   so `NUMBER_OF_BANDS = 1`; more bands remain valid when other
+   receivers/backends are attached. The frequency values describe the range of
+   each signal chain (980–1260 MHz, centre 1120 MHz).
+2. **Channel count → spectral channel count, single field.** `NUMBER_OF_CHANNELS`
+   keeps its SDHDF v4.0 meaning (*channels in band*, i.e. spectral channels) and
+   stays `1500`. The BINGO-added duplicate `NUMBER_OF_SPECTRAL_CHANNELS` was
+   **removed**; the inherited **`FFT_LENGTH` is the single carrier** of the
+   spectral channel count. The **4 RF chains** entering the digital backend are
+   *not* recorded in the file — they belong to the acquisition plan
+   (`observation.toml`, `[[observations.channels]]`).
+3. **Polarisation → `XRYR`.** The products are each feed's linear pols against a
+   **reference chain**: `X`/`Y` against `R`. `NUMBER_OF_POLARISATIONS` stays `2`
+   (dual linear per feed). The `|S4` dtype fits `XRYR` exactly.
+4. **Backend vocabulary → `USRP` confirmed** (an earlier draft said `USRB`; the
+   prose was corrected). SHA-256 hex in `|S64` and the `MODEL` /
+   `CONNECTION_TYPE` enums are unchanged.
+7. **Calibration model → no `calibrator_beam_parameters`.** The calibrator does
+   not have a beam, so the existing `calibrator_band_parameters` (per beam/band)
+   covers what is needed and no beam-level calibrator table is added.
+8. **`HEADER_DEFINITION_VERSION` → stays `4.0`.** BINGO files are SDHDF v4.0
+   files; `bingo-1.0` is the **registry key** of the variant, not a different
+   header definition.
+
+### Still open
+
+5. **Other libraries:** confirm the JSON layout used by
+   `application/libraries.py::LibraryResolver` (the `OTHER_PYTHON_LIBRARIES` /
+   `OTHER_C_LIBRARIES` `KEY=VALUE` pairs).
+6. **Project metadata:** keep `REAL_USER`, `PROJECT_NAME`,
+   `PROJECT_DESCRIPTION`, `PROJECT_PI` in `primary_header` (as here) or move
+   them to a dedicated project table?
+
+### Notes for the next schema revision
+
+- `NUMBER_OF_POLARISATIONS` semantics (per feed vs per band) came up during the
+  review; item 3 fixed the *product type* (`XRYR`) but the count field is still
+  worth a confirmation when the first real BINGO file is produced.
+- The acquisition plan (`examples/observation.toml`) currently lists **2 RF
+  chains**; the review mentions **4** for BINGO — to be reconciled when the real
+  signal-chain layout is confirmed (no schema impact).

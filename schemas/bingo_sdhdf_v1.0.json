@@ -539,7 +539,7 @@
                     "unit": null
                   },
                   {
-                    "default": "XXYY",
+                    "default": "XRYR",
                     "description": "Polarisation type (I, Q, U, V, RR, LL RL LR, XX, YY, XY, YX, POLI, POLA, AABBCRCI (for 4 pol coherence data, where AA and BB are the direct products of the two input channels A and B, and CR and CI are the real and imaginary parts of the cross product A* B), AA+BB (for 1 pol data with summed orthogonal products), AABB (for 2 pol data)",
                     "dtype": "|S4",
                     "name": "POLARISATION_TYPE",
@@ -631,7 +631,7 @@
                     "unit": null
                   },
                   {
-                    "default": "XXYY",
+                    "default": "XRYR",
                     "description": "Polarisation type (I, Q, U, V, RR, LL RL LR, XX, YY, XY, YX, POLI, POLA, AABBCRCI (for 4 pol coherence data, where AA and BB are the direct products of the two input channels A and B, and CR and CI are the real and imaginary parts of the cross product A* B), AA+BB (for 1 pol data with summed orthogonal products), AABB (for 2 pol data)",
                     "dtype": "|S4",
                     "name": "POLARISATION_TYPE",
@@ -889,7 +889,7 @@
               },
               {
                 "default": "0",
-                "description": "FFT length in spectral channels",
+                "description": "FFT length in spectral channels (single carrier of the spectral channel count for BINGO; schema review 2026-09-14)",
                 "dtype": "int64",
                 "name": "FFT_LENGTH",
                 "unit": null
@@ -900,13 +900,6 @@
                 "dtype": "float64",
                 "name": "CHANNEL_BANDWIDTH",
                 "unit": "Hz"
-              },
-              {
-                "default": "1500",
-                "description": "Number of spectral channels per band",
-                "dtype": "int64",
-                "name": "NUMBER_OF_SPECTRAL_CHANNELS",
-                "unit": null
               },
               {
                 "default": "1.0",
@@ -1039,7 +1032,7 @@
                 "unit": null
               },
               {
-                "default": "2",
+                "default": "1",
                 "description": "Number of frequency bands",
                 "dtype": "int64",
                 "name": "NUMBER_OF_BANDS",

@@ -132,13 +132,19 @@ FIELD_DEFAULTS: list[tuple[list[str], str, str]] = [
     (_PRIMARY_HEADER, "RECEIVER", "BINGO"),
     (_PRIMARY_HEADER, "TELESCOPE", "BINGO"),
     (_PRIMARY_HEADER, "NUMBER_OF_BEAMS", "28"),
-    (_BEAM_PARAMETERS, "NUMBER_OF_BANDS", "2"),
+    # BINGO runs a single receiver + backend: one band by default. More bands are
+    # valid when other receivers/backends are attached (schema review 2026-09-14).
+    (_BEAM_PARAMETERS, "NUMBER_OF_BANDS", "1"),
     (_BAND_PARAMETERS, "CENTRE_FREQUENCY", "1120.0"),
     (_BAND_PARAMETERS, "LOW_FREQUENCY", "980.0"),
     (_BAND_PARAMETERS, "HIGH_FREQUENCY", "1260.0"),
+    # Channels in band = spectral channels (SDHDF v4.0 semantics); the RF chains
+    # entering the backend are part of the acquisition plan, not of the file.
     (_BAND_PARAMETERS, "NUMBER_OF_CHANNELS", "1500"),
     (_BAND_PARAMETERS, "NUMBER_OF_POLARISATIONS", "2"),
-    (_BAND_PARAMETERS, "POLARISATION_TYPE", "XXYY"),
+    # BINGO correlates the two linear pols of each feed against a reference
+    # chain (X R, Y R) — schema review 2026-09-14.
+    (_BAND_PARAMETERS, "POLARISATION_TYPE", "XRYR"),
     (_BAND_PARAMETERS, "REQUESTED_INTEGRATION_TIME", "1.0"),
     (_BAND_PARAMETERS, "NUMBER_OF_BINS", "1"),
     (_CAL_BAND_PARAMETERS, "CENTRE_FREQUENCY", "1120.0"),
@@ -146,7 +152,7 @@ FIELD_DEFAULTS: list[tuple[list[str], str, str]] = [
     (_CAL_BAND_PARAMETERS, "HIGH_FREQUENCY", "1260.0"),
     (_CAL_BAND_PARAMETERS, "NUMBER_OF_CHANNELS", "1500"),
     (_CAL_BAND_PARAMETERS, "NUMBER_OF_POLARISATIONS", "2"),
-    (_CAL_BAND_PARAMETERS, "POLARISATION_TYPE", "XXYY"),
+    (_CAL_BAND_PARAMETERS, "POLARISATION_TYPE", "XRYR"),
     (_CAL_BAND_PARAMETERS, "REQUESTED_INTEGRATION_TIME", "1.0"),
     (_CAL_BAND_PARAMETERS, "NUMBER_OF_BINS", "1"),
 ]
@@ -351,7 +357,10 @@ REPLACE_FIELDS: list[tuple[list[str], list[dict[str, str | None]]]] = [
                 "FFT_LENGTH",
                 "int64",
                 default="0",
-                description="FFT length in spectral channels",
+                description=(
+                    "FFT length in spectral channels (single carrier of the "
+                    "spectral channel count for BINGO; schema review 2026-09-14)"
+                ),
             ),
             _field(
                 "CHANNEL_BANDWIDTH",
@@ -359,12 +368,6 @@ REPLACE_FIELDS: list[tuple[list[str], list[dict[str, str | None]]]] = [
                 unit="Hz",
                 default="0.0",
                 description="Spectral channel bandwidth",
-            ),
-            _field(
-                "NUMBER_OF_SPECTRAL_CHANNELS",
-                "int64",
-                default="1500",
-                description="Number of spectral channels per band",
             ),
             _field(
                 "DUMP_TIME",

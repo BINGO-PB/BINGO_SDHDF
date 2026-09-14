@@ -175,6 +175,8 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   6 dists — engine, catálogo e 4 members — com asserção do conteúdo do wheel).
 - [x] Política do catálogo (S10: observação fechada exige `--re-register` e os
   produtos são mesclados; senhas PBKDF2 com `users passwd` + `authenticate`).
+- [x] Revisão do schema BINGO v1.0 aplicada (S12: 1 banda default, `XRYR`,
+  `FFT_LENGTH` como único campo espectral, sem RF chains no arquivo).
 - [x] GUI do catálogo (S11: projeto `bingo_sdhdf_catalog`, FastAPI + Jinja2,
   login por senha, lista/detalhe, usuários admin e `/api/v1`).
 - [ ] Campo: First Light com SKARAB real (`casperfpga` py2.7 + SPEAD real).
@@ -202,6 +204,25 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 
 ## 9. Progresso por sprint
 
+- **2026-09-14 · `sprint/2026-09-s12-schema-review`** — S12 concluída: decisões
+  da revisão do schema BINGO v1.0 aplicadas. **`NUMBER_OF_BANDS` 2 → 1** (mais
+  bandas continuam válidas com outros receptores/backends);
+  **`POLARISATION_TYPE` `XXYY` → `XRYR`** (pols de cada feed contra uma chain de
+  referência); **`NUMBER_OF_SPECTRAL_CHANNELS` removido** (era adição nossa, não
+  do v4.0) → **`FFT_LENGTH` é o único campo espectral**;
+  **`NUMBER_OF_CHANNELS` mantém a semântica SDHDF** (canais espectrais, 1500) e
+  as **4 RF chains ficam no plano de aquisição** (`observation.toml`), não no
+  arquivo (decisão: "manter o formato compatível com sdhdf, não registrar as
+  chains"); prosa `USRB` → `USRP`; sem `calibrator_beam_parameters` (calibrador
+  não tem beam); `HEADER_DEFINITION_VERSION` segue `4.0` + chave `bingo-1.0`.
+  Registrado em **ADR-0009** + `docs/bingo_schema.md` §6 (com os 2 itens ainda
+  abertos: layout do JSON de other-libraries e local do project metadata).
+  Regenerado `schemas/bingo_sdhdf_v1.0.json`; defaults `bands=1` no engine/CLI;
+  templates (`refs/`, `examples/`) e guias/glossário limpos; deck atualizado
+  ("Review outcomes — applied"). Achado novo: **atributos SDHDF são ASCII-only**
+  (travessão em descrição quebra a escrita). Gates verdes (pytest exit=0,
+  pre-commit, mkdocs); 54 slides sem overflow. Branch
+  `sprint/2026-09-s12-schema-review`. Commit (ver log da branch).
 - **2026-09-14 · `main` (docs/slides)** — deck de apresentação para a
   colaboração: `slides/project-overview.md` (**Marp**, EN, 54 slides) seguindo o
   roteiro pedido (por que HDF5; estrutura SDHDF; schema BINGO; desenho da

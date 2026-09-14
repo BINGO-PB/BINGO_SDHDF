@@ -125,7 +125,7 @@ def run_observation(
     registry: ObservationRegistryPort | None = None,
     observer: str | None = None,
     beams: int = 28,
-    bands: int = 2,
+    bands: int = 1,
     metadata_file: str = DEFAULT_METADATA_FILE,
     force: bool = False,
 ) -> RunResult:

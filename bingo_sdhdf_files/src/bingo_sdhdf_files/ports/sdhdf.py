@@ -25,7 +25,7 @@ class SdhdfFileCreatorPort(Protocol):
         path: str | Path,
         metadata: Mapping[str, object],
         beams: int = 28,
-        bands: int = 2,
+        bands: int = 1,
     ) -> None:
         """Write an empty, schema-driven SDHDF file at ``path``."""
         ...

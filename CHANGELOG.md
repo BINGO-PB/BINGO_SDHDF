@@ -8,6 +8,17 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **BINGO v1.0 schema review applied (2026-09-14, ADR-0009).** The reviewed
+  contract is now generated into `schemas/bingo_sdhdf_v1.0.json`: **1 band by
+  default** (`NUMBER_OF_BANDS = 1`; more bands remain valid with other
+  receivers/backends), **`POLARISATION_TYPE = XRYR`** (each feed's pols against
+  a reference chain), the BINGO-added **`NUMBER_OF_SPECTRAL_CHANNELS` removed**
+  (`FFT_LENGTH` is the single carrier of the spectral channel count), and
+  `NUMBER_OF_CHANNELS` keeps its SDHDF v4.0 meaning (spectral channels, `1500`).
+  The 4 RF chains entering the backend stay in the acquisition plan
+  (`observation.toml`), not in the file. API/CLI defaults follow (`bands=1`),
+  the prose typo `USRB` was corrected to `USRP`, and no
+  `calibrator_beam_parameters` table is added (the calibrator has no beam).
 - **Companion application split out and renamed (S5–S7).** The former in-tree
   `BingoOperations` (`src/bingo_operations/`) is now the top-level
   `bingo_sdhdf_files` project (distribution `bingo-sdhdf-files`), so the

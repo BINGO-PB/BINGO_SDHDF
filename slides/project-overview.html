@@ -755,7 +755,7 @@ engine-filled <code>OTHER_PYTHON_LIBRARIES</code> / <code>OTHER_C_LIBRARIES</cod
 </ul>
 <footer>2026-09-14 · BINGO collaboration</footer>
 </section>
-</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="17" data-paginate="true" data-header="BINGO SDHDF — project overview" data-footer="2026-09-14 · BINGO collaboration" data-theme="default" data-style="section { font-size: 23px; }
+</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="17" data-paginate="true" data-header="BINGO SDHDF — project overview" data-footer="2026-09-14 · BINGO collaboration" data-class="compact" data-theme="default" data-style="section { font-size: 23px; }
 h1 { font-size: 1.45em; }
 h2 { font-size: 1.2em; }
 h3 { font-size: 1.05em; }
@@ -767,7 +767,7 @@ code { font-size: 0.8em; }
 pre { line-height: 1.25; }
 table { font-size: 0.85em; }
 section.compact { font-size: 20px; }
-" lang="pt-BR" data-marpit-pagination="17" style="--paginate:true;--header:BINGO SDHDF — project overview;--footer:2026-09-14 · BINGO collaboration;--theme:default;--style:section { font-size: 23px; }
+" lang="pt-BR" class="compact" data-marpit-pagination="17" style="--paginate:true;--header:BINGO SDHDF — project overview;--footer:2026-09-14 · BINGO collaboration;--class:compact;--theme:default;--style:section { font-size: 23px; }
 h1 { font-size: 1.45em; }
 h2 { font-size: 1.2em; }
 h3 { font-size: 1.05em; }
@@ -781,6 +781,7 @@ table { font-size: 0.85em; }
 section.compact { font-size: 20px; }
 ;" data-marpit-pagination-total="54" data-size="16:9">
 <header>BINGO SDHDF — project overview</header>
+
 <h1 id="bingo-defaults-schema-contract">BINGO defaults (schema contract)</h1>
 <table>
 <thead>
@@ -804,7 +805,7 @@ section.compact { font-size: 20px; }
 <tr>
 <td><code>beam_parameters</code></td>
 <td><code>NUMBER_OF_BANDS</code></td>
-<td><em>under review</em></td>
+<td><code>1</code></td>
 </tr>
 <tr>
 <td><code>band_parameters</code></td>
@@ -819,12 +820,12 @@ section.compact { font-size: 20px; }
 <tr>
 <td><code>band_parameters</code></td>
 <td><code>NUMBER_OF_CHANNELS</code></td>
-<td><em>under review</em></td>
+<td><code>1500</code> (spectral, SDHDF meaning)</td>
 </tr>
 <tr>
 <td><code>band_parameters</code></td>
 <td><code>POLARISATION_TYPE</code> / <code>NUMBER_OF_POLARISATIONS</code></td>
-<td><em>under review</em></td>
+<td><code>XRYR</code> / <code>2</code></td>
 </tr>
 <tr>
 <td><code>band_parameters</code></td>
@@ -845,11 +846,12 @@ section.compact { font-size: 20px; }
 </table>
 <blockquote>
 <p>Every value is a <strong>default in the contract</strong>, never a hard constraint on a<br />
-produced file.</p>
+produced file. <code>FFT_LENGTH</code> is the single carrier of the spectral channel<br />
+count.</p>
 </blockquote>
 <footer>2026-09-14 · BINGO collaboration</footer>
 </section>
-</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="18" data-paginate="true" data-header="BINGO SDHDF — project overview" data-footer="2026-09-14 · BINGO collaboration" data-theme="default" data-style="section { font-size: 23px; }
+</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="18" data-paginate="true" data-header="BINGO SDHDF — project overview" data-footer="2026-09-14 · BINGO collaboration" data-class="compact" data-theme="default" data-style="section { font-size: 23px; }
 h1 { font-size: 1.45em; }
 h2 { font-size: 1.2em; }
 h3 { font-size: 1.05em; }
@@ -861,7 +863,7 @@ code { font-size: 0.8em; }
 pre { line-height: 1.25; }
 table { font-size: 0.85em; }
 section.compact { font-size: 20px; }
-" lang="pt-BR" data-marpit-pagination="18" style="--paginate:true;--header:BINGO SDHDF — project overview;--footer:2026-09-14 · BINGO collaboration;--theme:default;--style:section { font-size: 23px; }
+" lang="pt-BR" class="compact" data-marpit-pagination="18" style="--paginate:true;--header:BINGO SDHDF — project overview;--footer:2026-09-14 · BINGO collaboration;--class:compact;--theme:default;--style:section { font-size: 23px; }
 h1 { font-size: 1.45em; }
 h2 { font-size: 1.2em; }
 h3 { font-size: 1.05em; }
@@ -875,8 +877,10 @@ table { font-size: 0.85em; }
 section.compact { font-size: 20px; }
 ;" data-marpit-pagination-total="54" data-size="16:9">
 <header>BINGO SDHDF — project overview</header>
-<h1 id="review-outcomes--2026-09-14">Review outcomes — 2026-09-14</h1>
-<p>Answers given in the documentation review (<code>docs/bingo_schema.md</code> §6):</p>
+
+<h1 id="review-outcomes--2026-09-14-applied">Review outcomes — 2026-09-14 (applied)</h1>
+<p>Answers given in the documentation review (<code>docs/bingo_schema.md</code> §6), <strong>applied<br />
+in the generator + regenerated schema</strong>; record: <strong>ADR-0009</strong>.</p>
 <table>
 <thead>
 <tr>
@@ -889,17 +893,22 @@ section.compact { font-size: 20px; }
 <tr>
 <td>1</td>
 <td>Band split</td>
-<td><strong>default 1 band</strong>; more bands only when other receivers/backends are attached — the numbers describe each signal chain</td>
+<td><strong>1 band by default</strong>; more only with other receivers/backends</td>
 </tr>
 <tr>
 <td>2</td>
 <td>Channel count</td>
-<td><strong>default 4</strong> — the number of RF chains entering the digital backend; <code>NUMBER_OF_SPECTRAL_CHANNELS</code> and <code>FFT_LENGTH</code> <strong>are the same</strong> → keep only one</td>
+<td><code>NUMBER_OF_CHANNELS</code> keeps the SDHDF meaning (spectral, <code>1500</code>); <strong>RF chains are not in the file</strong> — they live in the plan</td>
+</tr>
+<tr>
+<td>2b</td>
+<td>Duplicate field</td>
+<td>BINGO's <code>NUMBER_OF_SPECTRAL_CHANNELS</code> <strong>removed</strong>; <code>FFT_LENGTH</code> is the single spectral-channel field</td>
 </tr>
 <tr>
 <td>3</td>
-<td>Polarisation products</td>
-<td>typically <strong><code>XRYR</code></strong> (reference chain R); confirm <code>NUMBER_OF_POLARISATIONS</code> semantics</td>
+<td>Polarisation</td>
+<td><strong><code>XRYR</code></strong> — each feed's pols against a reference chain</td>
 </tr>
 <tr>
 <td>4</td>
@@ -907,17 +916,21 @@ section.compact { font-size: 20px; }
 <td><strong><code>USRP</code></strong> confirmed (not <code>USRB</code>)</td>
 </tr>
 <tr>
+<td>7</td>
+<td>Calibration</td>
+<td><strong>no <code>calibrator_beam_parameters</code></strong> — the calibrator has no beam</td>
+</tr>
+<tr>
 <td>8</td>
 <td><code>HEADER_DEFINITION_VERSION</code></td>
-<td>keep <code>4.0</code> + registry key <code>bingo-1.0</code>; <strong>calibrator has no beam</strong></td>
+<td>stays <strong><code>4.0</code></strong>; <code>bingo-1.0</code> is the registry key</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Still open:</strong> 5 (other-libraries JSON layout), 6 (project metadata location),<br />
-7 (calibrator beam parameters).</p>
+<p><strong>Still open:</strong> other-libraries JSON layout · project-metadata location</p>
 <blockquote>
-<p>These outcomes are <strong>not yet applied</strong> to <code>schemas/bingo_sdhdf_v1.0.json</code> —<br />
-they need a generator update + schema regeneration before v1.0 is frozen.</p>
+<p>Note: SDHDF attribute strings are ASCII-only — descriptions must avoid<br />
+non-ASCII characters (found while applying this).</p>
 </blockquote>
 <footer>2026-09-14 · BINGO collaboration</footer>
 </section>

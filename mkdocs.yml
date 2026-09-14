@@ -74,6 +74,7 @@ nav:
       - 0006 SDHDF next sprint: adr/0006-sdhdf-next-sprint.md
       - 0007 Skarab Control (accepted): adr/0007-skarab-control.md
       - 0008 Catalog GUI stack (accepted): adr/0008-catalog-gui-stack.md
+      - 0009 BINGO v1.0 schema review (accepted): adr/0009-bingo-v1-schema-review.md
   - Reference:
       - Requirements traceability: reference/requirements-traceability.md
       - Glossary: reference/glossary.md

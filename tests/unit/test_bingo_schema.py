@@ -92,7 +92,9 @@ def test_primary_header_bingo_defaults(bingo: SdhdfSchema) -> None:
 
 def test_beam_parameters_bingo_extensions(bingo: SdhdfSchema) -> None:
     beam_parameters = bingo.root.group("metadata").dataset("beam_parameters")
-    assert beam_parameters.field("NUMBER_OF_BANDS").default == "2"
+    # one band by default: BINGO runs a single receiver + backend (review
+    # 2026-09-14); more bands are valid when other receivers/backends are added
+    assert beam_parameters.field("NUMBER_OF_BANDS").default == "1"
     feed_id = beam_parameters.field("FEED_ID")
     assert feed_id.dtype == "|S4"
     beam_fwhm = beam_parameters.field("BEAM_FWHM")
@@ -106,9 +108,11 @@ def test_band_parameters_bingo_defaults(bingo: SdhdfSchema) -> None:
         "CENTRE_FREQUENCY": "1120.0",
         "LOW_FREQUENCY": "980.0",
         "HIGH_FREQUENCY": "1260.0",
+        # channels in band = spectral channels (SDHDF v4.0 semantics)
         "NUMBER_OF_CHANNELS": "1500",
         "NUMBER_OF_POLARISATIONS": "2",
-        "POLARISATION_TYPE": "XXYY",
+        # correlator products: each feed's linear pols against a reference chain
+        "POLARISATION_TYPE": "XRYR",
         "REQUESTED_INTEGRATION_TIME": "1.0",
         "NUMBER_OF_BINS": "1",
     }
@@ -156,9 +160,9 @@ def test_calibrator_band_parameters_match(bingo: SdhdfSchema) -> None:
                 "BITSTREAM_HASH",
                 "CONNECTION_TYPE",
                 "CORRELATOR_TYPE",
+                # FFT_LENGTH is the single spectral-channel field for BINGO
                 "FFT_LENGTH",
                 "CHANNEL_BANDWIDTH",
-                "NUMBER_OF_SPECTRAL_CHANNELS",
                 "DUMP_TIME",
             ],
         ),

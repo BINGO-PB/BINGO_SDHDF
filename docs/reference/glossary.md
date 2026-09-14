@@ -11,7 +11,7 @@ documentation site and the `bingo_sdhdf` codebase.
 | **SDFITS / FITS** | *Simple Data FITS* / *Flexible Image Transport System* — older astronomy data formats that SDHDF improves on. See [Migrating from SDFITS](../user-guide/migration-from-sdfits.md). |
 | **Header definition version** | Version of the SDHDF structural contract. This project targets **4.0** only. Older files (e.g. v1.9 from the Parkes UWL backend) are out of scope. |
 | **Beam** | One spatial feed/pencil beam. BINGO has **28 feed horns → `beam_0` … `beam_27`**. |
-| **Band** | Frequency sub-band produced by the correlator. BINGO uses **2 sub-bands → `band_0`, `band_1`** in the 980–1260 MHz range. |
+| **Band** | Frequency sub-band produced by the correlator. BINGO runs **1 band by default** (`band_0`) in the 980–1260 MHz range; more bands are valid when other receivers/backends are attached. |
 | **Waterfall** | The main science data array (`data`) — a time × frequency (× polarisation × bin) matrix. |
 | **Flags / Weights** | Per-sample quality flag and weighting datasets associated with a waterfall. |
 | **Frequency dataset** | The frequency axis (dimension scale) the waterfall data is labelled against. |

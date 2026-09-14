@@ -291,43 +291,50 @@ engine-filled `OTHER_PYTHON_LIBRARIES` / `OTHER_C_LIBRARIES`.
 
 ---
 
+<!-- _class: compact -->
+
 # BINGO defaults (schema contract)
 
 | Group | Field | Default |
 |---|---|---|
 | `primary_header` | `INSTRUMENT`, `OBSERVER`, `PROJECT_ID`, `RECEIVER`, `TELESCOPE` | `BINGO` |
 | `primary_header` | `NUMBER_OF_BEAMS` | `28` |
-| `beam_parameters` | `NUMBER_OF_BANDS` | *under review* |
+| `beam_parameters` | `NUMBER_OF_BANDS` | `1` |
 | `band_parameters` | `LOW_FREQUENCY` / `HIGH_FREQUENCY` | `980` / `1260` MHz |
 | `band_parameters` | `CENTRE_FREQUENCY` | `1120` MHz |
-| `band_parameters` | `NUMBER_OF_CHANNELS` | *under review* |
-| `band_parameters` | `POLARISATION_TYPE` / `NUMBER_OF_POLARISATIONS` | *under review* |
+| `band_parameters` | `NUMBER_OF_CHANNELS` | `1500` (spectral, SDHDF meaning) |
+| `band_parameters` | `POLARISATION_TYPE` / `NUMBER_OF_POLARISATIONS` | `XRYR` / `2` |
 | `band_parameters` | `REQUESTED_INTEGRATION_TIME` | `1.0` s |
 | `telescope_configuration` | `MOUNT_TYPE`, `FOCAL_PLANE_FEEDS` | `fixed`, `28` |
 | `receiver_configuration` | `NUMBER_OF_FEEDS`, `NUMBER_OF_POLARISATIONS` | `28`, `2` |
 
 > Every value is a **default in the contract**, never a hard constraint on a
-> produced file.
+> produced file. `FFT_LENGTH` is the single carrier of the spectral channel
+> count.
 
 ---
 
-# Review outcomes — 2026-09-14
+<!-- _class: compact -->
 
-Answers given in the documentation review (`docs/bingo_schema.md` §6):
+# Review outcomes — 2026-09-14 (applied)
+
+Answers given in the documentation review (`docs/bingo_schema.md` §6), **applied
+in the generator + regenerated schema**; record: **ADR-0009**.
 
 | # | Question | Outcome |
 |---|---|---|
-| 1 | Band split | **default 1 band**; more bands only when other receivers/backends are attached — the numbers describe each signal chain |
-| 2 | Channel count | **default 4** — the number of RF chains entering the digital backend; `NUMBER_OF_SPECTRAL_CHANNELS` and `FFT_LENGTH` **are the same** → keep only one |
-| 3 | Polarisation products | typically **`XRYR`** (reference chain R); confirm `NUMBER_OF_POLARISATIONS` semantics |
+| 1 | Band split | **1 band by default**; more only with other receivers/backends |
+| 2 | Channel count | `NUMBER_OF_CHANNELS` keeps the SDHDF meaning (spectral, `1500`); **RF chains are not in the file** — they live in the plan |
+| 2b | Duplicate field | BINGO's `NUMBER_OF_SPECTRAL_CHANNELS` **removed**; `FFT_LENGTH` is the single spectral-channel field |
+| 3 | Polarisation | **`XRYR`** — each feed's pols against a reference chain |
 | 4 | Backend vocabulary | **`USRP`** confirmed (not `USRB`) |
-| 8 | `HEADER_DEFINITION_VERSION` | keep `4.0` + registry key `bingo-1.0`; **calibrator has no beam** |
+| 7 | Calibration | **no `calibrator_beam_parameters`** — the calibrator has no beam |
+| 8 | `HEADER_DEFINITION_VERSION` | stays **`4.0`**; `bingo-1.0` is the registry key |
 
-**Still open:** 5 (other-libraries JSON layout), 6 (project metadata location),
-7 (calibrator beam parameters).
+**Still open:** other-libraries JSON layout · project-metadata location
 
-> These outcomes are **not yet applied** to `schemas/bingo_sdhdf_v1.0.json` —
-> they need a generator update + schema regeneration before v1.0 is frozen.
+> Note: SDHDF attribute strings are ASCII-only — descriptions must avoid
+> non-ASCII characters (found while applying this).
 
 ---
 

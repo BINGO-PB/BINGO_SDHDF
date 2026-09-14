@@ -90,7 +90,7 @@ def run(
         False, "--no-register", help="Create the SDHDF file without database registration."
     ),
     beams: int = typer.Option(28, "--beams", help="Number of beam instances."),
-    bands: int = typer.Option(2, "--bands", help="Number of band instances."),
+    bands: int = typer.Option(1, "--bands", help="Number of band instances."),
     re_register: bool = typer.Option(
         False,
         "--re-register",
