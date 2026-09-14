@@ -202,6 +202,18 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 
 ## 9. Progresso por sprint
 
+- **2026-09-14 · `main` (docs/slides)** — deck de apresentação para a
+  colaboração: `slides/project-overview.md` (**Marp**, EN, 54 slides) seguindo o
+  roteiro pedido (por que HDF5; estrutura SDHDF; schema BINGO; desenho da
+  aplicação; notebook create/read/validate/record; parâmetros de observação;
+  banco; `bingo_sdhdf_files`), + exports `project-overview.html`/`.pdf`
+  (autocontidos, para apresentar sem tooling) e `slides/README.md` com os
+  comandos de export. Inclui o slide **"Review outcomes — 2026-09-14"** com as
+  respostas da revisão do schema (marcadas como **ainda não aplicadas** ao
+  `schemas/bingo_sdhdf_v1.0.json`). Wiring: ruff `extend-exclude += slides`
+  (code fences em markdown) e hooks de whitespace/EOF excluem os exports
+  gerados. Layout verificado por medição automática de overflow nos 54 slides
+  (0 estourando). Commit `f9d8811`.
 - **2026-09-09 · `sprint/2026-09-s11-catalog-gui`** — S11 concluída: GUI web do
   catálogo. Novo projeto no topo `bingo_sdhdf_catalog` (dist
   `bingo-sdhdf-catalog`, script `bingo-sdhdf-catalog`) em **FastAPI + Jinja2**
