@@ -222,7 +222,7 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   ("Review outcomes — applied"). Achado novo: **atributos SDHDF são ASCII-only**
   (travessão em descrição quebra a escrita). Gates verdes (pytest exit=0,
   pre-commit, mkdocs); 54 slides sem overflow. Branch
-  `sprint/2026-09-s12-schema-review`. Commit (ver log da branch).
+  `sprint/2026-09-s12-schema-review`. Commit `dbdff21`.
 - **2026-09-14 · `main` (docs/slides)** — deck de apresentação para a
   colaboração: `slides/project-overview.md` (**Marp**, EN, 54 slides) seguindo o
   roteiro pedido (por que HDF5; estrutura SDHDF; schema BINGO; desenho da
