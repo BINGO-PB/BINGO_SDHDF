@@ -232,8 +232,8 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   atualizado, `examples/observation.toml` alinhado, CHANGELOG. Gates verdes
   (pytest exit=0, pre-commit, `ruff check`/`format --check`, mypy, mkdocs rc=0).
   Pendências registradas: validar com `.pcap`/hardware a semântica de `0x9600`,
-  o endianness e a forma `1024×1` × `1024×2` do payload; `barosil.md` sem hash
-  (commit do autor). Branch/commit: **a preencher pelo autor**.
+  o endianness e a forma `1024×1` × `1024×2` do payload. Branch/commit:
+  `main`, `714b378`.
 - **2026-09-14 · `sprint/2026-09-s12-schema-review`** — S12 concluída: decisões
   da revisão do schema BINGO v1.0 aplicadas. **`NUMBER_OF_BANDS` 2 → 1** (mais
   bandas continuam válidas com outros receptores/backends);
