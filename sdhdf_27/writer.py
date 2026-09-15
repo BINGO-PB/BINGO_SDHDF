@@ -60,7 +60,18 @@ def _write_array(h5group, name, node):
         dataset = h5group.create_dataset(name, shape=shape, dtype=dtype)
     labels = node.get("dimension_labels") or []
     if labels:
-        dataset.attrs["DIMENSION_LABELS"] = np.asarray(labels, dtype=object)
+        labels_data = np.asarray(labels, dtype=object)
+        try:
+            dataset.attrs["DIMENSION_LABELS"] = labels_data
+        except TypeError:
+            # h5py < 3 refuses object arrays as attributes ("Object dtype
+            # dtype('O') has no native HDF5 equivalent"), which is what the
+            # Python 2.7 environment gets (h5py 2.10 is the last cp27 wheel).
+            # A variable-length string attribute is the very type h5py 3
+            # builds from an object array, so readers see no difference.
+            dataset.attrs.create(
+                "DIMENSION_LABELS", labels_data, dtype=h5py.special_dtype(vlen=str)
+            )
     return dataset
 
 

@@ -255,7 +255,14 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   quando `FORCE_COLOR` está setado, como no CI); (c) o guard py2.7 do CI usava
   `f["']` sem fronteira e acusava `path = "_sdhdf27_selftest.hdf"` (o teste do
   repo já usava `(?<![A-Za-z0-9_])f["']`). Todos corrigidos e verificados
-  localmente reproduzindo as condições do CI.
+  localmente reproduzindo as condições do CI. Somou-se (d) `sdhdf_27` **não
+  escrevia arquivo sob py2.7**: `dataset.attrs["DIMENSION_LABELS"] =
+  np.asarray(labels, dtype=object)` é recusado pelo **h5py 2.10** (`Object
+  dtype dtype('O') has no native HDF5 equivalent`); o writer agora cai para
+  `h5py.special_dtype(vlen=str)` (o mesmo tipo que o h5py 3 gera de um array
+  object). **Verificado rodando o job py2.7 num container `python:2.7-slim`
+  real** (h5py 2.10.0 / numpy 1.16.6): guard ok + selftest OK — primeira vez
+  que a linha legada é exercitada em py2.7 de verdade.
 - **2026-09-14 · `sprint/2026-09-s12-schema-review`** — S12 concluída: decisões
   da revisão do schema BINGO v1.0 aplicadas. **`NUMBER_OF_BANDS` 2 → 1** (mais
   bandas continuam válidas com outros receptores/backends);

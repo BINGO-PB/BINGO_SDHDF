@@ -99,6 +99,26 @@ project adheres to [Semantic Versioning](https://semver.org/).
   administrator user management and a `/api/v1` JSON API — implemented as a
   hexagonal adapter on the existing ports (see ADR-0008).
 
+### Fixed
+
+- **Three defects that only the first CI run on GitHub could reveal
+  (2026-09-15).** (a) `uirapuru_telescope/uv.lock` was stale after the sprint
+  added the acquire `spead` extra, so the `uv workspace` job failed on
+  `uv lock --check`; (b) `test_cli_run_without_plan_requires_plan` asserted the
+  literal `--plan` in the raw output, but `rich` colors the option and splits
+  it with escape codes whenever color is enabled (as on CI) — the assertion now
+  strips ANSI styling and collapses wrapping; (c) the Python 2.7 syntax guard
+  in the legacy job used `f["']` without a word boundary and flagged
+  `path = "_sdhdf27_selftest.hdf"` (the repo test already used
+  `(?<![A-Za-z0-9_])f["']`).
+- **`sdhdf_27` writes `DIMENSION_LABELS` on h5py 2.10 (2026-09-15).** The
+  frozen legacy line assigned a `dtype=object` array to the attribute, which
+  h5py < 3 rejects (`Object dtype dtype('O') has no native HDF5 equivalent`) —
+  i.e. the Python 2.7 environment could not write an SDHDF file at all. It now
+  falls back to `h5py.special_dtype(vlen=str)`, the very type h5py 3 builds
+  from an object array, so readers see no difference. Verified in a real
+  `python:2.7-slim` container with h5py 2.10.0 / numpy 1.16.6.
+
 ### Added
 
 - **Phase 11 — DB ACCESS initial delivery:** a new decoupled application,
