@@ -285,8 +285,12 @@ jobs:
         run: pip install "h5py==2.10.0" "numpy==1.16.6"
 
       - name: Python-3-only syntax guard
+        # Mirrors the patterns of tests/legacy/test_sdhdf_27_compat.py. The
+        # leading group is the ERE equivalent of a negative lookbehind: without
+        # it `f["']` also matches the end of any string ending in `...f"`
+        # (e.g. `path = "_sdhdf27_selftest.hdf"`).
         run: |
-          if grep -rnE "f[\"']|-> |yield from|@dataclass|:=|from __future__ import annotations" sdhdf_27/*.py; then
+          if grep -rnE "(^|[^A-Za-z0-9_])f[\"']|-> |yield from|@dataclass|:=|from __future__ import annotations" sdhdf_27/*.py; then
             echo "Python-3-only syntax found in the frozen legacy line" >&2
             exit 1
           fi

@@ -247,6 +247,15 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   o endianness e a forma `1024×1` × `1024×2` do payload. Branch/commit:
   `main`, `746dc4e` (sprint) + `e87a5b5` (docs: hash) — **hashes pós-reescrita**
   (os originais `714b378`/`00a13fe` deixaram de existir com o `filter-repo`).
+  Publicação: primeira execução da CI **no GitHub** revelou 3 defeitos que
+  passavam localmente — (a) `uv.lock` do workspace desatualizado (faltava o
+  extra `spead` do acquire; o job `uv workspace` reprovava no `uv lock
+  --check`); (b) `test_cli_run_without_plan_requires_plan` dependia de saída
+  **sem cor** (o `rich` colore `--plan` e insere escapes no meio do token
+  quando `FORCE_COLOR` está setado, como no CI); (c) o guard py2.7 do CI usava
+  `f["']` sem fronteira e acusava `path = "_sdhdf27_selftest.hdf"` (o teste do
+  repo já usava `(?<![A-Za-z0-9_])f["']`). Todos corrigidos e verificados
+  localmente reproduzindo as condições do CI.
 - **2026-09-14 · `sprint/2026-09-s12-schema-review`** — S12 concluída: decisões
   da revisão do schema BINGO v1.0 aplicadas. **`NUMBER_OF_BANDS` 2 → 1** (mais
   bandas continuam válidas com outros receptores/backends);

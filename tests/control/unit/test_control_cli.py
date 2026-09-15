@@ -11,6 +11,7 @@ recovery (``--abort`` for an interrupted session).
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -20,6 +21,23 @@ from uirapuru_control.cli.main import app
 from uirapuru_control.domain.states import ControlState
 
 _runner = CliRunner()
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _visible(text: str) -> str:
+    """Return ``text`` without ANSI styling.
+
+    Errors are rendered by rich, which colors tokens such as ``--plan`` and
+    splits them with escape codes whenever color is enabled (CI enables it,
+    a plain local run does not) — so a raw ``in`` check on the output is not
+    portable.
+    """
+    return _ANSI_RE.sub("", text)
+
+
+def _compact(text: str) -> str:
+    """``text`` without styling or whitespace (wrapping-insensitive match)."""
+    return "".join(_visible(text).split())
 
 
 def _status_config(tmp_path: Path) -> tuple[Path, Path]:
@@ -58,7 +76,9 @@ def test_cli_run_without_plan_requires_plan(example_config: Path) -> None:
     # with a clear usage error instead of running.
     result = _runner.invoke(app, ["run", "--config", str(example_config)])
     assert result.exit_code != 0
-    assert "--plan" in result.output
+    # the option name is styled by rich (splitting it with escape codes) when
+    # color is on, which is exactly what happens in CI
+    assert "--plan" in _compact(result.output)
 
 
 def test_cli_run_with_missing_plan_file_fails(example_config: Path, tmp_path: Path) -> None:
@@ -122,4 +142,4 @@ def test_cli_check_remote_ssh_requires_host(write_config) -> None:
     path = write_config('[launcher]\nkind = "ssh"\n')
     result = _runner.invoke(app, ["check-remote", "--config", str(path)])
     assert result.exit_code != 0
-    assert "requires launcher.host" in result.output
+    assert "requires launcher.host" in _visible(result.output)
