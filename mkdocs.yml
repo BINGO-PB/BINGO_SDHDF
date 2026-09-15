@@ -43,6 +43,7 @@ plugins:
             - "bingo_sdhdf_files/src"
             - "bingo_sdhdf_catalog/src"
             - "uirapuru_telescope/apps/uirapuru_control/src"
+            - "uirapuru_telescope/apps/uirapuru_acquire/src"
           options:
             show_source: false
             show_root_heading: true
@@ -75,6 +76,7 @@ nav:
       - 0007 Skarab Control (accepted): adr/0007-skarab-control.md
       - 0008 Catalog GUI stack (accepted): adr/0008-catalog-gui-stack.md
       - 0009 BINGO v1.0 schema review (accepted): adr/0009-bingo-v1-schema-review.md
+      - 0010 SPEAD acquisition path (accepted): adr/0010-spead-acquisition-path.md
   - Reference:
       - Requirements traceability: reference/requirements-traceability.md
       - Glossary: reference/glossary.md

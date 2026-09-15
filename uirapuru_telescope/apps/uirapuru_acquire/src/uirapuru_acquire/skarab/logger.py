@@ -1,4 +1,4 @@
-"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/logger.py
+"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/skarab/logger.py
 
 Logging to stdout and a rotating file under ``/var/log/uirapuru/``.
 

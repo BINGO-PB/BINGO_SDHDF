@@ -77,14 +77,22 @@ bingo-sdhdf (engine standalone na raiz; S5 removeu as apps da dist)
   `/status` + aborto + matrix bram/spead×udp/unix; serviço SIGTERM sem órfãos.
 - Documentação: ADR-0007, quickstart de controle, runbook de campo.
 
-### 4.3 `uirapuru_record` / `uirapuru_acquire` / `uirapuru_orchestrator` — ✅ esqueleto testável
-- `acquire`: CLI + TOML, `--simulate`, fontes BRAM/SPEAD, transportes
-  UDP/unix, `--daemon`, logger, registradores (`--init`), pipeline por DI.
+### 4.3 `uirapuru_record` / `uirapuru_acquire` / `uirapuru_orchestrator` — ✅ E2E com SPEAD real (2026-09-15)
+- `acquire`: dividido em **duas camadas** — `skarab/` (subset py2.7: FPG,
+  registradores, emissão do stream) e `receiver/` (Python 3: decodifica o
+  SPEAD INAF); 2 CLIs (`uirapuru-skarab-control`, `uirapuru-acquire`).
+  Fontes BRAM/SPEAD, transportes UDP/unix, `--daemon`, logger, registradores
+  (`--init`), pipeline por DI.
 - `record`: CLI + TOML, receptores UDP/unix, `SdhdfRecordSink` (chunked,
   `--flush-interval`, `--compression`), history por chunk, catálogo no
-  fechamento.
-- `orchestrator`: inicia `record`+`acquire`, stop na ordem (controller →
-  recorder finaliza).
+  fechamento; **um arquivo por sessão** (
+  `astronomy_data` do sky + `calibrator_data` das cargas hot/warm/cold,
+  `CALIBRATION_MODE`).
+- `orchestrator`: 3 filhos em ordem de fluxo (control → acquire → record) no
+  modo `spead`, 2 no modo `bram`; stop na ordem inversa.
+- **SPEAD-64-48 (INAF)**: emissor + receptor realmente conformes ao item map
+  capturado (`0x1800` payload, immediates `0x9009/0x9011/0x9015/0x9027/0x9046/
+  0x9600`), validado em `tests/acquire/test_spead_*.py`; detalhes no ADR-0010.
 
 ## 5. Decisão de arquitetura-alvo e migração
 
@@ -204,6 +212,28 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 
 ## 9. Progresso por sprint
 
+- **2026-09-15 · `main` (E2E SPEAD + notebook)** — sprint do `plan.md` do
+  notebook concluída (fases F1–F8c de `.promps/e2e_notebook.md`). O caminho de
+  aquisição passou a usar **SPEAD-64-48 real** (item map INAF) em vez do socket
+  sintético: `SpeadStreamServer` (board/fake board) e `SpeadFrameSource`
+  (receptor Python 3), com `uirapuru_acquire` dividido em `skarab/` (subset
+  py2.7, guard de sintaxe dedicado) e `receiver/` (py3, ruff/mypy);
+  `SocketFrameSource` removido. Orquestrador passou a subir **3 filhos** no
+  modo `spead`. `observation.toml` ganhou `[session]` (1 arquivo SDHDF por
+  sessão), `source/spead_port/stream_transport` por device, `mode =
+  sky|hot|warm|cold` por observação e `[metadata]` (dispensa o JSON externo);
+  o `record` escreve `astronomy_data` e `calibrator_data` no **mesmo** arquivo,
+  com `CALIBRATION_MODE` e o load no history (1 linha por sessão no catálogo).
+  3 defeitos reais corrigidos (import silencioso de `uirapuru_acquire.logger`,
+  `ObservationAlreadyClosedError` na passagem de calibração,
+  `DatasetNode.set_attribute` inexistente) e os launchers **ecoam a saída dos
+  filhos** (antes `DEVNULL`). Entregues: `notebooks/01_E2E_BINGO_SDHDF.ipynb`
+  (E2E executado, waterfall com linha de 21 cm derivando), ADR-0010, quickstart
+  atualizado, `examples/observation.toml` alinhado, CHANGELOG. Gates verdes
+  (pytest exit=0, pre-commit, `ruff check`/`format --check`, mypy, mkdocs rc=0).
+  Pendências registradas: validar com `.pcap`/hardware a semântica de `0x9600`,
+  o endianness e a forma `1024×1` × `1024×2` do payload; `barosil.md` sem hash
+  (commit do autor). Branch/commit: **a preencher pelo autor**.
 - **2026-09-14 · `sprint/2026-09-s12-schema-review`** — S12 concluída: decisões
   da revisão do schema BINGO v1.0 aplicadas. **`NUMBER_OF_BANDS` 2 → 1** (mais
   bandas continuam válidas com outros receptores/backends);

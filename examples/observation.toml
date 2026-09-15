@@ -5,6 +5,11 @@
 
 version = "1.0"
 
+# --- session (one SDHDF file for all observations) ---------------------------
+[session]
+name = "uirapuru_first_light"
+output_dir = "products"
+
 # --- hosts -----------------------------------------------------------------
 [hosts.skarab_controller]
 ip = "192.168.10.1"
@@ -26,8 +31,11 @@ user = "operator"
 mac = "00:0a:35:00:00:01"
 control_port = "1GbE"
 data_port = "40GbE"
+source = "bram"            # "bram": the board pushes frames; "spead": INAF SPEAD stream
+spead_port = 9999           # UDP port of the SPEAD stream (source = "spead")
+stream_transport = "udp"    # receiver -> recorder: udp | unix
 bitstream = "inpe_decimation8_1k_fix.fpg"
-controller_software = "/opt/uirapuru_acquire/uirapuru_acquire.py"
+controller_software = "/opt/uirapuru_acquire/skarab/uirapuru_skarab_control.py"
 docker = true
 
 [devices.skarab_01.controller_parameters]
@@ -39,6 +47,7 @@ shift = 0
 [[observations]]
 id = "01"
 name = "uirapuru_first_light_01"
+mode = "sky"               # sky -> astronomy_data
 start_date = 2026-08-31T00:00:00Z
 duration_s = 3600.0
 description = "Drift scan over the HI band (first light)"
@@ -66,6 +75,7 @@ bandwidth_mhz = 0.1866
 [[observations]]
 id = "02"
 name = "uirapuru_cal_hot"
+mode = "hot"               # calibrator load -> calibrator_data, same SDHDF file
 start_date = 2026-08-31T01:00:00Z
 duration_s = 600.0
 description = "Hot-load calibration"

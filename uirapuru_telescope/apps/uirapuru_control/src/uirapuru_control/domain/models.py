@@ -51,6 +51,11 @@ class ObservationRequest(_FrozenModel):
     nchannels: int = Field(default=1024, ge=1)
     acc_len: int = Field(default=366210, ge=1)
     mode: Literal["bram", "spead"] = "spead"
+    #: which load is observed: ``sky`` -> astronomy data, ``hot``/``warm``/
+    #: ``cold`` -> calibrator data
+    calibration_mode: Literal["sky", "hot", "warm", "cold"] = "sky"
+    #: UDP port of the INAF SPEAD stream (``mode = "spead"``)
+    spead_port: int = Field(default=9999, ge=0, le=65535)
     transport: Literal["udp", "unix"] = "udp"
     compression: str | None = None
     flush_interval: int | None = Field(default=None, ge=1)
@@ -134,6 +139,8 @@ class AcquisitionSpec(_FrozenModel):
     observation: str
     output_path: str
     mode: Literal["bram", "spead"] = "spead"
+    calibration_mode: Literal["sky", "hot", "warm", "cold"] = "sky"
+    spead_port: int = Field(default=9999, ge=0, le=65535)
     transport: Literal["udp", "unix"] = "udp"
     unix_socket: str = ""
     nchannels: int = Field(default=1024, ge=1)
@@ -168,6 +175,8 @@ def build_acquisition_spec(
         observation=request.name,
         output_path=output_path,
         mode=request.mode,
+        calibration_mode=request.calibration_mode,
+        spead_port=request.spead_port,
         transport=request.transport,
         nchannels=request.nchannels,
         duration_s=request.duration_s,

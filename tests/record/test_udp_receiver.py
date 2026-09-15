@@ -12,8 +12,9 @@ from __future__ import annotations
 import socket
 
 import numpy as np
-from uirapuru_acquire.frame import pack_frame
 from uirapuru_record.adapters.udp_receiver import UdpStreamReceiver
+
+from uirapuru_acquire.frame import pack_frame
 
 
 def _free_port() -> int:

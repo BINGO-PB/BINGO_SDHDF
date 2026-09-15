@@ -25,6 +25,7 @@ import numpy as np
 
 from bingo_sdhdf import factory as sdhdf_factory
 from bingo_sdhdf.application.history import HistoryRecorder
+from bingo_sdhdf.application.rows import coerce_value
 from bingo_sdhdf_files.ports.registry import (
     ObservationDraft,
     ObservationRegistryPort,
@@ -34,6 +35,30 @@ from bingo_sdhdf_files.ports.registry import (
 _UTC_FORMAT = "%Y-%m-%dT%H:%M:%S"
 _DEFAULT_PROJECT = "Uirapuru First Light"
 _CHUNK = 1 << 20
+
+#: observation modes that fill ``calibrator_data`` instead of ``astronomy_data``
+_CALIBRATION_LOADS = ("hot", "warm", "cold")
+_ASTRONOMY_DATA_PATH = "beam_0/band_0/astronomy_data/data"
+_CALIBRATOR_DATA_PATH = "beam_0/band_0/calibrator_data/data"
+_ASTRONOMY_FREQ_PATH = "beam_0/band_0/astronomy_data/frequency"
+_CALIBRATOR_FREQ_PATH = "beam_0/band_0/calibrator_data/frequency"
+_PRIMARY_HEADER_PATH = "metadata/primary_header"
+
+
+def _mark_calibration(document, calibration: bool) -> None:
+    """Flip ``primary_header.CALIBRATION_MODE`` on an existing session file.
+
+    The first pass creates the file with the flag already set; a calibration
+    pass appended to an existing file has to update the header row.
+    """
+    node = document.find(_PRIMARY_HEADER_PATH)
+    rows = np.asarray(node.data)
+    if rows.size == 0 or "CALIBRATION_MODE" not in rows.dtype.names:
+        return
+    value = coerce_value("ON" if calibration else "OFF", rows.dtype["CALIBRATION_MODE"])
+    rows["CALIBRATION_MODE"] = value
+    node.data = rows
+    node.shape = tuple(rows.shape)
 
 
 @dataclass(frozen=True)
@@ -78,6 +103,7 @@ class SdhdfRecordSink:
         bands: int = 1,
         registry: ObservationRegistryPort | None = None,
         observer: str | None = None,
+        calibration_mode: str = "sky",
         flush_interval: int | None = None,
         compression: str | None = None,
         log=None,
@@ -89,6 +115,10 @@ class SdhdfRecordSink:
         self._bands = bands
         self._registry = registry
         self._observer = observer
+        self._calibration_mode = calibration_mode
+        self._calibration = calibration_mode in _CALIBRATION_LOADS
+        self._data_path = _CALIBRATOR_DATA_PATH if self._calibration else _ASTRONOMY_DATA_PATH
+        self._freq_path = _CALIBRATOR_FREQ_PATH if self._calibration else _ASTRONOMY_FREQ_PATH
         self._flush_interval = flush_interval
         self._compression = compression
         self._log = log
@@ -117,10 +147,11 @@ class SdhdfRecordSink:
         self._ensure_file()
         document = sdhdf_factory.read_sdhdf(self._output, lazy=False)
         self._write_waterfall_into(document)
+        _mark_calibration(document, self._calibration)
         self._chunks += 1
         HistoryRecorder(document).record_history(
             process="uirapuru_record",
-            description=f"chunk {self._chunks}: {len(self._frames)} frames flushed",
+            description=self._history_description(),
             host=socket.gethostname(),
             date=_now_utc(),
         )
@@ -128,6 +159,13 @@ class SdhdfRecordSink:
         self._flushed_count = len(self._frames)
         if self._log is not None:
             self._log.info("flushed chunk %d (%d frames)", self._chunks, len(self._frames))
+
+    def _history_description(self) -> str:
+        """History line for a flush, naming the load when calibrating."""
+        text = f"chunk {self._chunks}: {len(self._frames)} frames flushed"
+        if self._calibration:
+            return f"{text} (calibration load: {self._calibration_mode.upper()})"
+        return text
 
     def close(self) -> SinkResult:
         if len(self._frames) > self._flushed_count or not self._initialized:
@@ -152,6 +190,13 @@ class SdhdfRecordSink:
         if not isinstance(start, str) or start in ("", "None"):
             start = _now_utc()
         observation["UTC_START"] = start
+        self._start = start
+        if self._calibration and self._output.is_file():
+            # the session file already exists (created by the sky pass): the
+            # calibration pass only appends its calibrator data to it
+            self._initialized = True
+            return
+        observation["CALIBRATION_MODE"] = "ON" if self._calibration else "OFF"
         sdhdf_factory.init_observation(
             self._output,
             metadata=metadata,
@@ -159,7 +204,6 @@ class SdhdfRecordSink:
             bands=self._bands,
             compression=self._compression,
         )
-        self._start = start
         self._initialized = True
 
     def _load_metadata(self) -> dict[str, object]:
@@ -175,12 +219,12 @@ class SdhdfRecordSink:
         for index, (_acc, _ts, spectrum) in enumerate(self._frames):
             waterfall[index, 0, :, 0] = spectrum[: self._nchannels]
 
-        data_node = document.find("beam_0/band_0/astronomy_data/data")
+        data_node = document.find(self._data_path)
         data_node.data = waterfall
         data_node.shape = tuple(waterfall.shape)
 
         freq_axis = np.linspace(980.0, 1260.0, self._nchannels, dtype="<f4")
-        freq_node = document.find("beam_0/band_0/astronomy_data/frequency")
+        freq_node = document.find(self._freq_path)
         freq_arr = freq_axis.reshape(1, self._nchannels)
         freq_node.data = freq_arr
         freq_node.shape = tuple(freq_arr.shape)
@@ -190,13 +234,18 @@ class SdhdfRecordSink:
             return False, None
         project_id = self._registry.ensure_project(name=_DEFAULT_PROJECT)
         name = self._output.stem
+        # one session == one observation in the catalog: a calibration pass
+        # appends to the file the sky pass registered, so it re-opens the
+        # (already closed) session instead of being refused
+        force = self._calibration
         self._registry.register_observation(
             ObservationDraft(
                 name=name,
                 project_id=project_id,
                 observer=self._observer,
                 date_start=_parse_dt(start),
-            )
+            ),
+            force=force,
         )
         product = ProductDraft(
             kind="sdhdf",
@@ -206,6 +255,6 @@ class SdhdfRecordSink:
             size_bytes=self._output.stat().st_size,
         )
         closed = self._registry.close_observation(
-            name=name, utc_end=_parse_dt(end), products=[product]
+            name=name, utc_end=_parse_dt(end), products=[product], force=force
         )
         return True, closed.id

@@ -33,6 +33,13 @@ class _FrozenModel(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
+class Session(_FrozenModel):
+    """Identity of an observing session: one SDHDF file for all observations."""
+
+    name: str = "session"
+    output_dir: str = ""
+
+
 class ControllerHost(_FrozenModel):
     """The machine that runs the SKARAB controller software."""
 
@@ -71,6 +78,13 @@ class SkarabDevice(_FrozenModel):
     mac: str = ""
     control_port: str = "1GbE"
     data_port: str = "40GbE"
+    #: where the board's data comes from: the registers (``bram``) or the
+    #: board emitting the INAF SPEAD stream itself (``spead``)
+    source: Literal["bram", "spead"] = "spead"
+    #: UDP port carrying the INAF SPEAD stream to the receiver
+    spead_port: int = Field(default=9999, ge=0, le=65535)
+    #: transport between the receiver and the recording client
+    stream_transport: Literal["udp", "unix"] = "udp"
     bitstream: str = ""
     controller_software: str = ""
     controller_parameters: dict[str, int] = Field(default_factory=dict)
@@ -98,6 +112,9 @@ class Observation(_FrozenModel):
 
     id: str
     name: str = ""
+    #: which load the observation looks at: ``sky`` feeds ``astronomy_data``,
+    #: ``hot``/``warm``/``cold`` feed ``calibrator_data``
+    mode: Literal["sky", "hot", "warm", "cold"] = "sky"
     start_date: datetime | None = None
     duration_s: float = Field(default=0.0, ge=0.0)
     end_date: datetime | None = None
@@ -111,9 +128,13 @@ class ObservationPlan(_FrozenModel):
     """A full observing session parsed from ``observation.toml``."""
 
     version: str = "1.0"
+    session: Session = Field(default_factory=Session)
     hosts: Hosts = Field(default_factory=Hosts)
     devices: dict[str, SkarabDevice] = Field(default_factory=dict)
     observations: tuple[Observation, ...] = ()
+    #: SDHDF metadata groups (``project``/``observation``/``instrument``/...)
+    #: carried by the plan itself, replacing an external metadata JSON file
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 def load_observation_plan(path: Path) -> ObservationPlan:
@@ -130,12 +151,15 @@ def parse_observation_plan(raw: Mapping[str, Any]) -> ObservationPlan:
     are mapped onto the typed host models; ``[devices.<name>]`` and
     ``[[observations]]`` map directly.
     """
-    unknown = sorted(set(raw) - {"version", "hosts", "devices", "observations"})
+    unknown = sorted(
+        set(raw) - {"version", "session", "hosts", "devices", "observations", "metadata"}
+    )
     if unknown:
         raise ValueError(f"unknown observation plan keys: {', '.join(unknown)}")
     hosts_raw = raw.get("hosts", {})
     data: dict[str, Any] = {
         "version": raw.get("version", "1.0"),
+        "session": raw.get("session", {}),
         "hosts": {
             "controller": hosts_raw.get("skarab_controller", {})
             if isinstance(hosts_raw, dict)
@@ -145,6 +169,7 @@ def parse_observation_plan(raw: Mapping[str, Any]) -> ObservationPlan:
         },
         "devices": raw.get("devices", {}),
         "observations": raw.get("observations", []),
+        "metadata": raw.get("metadata", {}),
     }
     plan: ObservationPlan = ObservationPlan.model_validate(data)
     return plan
@@ -161,7 +186,7 @@ def build_observation_requests(plan: ObservationPlan) -> list[ObservationRequest
     for obs in plan.observations:
         device = plan.devices.get(obs.device, SkarabDevice())
         channels = [channel.model_dump(mode="json", exclude_none=True) for channel in obs.channels]
-        metadata: dict[str, Any] = {
+        context: dict[str, Any] = {
             "session": {"version": plan.version, "device": obs.device},
             "host": {
                 "controller": plan.hosts.controller.model_dump(mode="json"),
@@ -172,10 +197,16 @@ def build_observation_requests(plan: ObservationPlan) -> list[ObservationRequest
             "channels": channels,
             "description": obs.description,
         }
+        # a plan carrying SDHDF metadata groups is the metadata source; without
+        # it the session context is carried over (informational only)
+        metadata = dict(plan.metadata) if plan.metadata else context
         request = ObservationRequest(
             name=obs.name or f"obs-{obs.id}",
             utc_start=obs.start_date,
             duration_s=obs.duration_s,
+            mode=device.source,
+            spead_port=device.spead_port,
+            calibration_mode=obs.mode,
             skarab=SkarabConfig(fpg=device.bitstream, registers=dict(device.controller_parameters)),
             metadata=metadata,
         )

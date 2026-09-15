@@ -98,6 +98,7 @@ def build_control_stack(
             python=sys.executable,
             db_url=db_url,
             simulate=simulate,
+            logger=log,
         )
 
     scheduler = Scheduler(

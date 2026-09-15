@@ -16,9 +16,11 @@ observation).
 
 from __future__ import annotations
 
+import logging
 import socket
 import subprocess
 import sys
+import threading
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -38,10 +40,30 @@ def _free_udp_port() -> int:
 
 
 class LocalProcess:
-    """Handle over a :class:`subprocess.Popen` process."""
+    """Handle over a :class:`subprocess.Popen` process.
 
-    def __init__(self, process: subprocess.Popen[str]) -> None:
+    When a logger is given, the child's stdout/stderr is pumped into it, so
+    the acquisition software (orchestrator, controller, receiver, recorder)
+    is visible in the control logs instead of being discarded.
+    """
+
+    def __init__(
+        self, process: subprocess.Popen[str], logger: logging.Logger | None = None
+    ) -> None:
         self._process = process
+        self._logger = logger
+        if logger is not None and process.stdout is not None:
+            pump = threading.Thread(target=self._pump, daemon=True)
+            pump.start()
+
+    def _pump(self) -> None:
+        stream = self._process.stdout
+        if stream is None:
+            return
+        for line in stream:
+            text = line.rstrip()
+            if text and self._logger is not None:
+                self._logger.info("as: %s", text)
 
     def stop(self, timeout_s: float) -> None:
         """Terminate gracefully; force-kill if it does not exit in time."""
@@ -64,18 +86,20 @@ class LocalProcess:
 class LocalProcessLauncher:
     """Spawns the acquisition software as a local subprocess."""
 
-    def __init__(self, *, python: str | None = None) -> None:
+    def __init__(self, *, python: str | None = None, logger: logging.Logger | None = None) -> None:
         self._python = python or sys.executable
+        self._logger = logger
 
     def spawn_command(self, argv: Sequence[str]) -> LocalProcess:
         """Spawn an arbitrary command and return a :class:`LocalProcess`."""
         process = subprocess.Popen(
             list(argv),
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
             text=True,
+            bufsize=1,
         )
-        return LocalProcess(process)
+        return LocalProcess(process, self._logger)
 
     def spawn(self, spec: AcquisitionSpec) -> LocalProcess:
         """Spawn ``uirapuru_record`` for ``spec`` (metadata written on disk)."""
@@ -106,8 +130,9 @@ class OrchestratorLocalLauncher(LocalProcessLauncher):
         db_url: str | None = None,
         bind_port: int | None = None,
         simulate: bool = True,
+        logger: logging.Logger | None = None,
     ) -> None:
-        super().__init__(python=python)
+        super().__init__(python=python, logger=logger)
         self._acquire_python = acquire_python
         self._record_python = record_python
         self._db_url = db_url

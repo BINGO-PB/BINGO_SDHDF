@@ -1,4 +1,4 @@
-"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/adapters/fake_skarab.py
+"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/skarab/adapters/fake_skarab.py
 
 Simulated SKARAB controller and frame source (no hardware required). Used
 with ``--simulate`` to exercise the full acquisition path in software.
@@ -16,11 +16,22 @@ from uirapuru_acquire.ports import FrameSource, SkarabController
 
 
 class FakeSkarabController(SkarabController):
-    """A scripted SKARAB board producing synthetic spectra."""
+    """A scripted SKARAB board producing synthetic spectra.
 
-    def __init__(self, host="fake-skarab", nchannels=1024):
+    The spectra mimic a drift scan: a smooth bandpass, noise, and a faint
+    21-cm-like line that walks across the band as the accumulation advances.
+    With ``load`` set to a calibration load (``hot``/``warm``/``cold``) the
+    continuum is raised and the line is absent, as for a real load.
+    """
+
+    _CALIBRATION_LOADS = ("hot", "warm", "cold")
+
+    def __init__(self, host="fake-skarab", nchannels=1024, load="sky", drift_period=240):
         self.host = host
         self.nchannels = nchannels
+        self.load = load
+        self._drift_period = max(2, int(drift_period))
+        self._rng = numpy.random.RandomState(0)
         self._acc_n = 0
         self._fpg = None
         self._running = False
@@ -65,13 +76,25 @@ class FakeSkarabController(SkarabController):
         self._status["running"] = False
 
     def next_spectrum(self):
-        """Advance the accumulation and return ``(acc_n, spectrum)``."""
-        n = self.nchannels
-        x = numpy.arange(n, dtype="f4")
-        spectrum = numpy.sin(2.0 * numpy.pi * 12.0 * x / n) + 5.0
+        """Advance the accumulation and return ``(acc_n, spectrum)``.
+
+        The dump is a bandpass + noise, plus a spectral line that drifts
+        across the band (``sky`` only): the resulting waterfall shows the
+        characteristic diagonal, like a real drift scan.
+        """
         self._acc_n += 1
+        n = self.nchannels
+        x = numpy.arange(n, dtype="f8")
+        calibration = self.load in self._CALIBRATION_LOADS
+        continuum = 14.0 if calibration else 5.0
+        bandpass = continuum + 3.0 * numpy.exp(-0.5 * ((x - n / 2.0) / (n / 3.0)) ** 2)
+        spectrum = bandpass + self._rng.normal(0.0, 0.4, n)
+        if not calibration:
+            phase = (self._acc_n % self._drift_period) / float(self._drift_period)
+            centre = n * (0.15 + 0.7 * phase)
+            spectrum += 14.0 * numpy.exp(-0.5 * ((x - centre) / (n / 90.0)) ** 2)
         self._status["acc_cnt"] = self._acc_n
-        return self._acc_n, spectrum
+        return self._acc_n, spectrum.astype("f4")
 
 
 class FakeFrameSource(FrameSource):

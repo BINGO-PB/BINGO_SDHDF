@@ -1,4 +1,4 @@
-"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/adapters/udp_stream_server.py
+"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/udp_stream_server.py
 
 UDP streaming server that forwards data frames to the recording client
 running in another process on the same machine. The socket send buffer is

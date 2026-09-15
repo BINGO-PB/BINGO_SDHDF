@@ -8,7 +8,7 @@ TOML-subset parser and section merge used by the acquisition controller.
 
 from __future__ import annotations
 
-from uirapuru_acquire.config import merge_sections, parse_toml
+from uirapuru_acquire.skarab.config import merge_sections, parse_toml
 
 
 def test_parse_sections_scalars_and_arrays() -> None:

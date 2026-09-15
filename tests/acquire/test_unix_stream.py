@@ -13,9 +13,10 @@ import os
 
 import numpy as np
 import pytest
-from uirapuru_acquire.adapters.unix_stream_server import UnixStreamServer
-from uirapuru_acquire.frame import pack_frame
 from uirapuru_record.adapters.unix_receiver import UnixStreamReceiver
+
+from uirapuru_acquire.frame import pack_frame
+from uirapuru_acquire.unix_stream_server import UnixStreamServer
 
 
 def test_unix_server_receiver_roundtrip(tmp_path) -> None:

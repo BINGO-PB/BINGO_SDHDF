@@ -1,8 +1,13 @@
 """tests/acquire/test_py27_syntax.py
 
-Guards the ``uirapuru_acquire`` controller against Python-3-only syntax: it
-must run from a conda Python 2.7 environment (no type annotations, f-strings,
-dataclasses, ``__future__`` annotations). Mirrors the ``sdhdf_27`` guard.
+Guards the SKARAB-side layer of ``uirapuru_acquire`` against Python-3-only
+syntax: only the code that actually runs on the acquisition machine from a
+conda Python 2.7 environment must stay in the common subset (no type
+annotations, f-strings, dataclasses, ``__future__`` annotations). Mirrors the
+``sdhdf_27`` guard.
+
+The scope is ``src/uirapuru_acquire/skarab/`` plus the modules shared with the
+Python-3 receiver (``frame`` and ``ports``), which the SKARAB layer imports.
 
 # BINGO Collaboration
 # @BINGO-PB
@@ -14,9 +19,15 @@ import re
 from pathlib import Path
 
 import pytest
+
 import uirapuru_acquire
 
 ACQUIRE_DIR = Path(uirapuru_acquire.__file__).resolve().parent
+
+# Python 2.7-compatible scope: the SKARAB layer and the modules it shares with
+# the (Python 3) receiver.
+PY27_ROOTS = (ACQUIRE_DIR / "skarab",)
+PY27_SHARED = (ACQUIRE_DIR / "frame.py", ACQUIRE_DIR / "ports.py")
 
 # (regex, label) — Python-3-only constructs forbidden in the controller.
 PY3_ONLY = [
@@ -31,7 +42,17 @@ PY3_ONLY = [
 
 
 def _source_files() -> list[Path]:
-    return sorted(ACQUIRE_DIR.rglob("*.py"))
+    files = [path for root in PY27_ROOTS for path in sorted(root.rglob("*.py"))]
+    files += [path for path in PY27_SHARED if path.is_file()]
+    return sorted(files)
+
+
+def test_py27_scope_is_not_empty() -> None:
+    """The guard must never pass by scanning nothing (or the wrong tree)."""
+    for root in PY27_ROOTS:
+        assert root.is_dir(), f"missing py2.7 layer: {root}"
+    files = _source_files()
+    assert len(files) > 5, f"suspiciously few py2.7 files: {files}"
 
 
 @pytest.mark.parametrize(("pattern", "label"), PY3_ONLY)

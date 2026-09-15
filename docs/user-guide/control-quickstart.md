@@ -36,9 +36,57 @@ uirapuru_control run --config examples/uirapuru_control.toml --dry-run
   `uirapuru_control.config` (sections `control`, `scheduler`, `launcher`,
   `metrics`, `telemetry`). See `examples/uirapuru_control.toml`.
 - **Observation plan** (`--plan`): the single source for a whole session —
-  hosts, SKARAB devices (bitstream/registers) and the observation series.
-  See `examples/observation.toml` (parsed by
+  hosts, SKARAB devices (bitstream/registers), the session, the SDHDF
+  metadata and the observation series. See `examples/observation.toml` or
+  the annotated `notebooks/observation_example/observation.toml` (parsed by
   `uirapuru_control.domain.plan`).
+
+### Session, stream source and calibration mode
+
+The plan carries the three things that decide *what* is produced:
+
+- `[session]` — `name` and optional `output_dir`. **One SDHDF file per
+  session** (`<output_dir>/<name>.hdf`): every observation of the series
+  appends to it, so a calibration pass and the sky pass that follows it land
+  in the same file.
+- per-device `source` — `"bram"` (the controller pushes the frames itself) or
+  `"spead"` (a true SPEAD-64-48 stream: the orchestrator then runs **three**
+  children — controller → `uirapuru-acquire` receiver → recorder). In `spead`
+  mode you also set `spead_port` (default `9999`) and `stream_transport`
+  (`"udp"`, the real one, or `"unix"` for a loopback socket).
+- per-observation `mode` — `"sky"` fills `astronomy_data`; `"hot"`,
+  `"warm"` and `"cold"` are calibrator loads: their spectra go to
+  `calibrator_data` **in the same file**, `primary_header.CALIBRATION_MODE`
+  becomes `ON` and the load name is written in the `metadata/history`. The
+  registration on the catalog is forced (a session is one catalog row).
+
+```toml
+# --- observation plan (observation.toml) -------------------------------------
+[session]
+name = "uirapuru_first_light"
+output_dir = "products"
+
+[devices.skarab_01]
+source = "spead"            # "bram" | "spead"
+spead_port = 9999
+stream_transport = "udp"    # "udp" | "unix"
+
+[[observations]]
+id = "01"                   # required (the device defaults to skarab_01)
+name = "obs_01_sky"
+duration_s = 120.0
+mode = "sky"                # "sky" | "hot" | "warm" | "cold"
+
+[[observations]]
+id = "02"
+name = "obs_02_hot"
+duration_s = 60.0
+mode = "hot"                # appended to the same SDHDF file
+```
+
+If the plan has no `[metadata]` block, the SDHDF groups come from the
+`--metadata` JSON passed to `uirapuru_control run`; when the block is
+present it wins, and no JSON file is needed.
 
 ```toml
 # --- control settings (control.toml) -----------------------------------------
@@ -107,9 +155,17 @@ uirapuru_control status --config control.toml --abort  # recover interrupted
 ## What the control plane produces
 
 - A valid **SDHDF** file (`bingo-1.0`) via `uirapuru_record`, with a
-  `metadata/history` line per flushed chunk.
+  `metadata/history` line per flushed chunk — one file per session, holding
+  `astronomy_data` (sky) and `calibrator_data` (hot/warm/cold) together.
 - A **catalog** entry (SQLite/PostgreSQL) registered when the file closes.
 - Monitor telemetry at `GET http://<metrics.host>:<metrics.port>/status`.
+
+Under `--simulate` the loopback chain also has a **fake SKARAB**: the
+controller loads the bitstream on a simulated board and either pushes frames
+itself (`source = "bram"`) or emits a real INAF **SPEAD-64-48** stream that
+`uirapuru-acquire` decodes (`source = "spead"`). A complete worked example —
+session, stream, file inspection, waterfall — is the notebook
+`notebooks/01_E2E_BINGO_SDHDF.ipynb`.
 
 Full lifecycle details and phase history: `.promps/skarab_control.md`
 (phases 1–7) and the field runbook:

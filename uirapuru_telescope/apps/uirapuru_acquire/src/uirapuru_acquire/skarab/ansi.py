@@ -1,4 +1,4 @@
-"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/ansi.py
+"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/skarab/ansi.py
 
 ANSI color helpers used to report SKARAB status and properties read from the
 board. Falls back to plain text when colors are disabled.

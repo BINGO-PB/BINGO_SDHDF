@@ -1,4 +1,4 @@
-"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/application/acquire.py
+"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/skarab/application/acquire.py
 
 The acquisition flow: connect to the SKARAB, load the FPG, apply initial
 values, report status/properties, then stream data frames to the recording
@@ -13,7 +13,7 @@ concrete adapters (real casperfpga or simulated) are selected at the CLI.
 
 import time
 
-from uirapuru_acquire import ansi
+from uirapuru_acquire.skarab import ansi
 
 _POLL = 0.05
 
@@ -50,12 +50,18 @@ class AcquisitionFlow(object):
         status = self._controller.read_status()
         self._report(properties, status)
 
-        self._source.open(source_port)
-        self._stream.open(target_host, target_port)
+        if self._source is not None:
+            self._source.open(source_port)
+        if self._stream is not None:
+            self._stream.open(target_host, target_port)
 
         self._controller.start()
-        self._logger.info("acquisition started; streaming to %s:%s",
-                          target_host, target_port)
+        if self._source is None:
+            # real board in SPEAD mode: the data never passes through here
+            self._logger.info("acquisition started; the board streams SPEAD itself")
+        else:
+            self._logger.info("acquisition started; streaming to %s:%s",
+                              target_host, target_port)
 
         deadline = None
         if duration:
@@ -66,14 +72,19 @@ class AcquisitionFlow(object):
                     break
                 if deadline is not None and time.time() >= deadline:
                     break
+                if self._source is None:
+                    time.sleep(_POLL)
+                    continue
                 frame = self._source.receive(_POLL)
                 if frame is not None:
                     self._stream.send(frame)
                     self.sent += 1
         finally:
             self._controller.stop()
-            self._stream.close()
-            self._source.close()
+            if self._stream is not None:
+                self._stream.close()
+            if self._source is not None:
+                self._source.close()
             self._logger.info("acquisition stopped; %d frames streamed", self.sent)
         return self.sent
 

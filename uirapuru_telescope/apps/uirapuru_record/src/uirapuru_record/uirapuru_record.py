@@ -47,6 +47,7 @@ DEFAULTS = {
         "bands": 1,
         "db_url": None,
         "observer": None,
+        "calibration_mode": "sky",
         "transport": "udp",
         "unix_socket": "",
         "flush_interval": None,
@@ -84,6 +85,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--beams", type=int, help="Number of beam instances")
     parser.add_argument("--bands", type=int, help="Number of band instances")
     parser.add_argument("--observer", help="Observer name (default: OS user)")
+    parser.add_argument(
+        "--calibration-mode",
+        choices=["sky", "hot", "warm", "cold"],
+        help="Observation load: sky -> astronomy data, hot/warm/cold -> calibrator data",
+    )
     parser.add_argument("--log-dir", help="Log directory (default /var/log/uirapuru)")
     return parser
 
@@ -114,6 +120,7 @@ def main(argv: list[str] | None = None) -> int:
         "bands",
         "db_url",
         "observer",
+        "calibration_mode",
         "transport",
         "unix_socket",
         "flush_interval",
@@ -132,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
 
     log = None
     try:
-        from uirapuru_acquire.logger import build_logger
+        from uirapuru_acquire.skarab.logger import build_logger
 
         log_dir = str(cfg.get("log_dir") or "/var/log/uirapuru")
         log = build_logger("uirapuru_record", log_dir=log_dir)
@@ -154,6 +161,7 @@ def main(argv: list[str] | None = None) -> int:
         bands=int(cfg.get("bands") or 1),
         registry=registry,
         observer=observer,
+        calibration_mode=str(cfg.get("calibration_mode") or "sky"),
         flush_interval=int(cfg["flush_interval"]) if cfg.get("flush_interval") else None,
         compression=str(cfg["compression"]) if cfg.get("compression") else None,
         log=log,

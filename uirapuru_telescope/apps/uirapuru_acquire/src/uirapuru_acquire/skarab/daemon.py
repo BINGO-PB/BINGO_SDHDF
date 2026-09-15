@@ -1,4 +1,4 @@
-"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/daemon.py
+"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/skarab/daemon.py
 
 Background-daemon helper for ``--daemon``: double-fork, detach from the
 controlling terminal and redirect stdio to ``/dev/null``.

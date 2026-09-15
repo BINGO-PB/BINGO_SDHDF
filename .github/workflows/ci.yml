@@ -38,7 +38,11 @@ jobs:
           -name "*.py" -print0 | xargs -0 python tools/check_module_header.py
 
       - name: Type check (mypy)
-        run: mypy src bingo_sdhdf_files/src bingo_sdhdf_catalog/src uirapuru_telescope/apps/uirapuru_control/src
+        run: >
+          mypy src bingo_sdhdf_files/src bingo_sdhdf_catalog/src
+          uirapuru_telescope/apps/uirapuru_control/src
+          uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/receiver
+          uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/uirapuru_acquire.py
 
   test:
     name: test (Python ${{ matrix.python-version }})
@@ -152,7 +156,7 @@ jobs:
           - name: uirapuru-acquire
             path: uirapuru_telescope/apps/uirapuru_acquire
             wheel: uirapuru_acquire-0.1.0-py3-none-any.whl
-            contains: uirapuru_acquire/uirapuru_acquire.py
+            contains: uirapuru_acquire/skarab/uirapuru_skarab_control.py
           - name: uirapuru-control
             path: uirapuru_telescope/apps/uirapuru_control
             wheel: uirapuru_control-0.1.0-py3-none-any.whl

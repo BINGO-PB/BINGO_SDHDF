@@ -10,9 +10,10 @@ decodable frames (mirroring the PERALEX tutorial).
 from __future__ import annotations
 
 import numpy as np
-from uirapuru_acquire.adapters.bram_source import BramFrameSource
-from uirapuru_acquire.adapters.fake_skarab import FakeSkarabController
+
 from uirapuru_acquire.frame import unpack_frame
+from uirapuru_acquire.skarab.adapters.bram_source import BramFrameSource
+from uirapuru_acquire.skarab.adapters.fake_skarab import FakeSkarabController
 
 
 def test_bram_source_emits_decodable_frames() -> None:

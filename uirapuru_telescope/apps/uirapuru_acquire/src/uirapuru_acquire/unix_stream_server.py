@@ -1,4 +1,4 @@
-"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/adapters/unix_stream_server.py
+"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/unix_stream_server.py
 
 Unix-socket streaming server (AF_UNIX datagram) for same-machine streaming to
 the recording client — an alternative to the UDP transport.

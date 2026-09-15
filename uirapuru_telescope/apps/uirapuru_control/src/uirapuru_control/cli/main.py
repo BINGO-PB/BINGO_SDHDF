@@ -84,8 +84,13 @@ def _run_plan(
         message = "plan has no observations"
         typer.echo(message)
         return 1
-    base = (output_dir or Path.cwd()).resolve()
+    session_dir = plan_obj.session.output_dir
+    base = output_dir or (Path(session_dir) if session_dir else None)
+    base = (base or Path.cwd()).resolve()
     base.mkdir(parents=True, exist_ok=True)
+    # one SDHDF file per session: the sky pass creates it, the calibration
+    # passes append their calibrator data to the same file
+    session_output = base / f"{plan_obj.session.name}.hdf"
 
     stack = build_control_stack(settings, db_url=db_url, simulate=simulate)
     context = _RunContext()
@@ -132,7 +137,7 @@ def _run_plan(
         for request in requests:
             if context.stop_requested:
                 break
-            output = base / f"{request.name}.hdf"
+            output = session_output
             metadata = build_observation_metadata(request)
             spec = build_acquisition_spec(request, output_path=str(output), metadata=metadata)
             result = scheduler.run_observation(request, spec)

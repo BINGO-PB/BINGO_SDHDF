@@ -17,6 +17,7 @@ import getpass
 import json
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 from uirapuru_control.domain.models import AcquisitionSpec, ObservationRequest
 
@@ -24,6 +25,10 @@ from uirapuru_control.domain.models import AcquisitionSpec, ObservationRequest
 # by ``python -m <module>`` decouples the launcher from any filesystem layout.
 RECORD_MODULE = "uirapuru_record.uirapuru_record"
 ORCHESTRATOR_MODULE = "uirapuru_orchestrator.uirapuru_orchestrator"
+
+#: observation modes that record into ``calibrator_data`` instead of
+#: ``astronomy_data``
+_CALIBRATION_LOADS = ("hot", "warm", "cold")
 
 
 def payload_sections(spec: AcquisitionSpec) -> dict[str, dict[str, object]]:
@@ -145,6 +150,8 @@ def build_orchestrator_args(
     if spec.duration_s and spec.duration_s > 0:
         args += ["--duration", str(spec.duration_s)]
     args += ["--nchannels", str(spec.nchannels)]
+    args += ["--spead-port", str(spec.spead_port)]
+    args += ["--calibration-mode", spec.calibration_mode]
     if spec.flush_interval is not None:
         args += ["--flush-interval", str(spec.flush_interval)]
     if spec.compression:
@@ -160,6 +167,19 @@ def build_orchestrator_args(
     return args
 
 
+def _with_calibration(metadata: Mapping[str, Any], calibration_mode: str) -> dict[str, Any]:
+    """Return a copy of ``metadata`` with ``observation.CALIBRATION_MODE`` set."""
+    result: dict[str, Any] = {
+        key: dict(value) if isinstance(value, dict) else value for key, value in metadata.items()
+    }
+    observation = result.get("observation")
+    if not isinstance(observation, dict):
+        observation = {}
+        result["observation"] = observation
+    observation["CALIBRATION_MODE"] = "ON" if calibration_mode in _CALIBRATION_LOADS else "OFF"
+    return result
+
+
 def build_observation_metadata(request: ObservationRequest) -> dict[str, object]:
     """Derive a minimal SDHDF observation-metadata template from a request.
 
@@ -172,28 +192,31 @@ def build_observation_metadata(request: ObservationRequest) -> dict[str, object]
     """
     source = dict(request.metadata or {})
     if "project" in source or "observation" in source:
-        return source
+        return _with_calibration(source, request.calibration_mode)
     device = source.get("device")
     device_info = device if isinstance(device, dict) else {}
     operator = getpass.getuser()
-    return {
-        "project": {"REAL_USER": operator, "PROJECT_NAME": "Uirapuru First Light"},
-        "observation": {
-            "OBSERVER": operator,
-            "OBSERVATION_TYPE": "SCAN",
-            "UTC_START": "None",
+    return _with_calibration(
+        {
+            "project": {"REAL_USER": operator, "PROJECT_NAME": "Uirapuru First Light"},
+            "observation": {
+                "OBSERVER": operator,
+                "OBSERVATION_TYPE": "SCAN",
+                "UTC_START": "None",
+            },
+            "instrument": {
+                "NAME": "backend-01",
+                "MODEL": "Skarab",
+                "BITSTREAM_NAME": request.skarab.fpg or str(device_info.get("bitstream", "")),
+                "CONNECTION_TYPE": str(device_info.get("data_port", "40GbE")),
+            },
+            "receiver": {"RECEIVER_NAME": "UIRAPURU_REC_01", "DIAGRAM_FILE": "None"},
+            "telescope": {"TELESCOPE_TYPE": "transit"},
+            "beam": {"LABEL": "beam_0", "ALT": 0.0, "AZ": 0.0},
+            "band": {"LABEL": "band_0", "NUMBER_OF_CHANNELS": request.nchannels},
         },
-        "instrument": {
-            "NAME": "backend-01",
-            "MODEL": "Skarab",
-            "BITSTREAM_NAME": request.skarab.fpg or str(device_info.get("bitstream", "")),
-            "CONNECTION_TYPE": str(device_info.get("data_port", "40GbE")),
-        },
-        "receiver": {"RECEIVER_NAME": "UIRAPURU_REC_01", "DIAGRAM_FILE": "None"},
-        "telescope": {"TELESCOPE_TYPE": "transit"},
-        "beam": {"LABEL": "beam_0", "ALT": 0.0, "AZ": 0.0},
-        "band": {"LABEL": "band_0", "NUMBER_OF_CHANNELS": request.nchannels},
-    }
+        request.calibration_mode,
+    )
 
 
 def write_metadata(spec: AcquisitionSpec, output_path: Path) -> Path:

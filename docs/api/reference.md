@@ -146,3 +146,32 @@ telemetry, HTTP metrics, JSON state store, rotating logger) and exposes the
 ::: uirapuru_control.adapters.logger
 ::: uirapuru_control.adapters.daemon
 ::: uirapuru_control.adapters.unix_telemetry
+
+# Uirapuru Acquire — `uirapuru_acquire`
+
+The acquisition software of the Uirapuru telescope, in two layers: the
+**SKARAB side** (`uirapuru_acquire.skarab`, written in the Python 2.7 + 3.x
+common subset because it runs from a conda Python 2.7 environment on the
+acquisition machine) and the **receiver** (`uirapuru_acquire.receiver`, plain
+Python 3). The modules shared by both layers live at the package top level.
+
+## Receiver (Python 3)
+
+## SPEAD reception
+
+::: uirapuru_acquire.receiver.spead_source
+
+## SKARAB side (Python 2.7 subset)
+
+## Data sources and stream emitters
+
+::: uirapuru_acquire.skarab.adapters.bram_source
+::: uirapuru_acquire.skarab.adapters.fake_skarab
+::: uirapuru_acquire.skarab.adapters.spead_stream_server
+
+## Shared wire format and transports
+
+::: uirapuru_acquire.frame
+::: uirapuru_acquire.ports
+::: uirapuru_acquire.udp_stream_server
+::: uirapuru_acquire.unix_stream_server

@@ -86,7 +86,7 @@ like `sdhdf_27`); the recorder runs under Python ≥ 3.12 on the same machine.
 | A1 | Decoupled app(s) in the same workspace | ✅ Delivered (skeleton) | `uirapuru_acquire/`, `uirapuru_record/`, `uirapuru_orchestrator/` |
 | A2 | Python 2.7 in a conda env (controller) | 🚧 Written in py2.7+py3 subset; conda py2.7 env to be created | `uirapuru_acquire/` (+ `tests/acquire/test_py27_syntax.py` guard) |
 | A3 | Starting point = `Observations/Uirapuru_24h_31082026/inpe_decimation8_1k.py` | ✅ Reference kept | `Observations/Uirapuru_24h_31082026/` |
-| A4 | CLI `uirapuru_acquire.py`; TOML or CLI params; `--daemon`; logger → stdout + `/var/log/uirapuru/` | ✅ Delivered (skeleton) | `uirapuru_acquire/uirapuru_acquire.py`, `config.py`, `daemon.py`, `logger.py` |
+| A4 | CLI `uirapuru-skarab-control`; TOML or CLI params; `--daemon`; logger → stdout + `/var/log/uirapuru/` | ✅ Delivered (skeleton) | `uirapuru_acquire/skarab/uirapuru_acquire.py`, `skarab/config.py`, `skarab/daemon.py`, `skarab/logger.py` |
 | A5 | Load FPG on SKARAB, initial values, status/properties with ANSI colors; start/stop acquisition | ✅ Delivered (skeleton) | `uirapuru_acquire/application/acquire.py`, `adapters/casperfpga_adapter.py`, `adapters/fake_skarab.py`, `ansi.py` |
 | A6 | Data via UDP SPEAD CASPER | 🚧 Socket receiver in place; real SPEAD parser is an adapter swap | `uirapuru_acquire/adapters/spead_receiver.py`, `frame.py` |
 | A7 | UDP/ZMQ server with big buffer streaming to a client (py3.12, same machine) | ✅ Delivered (UDP with 16 MiB send / 64 MiB receive buffers) | `uirapuru_acquire/adapters/udp_stream_server.py`, `uirapuru_record/adapters/udp_receiver.py` |

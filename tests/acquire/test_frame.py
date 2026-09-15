@@ -11,8 +11,9 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from uirapuru_acquire.frame import FRAME_HEADER_SIZE, pack_frame, unpack_frame
 from uirapuru_record.frame import unpack_frame as record_unpack
+
+from uirapuru_acquire.frame import FRAME_HEADER_SIZE, pack_frame, unpack_frame
 
 
 def test_pack_unpack_roundtrip() -> None:

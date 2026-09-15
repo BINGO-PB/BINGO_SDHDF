@@ -1,4 +1,4 @@
-"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/config.py
+"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/skarab/config.py
 
 Configuration for the acquisition controller: a small TOML-subset parser
 (Python 2.7 compatible) plus a merge helper (defaults -> file -> overrides).

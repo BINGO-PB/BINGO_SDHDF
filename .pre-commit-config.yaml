@@ -20,7 +20,7 @@ repos:
           - "itsdangerous>=2.2"
           - "python-multipart>=0.0.12"
         args: ["--config-file=pyproject.toml"]
-        files: ^(src|bingo_sdhdf_files/src|bingo_sdhdf_catalog/src|uirapuru_telescope/apps/uirapuru_control/src)/
+        files: ^(src|bingo_sdhdf_files/src|bingo_sdhdf_catalog/src|uirapuru_telescope/apps/uirapuru_control/src|uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/(receiver/|uirapuru_acquire\.py$))/
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.6.0
     hooks:

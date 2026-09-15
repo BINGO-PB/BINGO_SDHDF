@@ -19,6 +19,7 @@ site/
 
 # Notebook runtime outputs
 notebooks/_stream_data/
+notebooks/_e2e_data/
 
 # Editors / OS
 .vscode/

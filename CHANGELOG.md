@@ -6,7 +6,46 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Uirapuru acquisition over real SPEAD (INAF / SPEAD-64-48, 2026-09-15).**
+  The acquisition chain now carries a genuine SPEAD stream instead of
+  synthetic in-process frames:
+  - `uirapuru_acquire` was split in two layers: `skarab/` (the SKARAB control,
+    FPG loading and stream emission — the **only** part that runs from the
+    conda Python 2.7 environment) and `receiver/` (the Python 3 SPEAD receiver,
+    which never needs the restricted environment), plus two consoles:
+    `uirapuru-skarab-control` and `uirapuru-acquire`.
+  - new `SpeadStreamServer` emits the INAF item map (heap counter/length,
+    payload offset/length as 48-bit immediates, timestamp/centre frequency/
+    integration time/sync/clock, and the `0x1800` payload pointer) with
+    `spead2.Flavour(4, 64, 48, 0)` — byte-identical to the captured reference
+    header `0x530402060000000b`;
+  - new `SpeadFrameSource` decodes that stream (`ItemGroup` declared locally,
+    ring buffer, per-chunk batching, statistics, incomplete heaps dropped) and
+    republishes `URPU` frames downstream;
+  - the orchestrator now starts **three** children (control → receiver →
+    recorder), or two in the `bram` mode where the controller streams directly.
+- **Session plans with calibration mode (2026-09-15).** `observation.toml`
+  gained a `[session]` (one SDHDF file per session), per-device
+  `source`/`spead_port`/`stream_transport`, a per-observation
+  `mode = "sky" | "hot" | "warm" | "cold"` and a `[metadata]` block carrying
+  the SDHDF groups (no external metadata JSON). `sky` fills `astronomy_data`;
+  `hot`/`warm`/`cold` append `calibrator_data` **to the same file**, flip
+  `primary_header.CALIBRATION_MODE` and record the load in the history.
+- **`01_E2E_BINGO_SDHDF.ipynb`**: driven only by `notebooks/observation_example/`,
+  it runs the whole session (durations read from the TOML), shows the catalog
+  registration, the file structure/metadata, the validation report and the
+  waterfall (drifting line vs. flat hot load).
+
 ### Changed
+
+- The control launchers now **pump the subprocess output into the control
+  logs** (it used to be discarded), so the fake board, the receiver and the
+  recorder are visible while a session runs.
+- The simulated board produces a drift-scan waterfall (bandpass + noise + a
+  drifting line; calibration loads raise the continuum and drop the line).
+- `spead2` and `matplotlib` were added to the `dev` extra.
 
 - **BINGO v1.0 schema review applied (2026-09-14, ADR-0009).** The reviewed
   contract is now generated into `schemas/bingo_sdhdf_v1.0.json`: **1 band by

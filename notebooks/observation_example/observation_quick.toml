@@ -1,0 +1,40 @@
+# Short variant of observation.toml for iterating on the notebook without
+# waiting for the full 2 min + 1 min session. Same structure, tiny durations
+# and no [metadata] block (the recorder then synthesizes a minimal template).
+#
+#   uirapuru_control run --plan notebooks/observation_example/observation_quick.toml --simulate
+
+version = "1.0"
+
+[session]
+name = "uirapuru_quick"
+output_dir = "notebooks/_e2e_data"
+
+[hosts.skarab_controller]
+ip = "127.0.0.1"
+protocol = "local"
+
+[devices.skarab_01]
+source = "spead"
+spead_port = 9999
+stream_transport = "udp"
+bitstream = "inpe_decimation8_1k_fix.fpg"
+
+[devices.skarab_01.controller_parameters]
+acc_len = 366210
+fft_shift = 1023
+shift = 0
+
+[[observations]]
+id = "01"
+name = "uirapuru_quick_sky"
+mode = "sky"
+duration_s = 12.0
+description = "Quick sky pass"
+
+[[observations]]
+id = "02"
+name = "uirapuru_quick_hot"
+mode = "hot"
+duration_s = 6.0
+description = "Quick hot-load calibration"

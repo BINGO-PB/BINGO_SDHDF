@@ -1,4 +1,4 @@
-"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/adapters/bram_source.py
+"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/skarab/adapters/bram_source.py
 
 BRAM frame source: reads spectra from the SKARAB BRAM registers (poll mode,
 mirroring the PERALEX tutorial) instead of receiving SPEAD packets.

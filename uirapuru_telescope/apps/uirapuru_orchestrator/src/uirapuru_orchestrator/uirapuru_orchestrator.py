@@ -25,7 +25,10 @@ import threading
 
 from uirapuru_orchestrator.orchestrator import Orchestrator
 
-# children are launched as installed modules (uv workspace members)
+# children are launched as installed modules (uv workspace members).
+# ``uirapuru_acquire`` is the Python 3 SPEAD receiver; the SKARAB control app is
+# the only child that may need a Python 2.7 interpreter on real hardware.
+_CONTROL_MODULE = "uirapuru_acquire.skarab.uirapuru_skarab_control"
 _ACQUIRE_MODULE = "uirapuru_acquire.uirapuru_acquire"
 _RECORD_MODULE = "uirapuru_record.uirapuru_record"
 
@@ -38,6 +41,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output", required=True, help="Output SDHDF file path")
     parser.add_argument("--metadata", required=True, help="Observation-metadata JSON template")
     parser.add_argument("--bind-port", type=int, default=9000, help="UDP port for the data stream")
+    parser.add_argument(
+        "--spead-port", type=int, default=9999, help="UDP port of the INAF SPEAD stream"
+    )
     parser.add_argument("--db-url", help="Database URL for catalog registration")
     parser.add_argument("--no-register", action="store_true", help="Do not register in the catalog")
     parser.add_argument(
@@ -49,12 +55,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--acquire-python",
         default=sys.executable,
-        help="Python interpreter for uirapuru_acquire (e.g. conda py2.7)",
+        help="Python interpreter for the SKARAB control app (e.g. conda py2.7)",
     )
     parser.add_argument(
         "--record-python", default=sys.executable, help="Python interpreter for uirapuru_record"
     )
     parser.add_argument("--nchannels", type=int, default=1024, help="Number of spectrum channels")
+    parser.add_argument("--n-pols", type=int, default=2, help="Polarisations in the SPEAD payload")
+    parser.add_argument(
+        "--calibration-mode",
+        choices=["sky", "hot", "warm", "cold"],
+        default="sky",
+        help="Observation load: sky -> astronomy data, hot/warm/cold -> calibrator data",
+    )
     parser.add_argument(
         "--mode",
         choices=["bram", "spead"],
@@ -97,6 +110,8 @@ def main(argv: list[str] | None = None) -> int:
         str(args.duration + 2.0),
         "--nchannels",
         str(args.nchannels),
+        "--calibration-mode",
+        args.calibration_mode,
     ]
     if args.transport == "unix":
         record_cmd += ["--transport", "unix", "--unix-socket", args.unix_socket]
@@ -107,25 +122,69 @@ def main(argv: list[str] | None = None) -> int:
     if args.db_url and not args.no_register:
         record_cmd += ["--db-url", args.db_url]
 
-    acquire_cmd = [
+    control_cmd = [
         args.acquire_python,
         "-m",
-        _ACQUIRE_MODULE,
-        "--output-host",
-        "127.0.0.1",
-        "--output-port",
-        str(args.bind_port),
+        _CONTROL_MODULE,
+        "--mode",
+        args.mode,
         "--duration",
         str(args.duration),
         "--nchannels",
         str(args.nchannels),
+        "--n-pols",
+        str(args.n_pols),
+        # the simulated board mimics the load being observed
+        "--calibration-mode",
+        args.calibration_mode,
     ]
-    if args.mode != "spead":
-        acquire_cmd += ["--mode", args.mode]
-    if args.transport == "unix":
-        acquire_cmd += ["--transport", "unix", "--unix-socket", args.unix_socket]
+    if args.mode == "spead":
+        # the board (or the fake board) emits SPEAD straight to the receiver
+        control_cmd += [
+            "--stream",
+            "spead",
+            "--output-host",
+            "127.0.0.1",
+            "--output-port",
+            str(args.spead_port),
+        ]
+    else:
+        # register polling happens here and goes out as URPU frames
+        control_cmd += [
+            "--stream",
+            "urpu",
+            "--output-host",
+            "127.0.0.1",
+            "--output-port",
+            str(args.bind_port),
+        ]
+        if args.transport == "unix":
+            control_cmd += ["--transport", "unix", "--unix-socket", args.unix_socket]
     if args.simulate:
-        acquire_cmd += ["--simulate"]
+        control_cmd += ["--simulate"]
+
+    acquire_cmd = None
+    if args.mode == "spead":
+        acquire_cmd = [
+            args.record_python,
+            "-m",
+            _ACQUIRE_MODULE,
+            "--spead-port",
+            str(args.spead_port),
+            "--output-host",
+            "127.0.0.1",
+            "--output-port",
+            str(args.bind_port),
+            # the receiver stays up a bit longer than the emitter
+            "--duration",
+            str(args.duration + 1.0),
+            "--nchannels",
+            str(args.nchannels),
+            "--n-pols",
+            str(args.n_pols),
+        ]
+        if args.transport == "unix":
+            acquire_cmd += ["--transport", "unix", "--unix-socket", args.unix_socket]
 
     stop_event = threading.Event()
 
@@ -135,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGTERM, on_signal)
     signal.signal(signal.SIGINT, on_signal)
 
-    orchestrator = Orchestrator(record_cmd, acquire_cmd)
+    orchestrator = Orchestrator(record_cmd, acquire_cmd, control_cmd)
     return orchestrator.run(duration=args.duration + 2.0, stop_event=stop_event)
 
 

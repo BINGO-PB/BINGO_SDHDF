@@ -36,6 +36,10 @@ dev = [
     "mypy>=1.10",
     "pre-commit>=3.7",
     "httpx>=0.27",  # starlette TestClient (catalog GUI tests)
+    # SPEAD transport of the Uirapuru acquisition chain (sender + receiver)
+    "spead2>=4",
+    # waterfall display in the notebooks
+    "matplotlib>=3.8",
 ]
 docs = [
     "mkdocs>=1.6",
@@ -72,18 +76,25 @@ src = [
     "bingo_sdhdf_files/src",
     "bingo_sdhdf_catalog/src",
     "uirapuru_telescope/apps/uirapuru_control/src",
+    "uirapuru_telescope/apps/uirapuru_acquire/src",
 ]
 target-version = "py310"
-# sdhdf_27, uirapuru_acquire and the Observations/ scripts are the frozen
-# Python 2.7-compatible legacy / hardware-tutorial lines: they deliberately
-# avoid f-strings/annotations that ruff's UP rules would demand. docs/,
+# sdhdf_27, the SKARAB-side layer of uirapuru_acquire and the Observations/
+# scripts are the frozen Python 2.7-compatible legacy / hardware lines: they
+# deliberately avoid f-strings/annotations that ruff's UP rules would demand.
+# The rest of uirapuru_acquire (the Python 3 receiver) *is* linted. docs/,
 # slides/ and notebooks/ hold markdown prose (Jupyter cells) with illustrative
 # code (not engine source) and are intentionally excluded so ruff's
 # notebook/markdown linting and formatting (newer than the pinned pre-commit
 # ruff) do not fight hand-written examples.
 extend-exclude = [
     "sdhdf_27",
-    "uirapuru_telescope/apps/uirapuru_acquire",
+    "uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/skarab",
+    # shared modules kept in the py2.7 common subset (imported by skarab/)
+    "uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/frame.py",
+    "uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/ports.py",
+    "uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/udp_stream_server.py",
+    "uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/unix_stream_server.py",
     "Observations",
     "docs",
     "slides",
@@ -104,10 +115,18 @@ select = ["E", "F", "I", "UP", "B", "N", "G"]
 python_version = "3.12"
 strict = true
 packages = ["bingo_sdhdf", "bingo_sdhdf_files", "bingo_sdhdf_catalog"]
-mypy_path = "src:bingo_sdhdf_files/src:bingo_sdhdf_catalog/src:uirapuru_telescope/apps/uirapuru_control/src"
+mypy_path = "src:bingo_sdhdf_files/src:bingo_sdhdf_catalog/src:uirapuru_telescope/apps/uirapuru_control/src:uirapuru_telescope/apps/uirapuru_acquire/src"
 
 # numpy's bundled stubs (>= 2.1) use PEP 695 ``type`` statements, which mypy
 # can only parse when targeting Python 3.12 — see python_version above.
 [[tool.mypy.overrides]]
-module = ["h5py.*", "netCDF4.*", "mpi4py.*", "hdf5plugin.*"]
+module = ["h5py.*", "netCDF4.*", "mpi4py.*", "hdf5plugin.*", "spead2.*"]
 ignore_missing_imports = true
+
+# The Python 3 receiver of uirapuru_acquire calls the modules shared with the
+# Python 2.7 SKARAB layer (``frame``/``ports``), which are intentionally
+# untyped — keep strict checks but allow those untyped calls.
+[[tool.mypy.overrides]]
+module = ["uirapuru_acquire.*", "uirapuru_acquire"]
+disallow_untyped_calls = false
+disallow_untyped_defs = false

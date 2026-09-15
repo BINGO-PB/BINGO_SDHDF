@@ -1,4 +1,4 @@
-"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/adapters/casperfpga_adapter.py
+"""uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/skarab/adapters/casperfpga_adapter.py
 
 Real SKARAB controller adapter built on the CASPER ``casperfpga`` library.
 ``casperfpga`` is imported lazily so the package is importable (and testable)

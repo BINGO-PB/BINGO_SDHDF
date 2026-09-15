@@ -10,9 +10,10 @@ controller over the ``--transport unix`` path.
 from __future__ import annotations
 
 import numpy as np
-from uirapuru_acquire.adapters.unix_stream_server import UnixStreamServer
-from uirapuru_acquire.frame import pack_frame
 from uirapuru_record.adapters.unix_receiver import UnixStreamReceiver
+
+from uirapuru_acquire.frame import pack_frame
+from uirapuru_acquire.unix_stream_server import UnixStreamServer
 
 
 def test_unix_receiver_decodes_frames(tmp_path) -> None:

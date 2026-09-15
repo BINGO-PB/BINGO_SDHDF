@@ -8,7 +8,7 @@ ANSI color helpers (disabled -> plain text).
 
 from __future__ import annotations
 
-from uirapuru_acquire import ansi
+from uirapuru_acquire.skarab import ansi
 
 
 def test_colorize_disabled_returns_plain() -> None:

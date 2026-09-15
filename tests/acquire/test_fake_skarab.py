@@ -8,8 +8,8 @@ Simulated SKARAB controller and frame source used in ``--simulate`` mode.
 
 from __future__ import annotations
 
-from uirapuru_acquire.adapters.fake_skarab import FakeFrameSource, FakeSkarabController
 from uirapuru_acquire.frame import unpack_frame
+from uirapuru_acquire.skarab.adapters.fake_skarab import FakeFrameSource, FakeSkarabController
 
 
 def test_controller_lifecycle() -> None:
