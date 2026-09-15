@@ -35,6 +35,8 @@ notebooks/_e2e_data/
 # Legacy real-data fixture (423 MiB, out of scope): not versioned, see
 # data/README.md for how to obtain it.
 data/*.hdf
+# Artifact written by sdhdf_27/_selftest.py in the current directory
+_sdhdf27_selftest.hdf
 
 # Xilinx / tooling temporary artifacts
 .Xil/
