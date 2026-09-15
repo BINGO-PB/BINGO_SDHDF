@@ -45,6 +45,8 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "h5py", specifier = ">=3.10" },
+    { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27" },
+    { name = "matplotlib", marker = "extra == 'dev'", specifier = ">=3.8" },
     { name = "mkdocs", marker = "extra == 'docs'", specifier = ">=1.6" },
     { name = "mkdocs-material", marker = "extra == 'docs'", specifier = ">=9.5" },
     { name = "mkdocstrings", extras = ["python"], marker = "extra == 'docs'", specifier = ">=0.26" },
@@ -55,6 +57,7 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=5.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
+    { name = "spead2", marker = "extra == 'dev'", specifier = ">=4" },
 ]
 provides-extras = ["netcdf", "dev", "docs"]
 
@@ -529,6 +532,30 @@ wheels = [
 ]
 
 [[package]]
+name = "spead2"
+version = "4.5.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/9d/78/21d604339b5a40bdcedf337c74513ba433002ca1767f828799eaa302b517/spead2-4.5.0.tar.gz", hash = "sha256:b69688be5e9fdd3a8a621517c4eaec8527493c7d70ce117ab4fb93b1c303a506", size = 2593961, upload-time = "2026-09-07T07:06:11.966Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a5/64/9a0cafe4b540d4b61df771f67fc282ac262b9351f66c97e30f19a54d8d3a/spead2-4.5.0-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:56b9a6260f914149602418708f3994e98829a2e30f4ab8986986acbaf9b6c3ca", size = 719171, upload-time = "2026-09-07T07:05:31.134Z" },
+    { url = "https://files.pythonhosted.org/packages/1a/e6/d108a57831c752add7df0546d88d3d43e633bbf1d23766a7c33be875d7ba/spead2-4.5.0-cp311-cp311-manylinux_2_28_aarch64.whl", hash = "sha256:b2c804bd94ca411e6e1bd2bdec158b23843d47da983c0fa269519a447453f560", size = 904400, upload-time = "2026-09-07T07:05:33.662Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/b4/cb0078f3bc8b2207e98f5105ef2c075998ea8bf6fc16f0372e8537599726/spead2-4.5.0-cp311-cp311-manylinux_2_28_x86_64.whl", hash = "sha256:578e9fa2d88dbe6c238854f8211bc8849acd1055aa9e0e663eeca32d17a8073c", size = 983951, upload-time = "2026-09-07T07:05:39.149Z" },
+    { url = "https://files.pythonhosted.org/packages/f9/fa/29036f0a5d2766b62898bdec045ec52f52ab770483ca1e96a97cab174b92/spead2-4.5.0-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:af886090a589144d1f4fea95e6b7c641b041064719728b906b630a67ece98ec3", size = 721602, upload-time = "2026-09-07T07:05:41.719Z" },
+    { url = "https://files.pythonhosted.org/packages/46/ad/8602ed4d55a1edadbceab5c6a85e0d812fea56b583cc891b8df94eeed294/spead2-4.5.0-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:45433d5872efb015a3de2045918ed54847fcc7d2911db318dce48437b47cd064", size = 907935, upload-time = "2026-09-07T07:05:44.651Z" },
+    { url = "https://files.pythonhosted.org/packages/3c/67/5ec41eac4ba83ccdf99d4b129e1f6f9f859b466749c68522e50306d10fd5/spead2-4.5.0-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:0a3af44f12919155619000a5fbd73a077c2afba8610057dc5d71cddea704c9f9", size = 989791, upload-time = "2026-09-07T07:05:48.162Z" },
+    { url = "https://files.pythonhosted.org/packages/5a/55/b5468834ec99bd629790fd3fd774f6b2007e07d3daa42f924488f17c5a09/spead2-4.5.0-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:cbe14ff08de82e95f208b5713b30b78918daefa158b8a1a049a4c22214ee2916", size = 721601, upload-time = "2026-09-07T07:05:51.143Z" },
+    { url = "https://files.pythonhosted.org/packages/92/28/8fc25d7d34bba2fc682ac6d70c4fb260755f78f43b857f7aee276cfebe24/spead2-4.5.0-cp313-cp313-manylinux_2_28_aarch64.whl", hash = "sha256:cb654b195a947580ffe1b5f11fedb5f2044398d2132b6ea5d0ed93effc9a0401", size = 907972, upload-time = "2026-09-07T07:05:54.034Z" },
+    { url = "https://files.pythonhosted.org/packages/18/b1/ea45d759c6a7f67502ebd18bb7e0fed1ce4a4fb0565a40c30e74afa92868/spead2-4.5.0-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:58b6e2ceca8fc18a7c8b7e91fa984aab3351930e6e537338c27d33ed79cb44e7", size = 989922, upload-time = "2026-09-07T07:05:57.095Z" },
+    { url = "https://files.pythonhosted.org/packages/8b/cf/7fb84c5a9e9a3bf99c20a2d9407e44b7d2b89d04ed29c1c782b2d7dbc455/spead2-4.5.0-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:28d3986edcf545a2e9f770433ffeb9f9d4a62572b3583dbe9131a4512d128cff", size = 721947, upload-time = "2026-09-07T07:06:00.184Z" },
+    { url = "https://files.pythonhosted.org/packages/04/e7/97ee33b9be7eb13853b569d5405fe722e9a2b0f8ad95532abdeb4c8f3989/spead2-4.5.0-cp314-cp314-manylinux_2_28_aarch64.whl", hash = "sha256:567b07055e4c583333cba622883ddf9231ca4b3c407baec54713846d8f1bc00f", size = 909184, upload-time = "2026-09-07T07:06:03.055Z" },
+    { url = "https://files.pythonhosted.org/packages/3f/47/02f604056496632988986779ce0ec88e25f60d9ebfabcf01f8987fadb791/spead2-4.5.0-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:77b072cfeb5cc8bbb3ad5767ce184413268bcdb5419ae5ab93f9765953c05e0a", size = 990201, upload-time = "2026-09-07T07:06:06.956Z" },
+]
+
+[[package]]
 name = "sqlalchemy"
 version = "2.0.52"
 source = { registry = "https://pypi.org/simple" }
@@ -624,6 +651,15 @@ wheels = [
 name = "uirapuru-acquire"
 version = "0.1.0"
 source = { editable = "apps/uirapuru_acquire" }
+
+[package.optional-dependencies]
+spead = [
+    { name = "spead2" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "spead2", marker = "extra == 'spead'", specifier = ">=4" }]
+provides-extras = ["spead"]
 
 [[package]]
 name = "uirapuru-control"
