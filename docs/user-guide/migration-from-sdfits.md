@@ -27,7 +27,8 @@ Two real-world observations drove early scoping:
   backend) uses a materially different convention — flat `FIELD`/
   `FIELD_UNIT` attributes, `config/` instead of `configuration/`, no
   `flags`/`weights`, `cal_data_on`/`cal_data_off` split, variable band names
-  like `band_SB0`.
+  like `band_SB0`. The 423 MiB file itself is **not versioned** (it is
+  git-ignored; see `data/README.md` for how to obtain it).
 
 **Scope decision:** this engine targets `HEADER_DEFINITION_VERSION = 4.0`
 only. Old-version files (like the v1.9 fixture) are kept as real-world

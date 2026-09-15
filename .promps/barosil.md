@@ -212,6 +212,18 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 
 ## 9. Progresso por sprint
 
+> **Aviso (2026-09-15): histórico reescrito.** Para publicar o repositório na
+> organização **BINGO-PB**, o fixture legado `data/uwl_190830_222632.hdf`
+> (423 MiB, SDHDF v1.9) foi removido de **todo** o histórico com
+> `git filter-repo` (o GitHub rejeita arquivos > 100 MiB) e passou a ser
+> ignorado (`.gitignore` → `data/*.hdf`, documentado em `data/README.md`).
+> Consequência: **todos os hashes de commit registrados abaixo são anteriores
+> à reescrita e não existem mais**; valem como registro da sprint, não como
+> referência de `git`. Backup do histórico original (com o arquivo):
+> `backups/SDHDF-pre-rewrite-2026-09-15.bundle`. O histórico publicado começa
+> em `0f2e552` (`tests`) e vai até o HEAD de `main`; remote
+> `origin = git@github.com:BINGO-PB/BINGO_SDHDF.git`.
+
 - **2026-09-15 · `main` (E2E SPEAD + notebook)** — sprint do `plan.md` do
   notebook concluída (fases F1–F8c de `.promps/e2e_notebook.md`). O caminho de
   aquisição passou a usar **SPEAD-64-48 real** (item map INAF) em vez do socket
@@ -233,7 +245,8 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   (pytest exit=0, pre-commit, `ruff check`/`format --check`, mypy, mkdocs rc=0).
   Pendências registradas: validar com `.pcap`/hardware a semântica de `0x9600`,
   o endianness e a forma `1024×1` × `1024×2` do payload. Branch/commit:
-  `main`, `714b378`.
+  `main`, `746dc4e` (sprint) + `e87a5b5` (docs: hash) — **hashes pós-reescrita**
+  (os originais `714b378`/`00a13fe` deixaram de existir com o `filter-repo`).
 - **2026-09-14 · `sprint/2026-09-s12-schema-review`** — S12 concluída: decisões
   da revisão do schema BINGO v1.0 aplicadas. **`NUMBER_OF_BANDS` 2 → 1** (mais
   bandas continuam válidas com outros receptores/backends);

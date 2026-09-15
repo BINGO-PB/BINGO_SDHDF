@@ -32,6 +32,9 @@ notebooks/_e2e_data/
 
 # Data (large binary artifacts, keep reference files tracked explicitly)
 *.hdf5
+# Legacy real-data fixture (423 MiB, out of scope): not versioned, see
+# data/README.md for how to obtain it.
+data/*.hdf
 
 # Xilinx / tooling temporary artifacts
 .Xil/

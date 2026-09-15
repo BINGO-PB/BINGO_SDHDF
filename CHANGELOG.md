@@ -47,6 +47,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   drifting line; calibration loads raise the continuum and drop the line).
 - `spead2` and `matplotlib` were added to the `dev` extra.
 
+- **The legacy SDHDF v1.9 fixture is no longer versioned (2026-09-15).**
+  `data/uwl_190830_222632.hdf` (423 MiB) is now git-ignored and documented in
+  `data/README.md`; publishing the repository required removing it from the
+  whole history (GitHub rejects files larger than 100 MiB). No test or module
+  depended on it — only the migration guide referenced it.
 - **BINGO v1.0 schema review applied (2026-09-14, ADR-0009).** The reviewed
   contract is now generated into `schemas/bingo_sdhdf_v1.0.json`: **1 band by
   default** (`NUMBER_OF_BANDS = 1`; more bands remain valid with other
