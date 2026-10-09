@@ -15,6 +15,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 
+import numpy as np
+
 from bingo_sdhdf.adapters.hdf5_h5py import Hdf5Reader, Hdf5Writer
 from bingo_sdhdf.adapters.json_schema import JsonSchemaRepository
 from bingo_sdhdf.adapters.netcdf4 import NetcdfExporter
@@ -32,6 +34,27 @@ from bingo_sdhdf.application.sdhdf import (
 )
 from bingo_sdhdf.application.sdhdf import (
     write_sdhdf as _write,
+)
+from bingo_sdhdf.application.streaming import (
+    append_history as _append_history,
+)
+from bingo_sdhdf.application.streaming import (
+    append_integrations as _append_integrations,
+)
+from bingo_sdhdf.application.streaming import (
+    append_table_row as _append_table_row,
+)
+from bingo_sdhdf.application.streaming import (
+    create_streaming as _create_streaming,
+)
+from bingo_sdhdf.application.streaming import (
+    overwrite as _overwrite,
+)
+from bingo_sdhdf.application.streaming import (
+    set_attribute as _set_attribute,
+)
+from bingo_sdhdf.application.streaming import (
+    stamp as _stamp,
 )
 from bingo_sdhdf.application.validate import ValidationReport
 from bingo_sdhdf.application.validate import validate_sdhdf as _validate
@@ -213,3 +236,115 @@ def init_observation(
         compression=compression,
         compression_opts=compression_opts,
     )
+
+
+def create_streaming(
+    path: str | Path,
+    *,
+    metadata_path: str | Path | None = None,
+    metadata: Mapping[str, object] | None = None,
+    version: str = "bingo-1.0",
+    beams: int = 1,
+    bands: int = 1,
+    include_system: bool = True,
+    compression: str | None = None,
+    compression_opts: int | None = None,
+    products: int | None = None,
+    channels: int | None = None,
+    bins: int | None = None,
+) -> None:
+    """Create an **append-only** SDHDF file with the default writer.
+
+    Like :func:`init_observation`, but the waterfall data arrays and the
+    provenance tables are created empty and resizable, ready for
+    :func:`append_integrations` / :func:`append_history` -- the streaming path
+    for long acquisitions (see :mod:`bingo_sdhdf.application.streaming`).
+    """
+    _create_streaming(
+        path,
+        metadata_path=metadata_path,
+        metadata=metadata,
+        schema_repository=default_schema_repository(),
+        writer=default_writer(),
+        version=version,
+        beams=beams,
+        bands=bands,
+        include_system=include_system,
+        compression=compression,
+        compression_opts=compression_opts,
+        products=products,
+        channels=channels,
+        bins=bins,
+    )
+
+
+def append_integrations(
+    path: str | Path,
+    values: np.ndarray,
+    *,
+    dataset_path: str,
+) -> int:
+    """Append integration rows to a streaming file's resizable waterfall."""
+    return _append_integrations(path, values, dataset_path=dataset_path, writer=default_writer())
+
+
+def append_history(
+    path: str | Path,
+    *,
+    process: str,
+    description: str | None = None,
+    arguments: str | None = None,
+    host: str | None = None,
+    log: str | None = None,
+    date: str | None = None,
+) -> int:
+    """Append one ``metadata/history`` row to a streaming file; return the count."""
+    return _append_history(
+        path,
+        process=process,
+        description=description,
+        arguments=arguments,
+        host=host,
+        log=log,
+        date=date,
+        writer=default_writer(),
+    )
+
+
+def stamp_row(
+    path: str | Path,
+    dataset_path: str,
+    values: Mapping[str, object],
+    *,
+    row: int = 0,
+) -> bool:
+    """Write ``values`` into one table row of a streaming file, in place."""
+    return _stamp(path, dataset_path, values, row=row, writer=default_writer())
+
+
+def set_dataset_attribute(
+    path: str | Path,
+    dataset_path: str,
+    name: str,
+    value: str,
+) -> bool:
+    """Set a dataset attribute's value slot (e.g. the ``PRODUCT_TYPE`` names)."""
+    return _set_attribute(path, dataset_path, name, value, writer=default_writer())
+
+
+def overwrite_dataset(
+    path: str | Path,
+    dataset_path: str,
+    values: np.ndarray,
+) -> bool:
+    """Overwrite a fixed-size dataset in place (the band's ``frequency`` axis)."""
+    return _overwrite(path, dataset_path, values, writer=default_writer())
+
+
+def append_table_row(
+    path: str | Path,
+    dataset_path: str,
+    values: Mapping[str, object],
+) -> int:
+    """Append one row to a resizable table of a streaming file; return the count."""
+    return _append_table_row(path, dataset_path, values, writer=default_writer())

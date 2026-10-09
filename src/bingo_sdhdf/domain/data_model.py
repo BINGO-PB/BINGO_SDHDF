@@ -92,6 +92,16 @@ class DatasetNode:
     attributes: dict[str, TripletAttribute] = field(default_factory=dict)
     fields: tuple[FieldSchema, ...] | None = None
     data: np.ndarray | LazyDataset | None = None
+    #: When true the dataset is created **resizable** along axis 0 with chunked
+    #: storage, so a growing waterfall can be appended to in place instead of
+    #: rewriting the whole file on every flush
+    #: (:mod:`bingo_sdhdf.application.streaming`). A non-resizable dataset is
+    #: written once, whole.
+    resizable: bool = False
+    #: Explicit HDF5 chunk shape for a resizable dataset. ``None`` means "one
+    #: row per chunk" (the row is the append unit, so a chunk never spans an
+    #: append boundary).
+    chunk_shape: tuple[int, ...] | None = None
 
 
 @dataclass

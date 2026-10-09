@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import os
 import warnings
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -74,6 +75,161 @@ class Hdf5Writer:
         parallel_used = self._write_document(document, path, parallel=parallel)
         if not parallel_used or _am_root():
             self._stamp_file_size(document, path)
+
+    def append_array(
+        self,
+        path: str | Path,
+        dataset_path: str,
+        values: np.ndarray,
+        *,
+        axis: int = 0,
+    ) -> int:
+        """Append ``values`` along ``axis`` of an existing resizable dataset.
+
+        Returns the dataset's new length along ``axis``. The dataset has to be
+        resizable (created with ``maxshape``; see
+        :class:`~bingo_sdhdf.domain.data_model.DatasetNode`), which is what lets
+        a growing waterfall be persisted **in place**: only the new rows are
+        written, never the ones already on disk -- the whole point of the
+        streaming path (:mod:`bingo_sdhdf.application.streaming`).
+        """
+        data = np.asarray(values)
+        with h5py.File(path, "r+") as f:
+            dataset = f[dataset_path]
+            if not isinstance(dataset, h5py.Dataset):
+                raise TypeError(f"{dataset_path!r} in {path} is not a dataset")
+            if dataset.maxshape is None or dataset.maxshape[axis] is not None:
+                raise ValueError(
+                    f"{dataset_path!r} in {path} is not resizable along axis {axis}: "
+                    "it was written whole and cannot be appended to"
+                )
+            start = int(dataset.shape[axis])
+            dataset.resize(start + data.shape[axis], axis=axis)
+            selection = [slice(None)] * dataset.ndim
+            selection[axis] = slice(start, start + data.shape[axis])
+            dataset[tuple(selection)] = data
+            return int(dataset.shape[axis])
+
+    def write_row(
+        self,
+        path: str | Path,
+        dataset_path: str,
+        values: Mapping[str, object],
+        *,
+        row: int = 0,
+    ) -> bool:
+        """Write ``values`` into one row of a table dataset **in place**.
+
+        ``values`` maps field names to values; fields the table does not declare
+        are ignored, so the schema stays the source of truth. Returns ``False``
+        when the table or the row does not exist. This is how the closing facts
+        (``UTC_END``, the integration count, the measured integration time) are
+        stamped without rewriting the waterfall.
+        """
+        with h5py.File(path, "r+") as f:
+            if dataset_path not in f:
+                return False
+            dataset = f[dataset_path]
+            if not isinstance(dataset, h5py.Dataset) or dataset.shape[0] <= row:
+                return False
+            if dataset.dtype.names is None:
+                return False
+            record = dataset[row]
+            for name, value in values.items():
+                if name in dataset.dtype.names:
+                    record[name] = _coerce_field(value, dataset.dtype[name])
+            dataset[row] = record
+            return True
+
+    def append_row(
+        self,
+        path: str | Path,
+        dataset_path: str,
+        values: Mapping[str, object],
+    ) -> int:
+        """Append one row to a resizable table dataset; return the row count.
+
+        Field values are coerced with the same rule as
+        :func:`bingo_sdhdf.application.rows.coerce_value` (absent strings become
+        the SDHDF ``"None"`` marker, absent numbers ``0``), so an append never
+        has to know the table's dtype contract.
+        """
+        with h5py.File(path, "r+") as f:
+            if dataset_path not in f:
+                raise KeyError(f"{dataset_path!r} not in {path}")
+            dataset = f[dataset_path]
+            if not isinstance(dataset, h5py.Dataset) or dataset.dtype.names is None:
+                raise TypeError(f"{dataset_path!r} in {path} is not a table dataset")
+            if dataset.maxshape is None or dataset.maxshape[0] is not None:
+                raise ValueError(
+                    f"{dataset_path!r} in {path} is not resizable: it cannot be appended to"
+                )
+            start = int(dataset.shape[0])
+            dataset.resize(start + 1, axis=0)
+            record = dataset[start]
+            for name, value in values.items():
+                if name in dataset.dtype.names:
+                    record[name] = _coerce_field(value, dataset.dtype[name])
+            dataset[start] = record
+            return int(dataset.shape[0])
+
+    def overwrite_dataset(
+        self,
+        path: str | Path,
+        dataset_path: str,
+        values: np.ndarray,
+    ) -> bool:
+        """Overwrite a fixed-size dataset's payload **in place**.
+
+        The counterpart of :meth:`append_array` for a dataset written once (the
+        band's ``frequency`` axis): the values replace what is there, nothing is
+        resized and nothing else in the file is touched.
+        """
+        data = np.asarray(values)
+        with h5py.File(path, "r+") as f:
+            if dataset_path not in f:
+                return False
+            dataset = f[dataset_path]
+            if not isinstance(dataset, h5py.Dataset):
+                return False
+            if tuple(dataset.shape) != tuple(data.shape):
+                raise ValueError(
+                    f"{dataset_path!r} in {path} has shape {dataset.shape}, "
+                    f"cannot be overwritten with {data.shape}"
+                )
+            dataset[...] = data
+            return True
+
+    def set_attribute_value(
+        self, path: str | Path, dataset_path: str, name: str, value: str
+    ) -> bool:
+        """Set the value slot of a ``(description, unit, default)`` triplet.
+
+        The triplet's ``default`` field is a fixed-width string, so a value
+        wider than the one written at creation would be silently truncated:
+        the field is widened here to fit ``value``. Returns ``False`` when the
+        dataset or the attribute does not exist.
+        """
+        text = "" if value is None else str(value)
+        with h5py.File(path, "r+") as f:
+            if dataset_path not in f:
+                return False
+            dataset = f[dataset_path]
+            if not isinstance(dataset, h5py.Dataset) or name not in dataset.attrs:
+                return False
+            original = dataset.attrs[name]
+            record = original[0] if original.ndim else original
+            dtype = np.dtype(
+                [
+                    ("description", record["description"].dtype),
+                    ("unit", record["unit"].dtype),
+                    ("default", f"S{max(len(text), 1)}"),
+                ]
+            )
+            dataset.attrs[name] = np.array(
+                [(record["description"], record["unit"], text.encode())], dtype=dtype
+            )
+            return True
 
     def _write_document(self, document: SdhdfDocument, path: str | Path, *, parallel: bool) -> bool:
         """Write the tree; return ``True`` when an MPI driver was used."""
@@ -182,7 +338,28 @@ def _write_group(h5group: h5py.Group, node: GroupNode) -> None:
 
 def _write_dataset(h5group: h5py.Group, name: str, node: DatasetNode) -> None:
     kwargs = _compression_kwargs(node)
-    if node.fields is not None:
+    if node.resizable:
+        # a streaming dataset starts empty and grows along axis 0: HDF5 can
+        # only resize *chunked* datasets, so the tail dimensions are fixed and
+        # the chunk is one row (the append unit). Tables (``history``,
+        # ``software_versions``) start empty too and are one-dimensional.
+        if node.fields is not None:
+            dtype = _build_table_dtype(node.fields)
+        elif node.dtype:
+            dtype = np.dtype(node.dtype)
+        else:
+            raise ValueError(f"{name!r}: resizable dataset has no dtype")
+        tail = tuple(node.shape[1:]) if node.shape else ()
+        chunks = node.chunk_shape or ((1, *tail) if tail else (64,))
+        ds = h5group.create_dataset(
+            name,
+            shape=(0, *tail),
+            maxshape=(None, *tail),
+            dtype=dtype,
+            chunks=chunks,
+            **kwargs,
+        )
+    elif node.fields is not None:
         table_dtype = _build_table_dtype(node.fields)
         data = _materialize(node.data)
         if data is None:
@@ -191,7 +368,7 @@ def _write_dataset(h5group: h5py.Group, name: str, node: DatasetNode) -> None:
             data = np.zeros(node.shape or (0,), dtype=table_dtype)
         ds = h5group.create_dataset(name, data=data, **kwargs)
     else:
-        array_dtype: np.dtype | None = np.dtype(node.dtype) if node.dtype else None
+        array_dtype = np.dtype(node.dtype) if node.dtype else None
         data = _materialize(node.data)
         if data is not None:
             ds = h5group.create_dataset(name, data=data, **kwargs)
@@ -256,6 +433,24 @@ def _write_triplet(
 
 def _build_table_dtype(fields: tuple[FieldSchema, ...]) -> np.dtype:
     return np.dtype([(field.name, np.dtype(field.dtype)) for field in fields])
+
+
+def _coerce_field(value: object, dtype: np.dtype) -> object:
+    """Coerce a Python value into a numpy field dtype.
+
+    Mirrors :func:`bingo_sdhdf.application.rows.coerce_value` (absent strings
+    become the SDHDF ``"None"`` marker, absent numbers ``0``) so the append
+    primitives here never have to know the table's dtype contract.
+    """
+    if np.issubdtype(dtype, np.bytes_):
+        if value is None:
+            return b"None"
+        return value if isinstance(value, bytes) else str(value).encode()
+    if value is None:
+        return 0
+    if isinstance(value, str):
+        return float(value)
+    return value
 
 
 def _wire_dimension_scales(h5group: h5py.Group, node: GroupNode) -> None:

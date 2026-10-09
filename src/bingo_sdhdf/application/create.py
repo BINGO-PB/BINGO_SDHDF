@@ -190,6 +190,48 @@ class SdhdfBuilder:
         self._materialize_arrays()
         writer.write(self._document, path)
 
+    def mark_resizable(self, paths: Sequence[str]) -> None:
+        """Mark datasets as append-only, resizable along axis 0.
+
+        A resizable dataset is created **empty** with ``maxshape`` and chunked
+        storage, so a growing waterfall -- or a provenance table that starts
+        empty -- is appended to in place instead of being rewritten whole on
+        every dump (see :mod:`bingo_sdhdf.application.streaming`). Call this
+        **before** :meth:`write`.
+        """
+        for path in paths:
+            node = self._document.find(path)
+            if isinstance(node, DatasetNode):
+                node.resizable = True
+
+    def size_data_arrays(
+        self,
+        *,
+        integrations: int = 1,
+        polarisations: int,
+        channels: int,
+        bins: int,
+    ) -> None:
+        """Size the data arrays from the observation's own counts.
+
+        :meth:`_materialize_arrays` falls back to the **schema's** defaults
+        (its ``band_parameters`` rows). A real observation declares its counts
+        in the metadata, and a resizable dataset's tail shape has to match the
+        rows that will be appended to it -- so the caller passes the declared
+        numbers here. Call **before** :meth:`write` (non-empty shapes are not
+        overwritten).
+        """
+        params = {
+            "integrations": max(integrations, 1),
+            "polarisations": max(polarisations, 1),
+            "channels": max(channels, 1),
+            "bins": max(bins, 1),
+        }
+        for group in _walk_groups(self._document.root):
+            for dataset in group.datasets.values():
+                if dataset.sdhdf_class in _DATA_ARRAY_CLASSES:
+                    dataset.shape = _default_array_shape(dataset.sdhdf_class, params)
+
     def _set_table_data(self, node: DatasetNode, rows: Sequence[Mapping[str, object]]) -> None:
         if node.fields is None:
             raise ValueError(f"{node.name!r} is not a table dataset")
