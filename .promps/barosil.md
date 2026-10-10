@@ -14,25 +14,40 @@
 
 1. **`bingo_sdhdf`** — engine SDHDF **standalone**, com **portas** (`ports/`
    como `typing.Protocol`) limpas para consumo por outras aplicações.
-   **Estado: essencialmente concluído** (fases 0–9 entregues).
+   **Estado: concluído** (fases 0–9 entregues; **standalone puro desde
+   2026-09-20** — nenhuma aplicação de telescópio vive mais aqui).
 2. **`uirapuru_telescope`** — **meta-pacote** (uv workspace multi-membro) que
    reúne as aplicações de controle/aquisição do telescópio Uirapuru/BINGO:
    `uirapuru_acquire`, `uirapuru_record`, `uirapuru_orchestrator`,
-   `uirapuru_control`. **Estado: esqueleto uv criado; migração em sprints.**
+   `uirapuru_control`. **Estado: concluído e RELOCADO** para o projeto
+   **UIRAPURU** (`/share/lbarosi/UIRAPURU`, em `src/uirapuru_telescope/`),
+   que consome este engine e o catálogo como **dependências git** (§9).
 3. Separação clara: `bingo_sdhdf` é biblioteca/engine; `uirapuru_telescope`
-   são as aplicações que a consomem. Nada de aplicações “grudadas” na dist do
-   engine.
+   são as aplicações que a consomem — em **repositório próprio**. Nada de
+   aplicações “grudadas” na dist do engine.
 
-## 2. Árvore atual (2026-09-09, pós-S11)
+## 2. Árvore atual (2026-09-20, pós-relocação)
 
 ```
-bingo-sdhdf (engine standalone na raiz; S5 removeu as apps da dist)
+bingo-sdhdf (engine standalone na raiz)
 ├── src/bingo_sdhdf            engine (schema-driven, hexagonal)   ✅ standalone
 ├── bingo_sdhdf_files/         projeto no topo: catálogo/registro + init-close (S5)
 ├── bingo_sdhdf_catalog/       projeto no topo: GUI web + API JSON do catálogo (S11)
 ├── sdhdf_27/                  linha legada congelada (py2.7)      fica (standalone compat)
-├── uirapuru_telescope/        uv workspace: apps migradas S2–S4; spawn por módulo (`python -m`)
-├── docs/ mkdocs, schemas/, refs/, examples/, tests/, tools/
+├── tests/                     unit/ integration/ performance/ legacy/ catalog/ operations/
+├── docs/ mkdocs, schemas/, refs/, notebooks/, tools/
+└── (sem aplicações de telescópio — ver repositório UIRAPURU)
+
+UIRAPURU/                      projeto separado (hardware/CASPER + aplicações)
+├── src/uirapuru_telescope/    uv workspace: control/acquire/record/orchestrator
+│   ├── apps/<app>/            membros (pyprojects + src/<pacote>)
+│   ├── examples/              observation.toml / observation_request.json
+│   ├── notebooks/             E2E (01_E2E_BINGO_SDHDF.ipynb) + observation_example/
+│   └── tests/                 acquire/ control/ record/ orchestrator/
+├── pipelines/ net/ scripts/ repositories/ venvs/   ambiente CASPER/SKARAB (Makefile)
+├── observations/Uirapuru_24h_31082026/             snapshot da sessão de 24 h
+├── docs/{adr,plans}/                               ADR-0007/0010 + planos do Uirapuru
+└── tools/check_module_header.py, .pre-commit-config.yaml, .github/workflows/ci.yml
 ```
 
 ## 3. Aplicações — resumo e estado
@@ -42,10 +57,10 @@ bingo-sdhdf (engine standalone na raiz; S5 removeu as apps da dist)
 | `bingo_sdhdf` | engine SDHDF v4.0/BINGO (ler/escrever/validar/inspetar/exportar) | `src/bingo_sdhdf` | ≥3.11 | fases 0–9: schema como fonte, hexagonal, history/proveniência, netCDF4, wheel c/ schemas, ~99% cobertura | fase 10: validação com dados BINGO reais; exportar para standalone puro |
 | `bingo_sdhdf_files` | catálogo/registro de observações e produtos + ferramentas init-close (antes `bingo_operations`) | `bingo_sdhdf_files/` (topo) | ≥3.11 | entrega inicial (run, usuários, SQLite/Postgres); dist própria (S5); deps enxutas (S6); provisionamento `db init`/`db status` + PostgreSQL 16 validado em CI (S7) + E2E de aquisição em PostgreSQL (S8) + política de re-abertura/senhas (S10) | GUI entregue na S11 (projeto próprio) |
 | `bingo_sdhdf_catalog` | GUI web + API JSON do catálogo (FastAPI/Jinja2) | `bingo_sdhdf_catalog/` (topo) | ≥3.11 | S11: login com a senha do catálogo, lista/detalhe de observações com produtos, gestão de usuários (admin), `/api/v1` + `/api/docs`, CSRF por sessão; adapter hexagonal | RBAC por papéis, hashes do arquivo, tokens de API |
-| `uirapuru_control` | control plane (scheduler, monitor, launcher, status/recovery) | member `uirapuru_telescope/apps/uirapuru_control` | ≥3.11 | fases 1–8: estados, scheduler c/ supervisão, métricas HTTP, telemetria unix, launcher local/ssh, E2E simulate, sinais/daemon/status | campo (hardware) F8b |
-| `uirapuru_acquire` | Skarab Controller/Configurator + fonte (BRAM/SPEAD) | member `uirapuru_telescope/apps/uirapuru_acquire` | py2.7+py3 | esqueleto testável (simulate, transportes udp/unix) | SPEAD real (`spead2`), `casperfpga` py2.7 no campo |
-| `uirapuru_record` | AS/Data Server → SDHDF chunked + catálogo | member `uirapuru_telescope/apps/uirapuru_record` | ≥3.12 | esqueleto testável (flush/history, catálogo) | campo |
-| `uirapuru_orchestrator` | coordena acquire+record | member `uirapuru_telescope/apps/uirapuru_orchestrator` | ≥3.12 | E2E simulate → SDHDF válido + catálogo | campo |
+| `uirapuru_control` | control plane (scheduler, monitor, launcher, status/recovery) | **UIRAPURU** `src/uirapuru_telescope/apps/uirapuru_control` | ≥3.11 | fases 1–8: estados, scheduler c/ supervisão, métricas HTTP, telemetria unix, launcher local/ssh, E2E simulate, sinais/daemon/status | campo (hardware) F8b |
+| `uirapuru_acquire` | Skarab Controller/Configurator + fonte (BRAM/SPEAD) | **UIRAPURU** `src/uirapuru_telescope/apps/uirapuru_acquire` | py2.7+py3 | SPEAD-64-48 real (emissor + receptor), perfis de dispositivo, transportes udp/unix | `casperfpga` py2.7 no campo |
+| `uirapuru_record` | AS/Data Server → SDHDF chunked + catálogo | **UIRAPURU** `src/uirapuru_telescope/apps/uirapuru_record` | ≥3.11 | E2E com SPEAD real (flush/history, catálogo, 1 arquivo por sessão) | campo |
+| `uirapuru_orchestrator` | coordena acquire+record | **UIRAPURU** `src/uirapuru_telescope/apps/uirapuru_orchestrator` | ≥3.11 | E2E simulate → SDHDF válido + catálogo | campo |
 | `sdhdf_27` | linha legada congelada (interop de arquivo) | `sdhdf_27/` | py2.7 | round-trip em CI (container py2.7) | congelada (não entra no meta-pacote) |
 
 ## 4. Funcionalidades existentes (detalhe por app)
@@ -59,10 +74,11 @@ bingo-sdhdf (engine standalone na raiz; S5 removeu as apps da dist)
   lazy), validação, visualização, history/proveniência, compressão
   gzip/bitshuffle, exportação netCDF4, inicialização por template de
   observação (`observations.py`) e fatos do sistema.
-- Qualidade: 385 testes no repo (incl. outros apps), ruff/mypy/pre-commit
-  verdes, cobertura ~99% (engine), empacotamento inclui schemas.
+- Qualidade: testes do engine (unit/integration/performance/legacy/catalog/
+  operations), ruff/mypy/pre-commit verdes, cobertura ~99% (engine),
+  empacotamento inclui schemas. Os testes das apps Uirapuru saíram com elas.
 
-### 4.2 `uirapuru_control` — ✅ (fases 1–8; migração pendente)
+### 4.2 `uirapuru_control` — ✅ (fases 1–8; **no repositório UIRAPURU**)
 - `domain/`: máquina de estados, modelos, agenda, plano de observação
   (`observation.toml`).
 - `application/`: `scheduler` (ciclo de vida + supervisão restart/backoff +
@@ -75,9 +91,10 @@ bingo-sdhdf (engine standalone na raiz; S5 removeu as apps da dist)
   `status` (+`--abort`), `check-remote`, `--dry-run`.
 - E2E loopback: SDHDF válido + catálogo + history/chunk + telemetria
   `/status` + aborto + matrix bram/spead×udp/unix; serviço SIGTERM sem órfãos.
-- Documentação: ADR-0007, quickstart de controle, runbook de campo.
+- Documentação: ADR-0007, quickstart de controle, runbook de campo (agora em
+  `UIRAPURU/docs/`).
 
-### 4.3 `uirapuru_record` / `uirapuru_acquire` / `uirapuru_orchestrator` — ✅ E2E com SPEAD real (2026-09-15)
+### 4.3 `uirapuru_record` / `uirapuru_acquire` / `uirapuru_orchestrator` — ✅ E2E com SPEAD real (2026-09-15; **no repositório UIRAPURU**)
 - `acquire`: dividido em **duas camadas** — `skarab/` (subset py2.7: FPG,
   registradores, emissão do stream) e `receiver/` (Python 3: decodifica o
   SPEAD INAF); 2 CLIs (`uirapuru-skarab-control`, `uirapuru-acquire`).
@@ -167,6 +184,43 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   meta (≥3.11 vs ≥3.12, dado `acquire` py2.7 em execução separada).
   - `hatchling`
 
+### 5.4 Relocação para o projeto UIRAPURU (2026-09-20) — forma final
+- **Decisão (autor):** `bingo_sdhdf` fica **standalone puro** e as aplicações
+  Uirapuru passam a viver no projeto **UIRAPURU** (o ambiente CASPER/SKARAB:
+  `Makefile`, `mk/`, `net/`, `pipelines/`, `repositories/`, `venvs/`).
+- **Layout lá:** `src/uirapuru_telescope/` (mesmo uv workspace, apps em
+  `apps/*`), com `tests/` (acquire/control/record/orchestrator), `examples/`
+  (observation.toml/observation_request.json), `notebooks/` (E2E +
+  observation_example) e `apps/<app>/README.md`.
+- **Estrutura de repositório:** `UIRAPURU` ganhou `git init` (branch `main`),
+  `.gitignore` (repositories/, venvs/, caches, saídas) e o tooling de
+  qualidade dos apps: `.pre-commit-config.yaml`, `tools/check_module_header.py`
+  (mesmo hook/AGENTS), `[tool.ruff]`/`[tool.mypy]`/`[tool.pytest.ini_options]`
+  no `pyproject.toml` do workspace e `.github/workflows/ci.yml` (lint, matriz
+  de testes 3.11–3.13, postgres, guard py2.7).
+- **Headers de módulo:** mantida a convenção do AGENTS (1ª linha = caminho
+  repo-relativo), reescrita para o novo caminho
+  (`src/uirapuru_telescope/apps/.../x.py`); 118 módulos atualizados.
+- **Dependência do engine:** o workspace declara `bingo-sdhdf` e
+  `bingo-sdhdf-files` como **dependências git**
+  (`ssh://git@github.com/BINGO-PB/BINGO_SDHDF.git`, o catálogo via
+  `subdirectory = "bingo_sdhdf_files"`); o `uv.lock` grava o commit resolvido.
+  Para desenvolver com o checkout local, trocar as duas entradas por `path` e
+  refazer `uv lock` (documentado no README do workspace).
+- **Também relocado:** `docs/plans/` (ex-`.promps/`: `e2e_notebook.md`,
+  `skarab_control.md`, `uirapuru_control_status.md`), `docs/adr/0007` e `0010`,
+  `docs/control-quickstart.md`, `docs/field-validation.md` e o snapshot
+  `observations/Uirapuru_24h_31082026/`.
+- **Limpeza no engine:** pyproject (ruff src/exclude, mypy path/overrides,
+  extra `spead2`), pre-commit (mypy/header), CI (jobs `control` e
+  `uv workspace`, 4 entradas do `uv build`, instalações dos membros), mkdocs
+  (paths + nav), README/CONTRIBUTING/CHANGELOG/docs. ADRs históricos
+  (0005/0006/0008) ganharam nota de relocação em vez de reescrita.
+- **Verificação:** 211 testes verdes no workspace novo (`uv run pytest`, 8
+  skips esperados) e o notebook E2E reexecutado ponta a ponta (0 erros) com o
+  waterfall, confirmando o caminho control → orchestrator → acquire → record
+  → SDHDF → catálogo fora do repositório do engine.
+
 ## 6. Rastreamento de progresso (checkboxes por área)
 
 - [x] `bingo_sdhdf` standalone-alvo (fases 0–9; portas/adapters limpas).
@@ -174,6 +228,8 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 - [x] `uirapuru_record`/`acquire`/`orchestrator` esqueleto testável + E2E.
 - [x] `uirapuru_telescope` uv workspace: migração de todos os apps (§5.2) +
   path-deps do engine/catálogo (S6).
+- [x] Apps Uirapuru **relocadas** para o projeto UIRAPURU (§5.4), com git
+  próprio, tooling de qualidade e dependências git do engine.
 - [x] `bingo_operations` destino definido → `bingo_sdhdf_files` no topo (S5).
 - [x] Catálogo provisionável e validado em PostgreSQL real (S7: `db init`/`db
   status`, job CI `postgres:16`, testes de integração `run`→close).
@@ -224,6 +280,25 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 > em `0f2e552` (`tests`) e vai até o HEAD de `main`; remote
 > `origin = git@github.com:BINGO-PB/BINGO_SDHDF.git`.
 
+- **2026-09-20 · relocação do Uirapuru para o projeto UIRAPURU** — o
+  `bingo_sdhdf` volta a ser **engine standalone puro**: as quatro aplicações
+  (`uirapuru_control`, `uirapuru_acquire`, `uirapuru_record`,
+  `uirapuru_orchestrator`, ex-`uirapuru_telescope/`) foram movidas para
+  `/share/lbarosi/UIRAPURU`, onde passam a viver dentro de
+  `src/uirapuru_telescope/` (mesmo uv workspace). Levaram junto os testes
+  (`tests/acquire|control|record|orchestrator`), os exemplos
+  (`observation.toml`, `observation_request.json`), o **notebook E2E** e o
+  `observation_example/`, os ADR-0007/0010, o quickstart de controle, o
+  runbook de campo, os planos de projeto (`docs/plans/`, ex-`.promps/`) e o
+  snapshot `observations/Uirapuru_24h_31082026/`. O UIRAPURU ganhou `git init`
+  (com `.gitignore`), o tooling de qualidade (pre-commit + header check +
+  ruff/mypy/pytest no pyproject do workspace) e uma CI própria; o engine
+  (e o catálogo, via `subdirectory`) é consumido como **dependência git** do
+  repositório BINGO-PB/BINGO_SDHDF. No engine foram removidos os rastros:
+  pyproject (ruff/mypy/extra `spead2`), pre-commit, CI (2 jobs + 4 entradas da
+  matrix), mkdocs, README/CONTRIBUTING/CHANGELOG e docs, com notas de
+  relocação nos ADRs históricos. Verificado: 211 testes verdes no workspace
+  novo e notebook E2E reexecutado do zero (0 erros, waterfall gerado). Ver §5.4.
 - **2026-09-15 · `main` (E2E SPEAD + notebook)** — sprint do `plan.md` do
   notebook concluída (fases F1–F8c de `.promps/e2e_notebook.md`). O caminho de
   aquisição passou a usar **SPEAD-64-48 real** (item map INAF) em vez do socket

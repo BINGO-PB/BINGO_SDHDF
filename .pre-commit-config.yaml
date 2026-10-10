@@ -20,17 +20,15 @@ repos:
           - "itsdangerous>=2.2"
           - "python-multipart>=0.0.12"
         args: ["--config-file=pyproject.toml"]
-        files: ^(src|bingo_sdhdf_files/src|bingo_sdhdf_catalog/src|uirapuru_telescope/apps/uirapuru_control/src|uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/(receiver/|uirapuru_acquire\.py$))/
+        files: ^(src|bingo_sdhdf_files/src|bingo_sdhdf_catalog/src)/
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.6.0
     hooks:
       - id: trailing-whitespace
-        # Observations/ holds reference/hardware artifacts (bitstreams, slx,
-        # tutorial scripts) and slides/ the Marp exports (generated HTML/PDF):
-        # do not rewrite either.
-        exclude: ^(Observations/|slides/project-overview\.(html|pdf)$)
+        # slides/ holds the Marp exports (generated HTML/PDF): do not rewrite.
+        exclude: ^slides/project-overview\.(html|pdf)$
       - id: end-of-file-fixer
-        exclude: ^(Observations/|slides/project-overview\.(html|pdf)$)
+        exclude: ^slides/project-overview\.(html|pdf)$
       - id: check-yaml
       - id: check-added-large-files
         # Scientific/reference artifacts (.slx, design PDFs) legitimately exceed
@@ -44,4 +42,4 @@ repos:
         description: "Validate module docstring header (path + BINGO Collaboration markers), see AGENTS.md"
         entry: python tools/check_module_header.py
         language: system
-        files: ^(src|tests|tools|bingo_sdhdf_files/src|bingo_sdhdf_catalog/src|uirapuru_telescope/apps/(uirapuru_acquire|uirapuru_record|uirapuru_orchestrator|uirapuru_control)/src)/.*\.py$
+        files: ^(src|tests|tools|bingo_sdhdf_files/src|bingo_sdhdf_catalog/src)/.*\.py$

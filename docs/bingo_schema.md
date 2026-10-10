@@ -277,6 +277,7 @@ committed `schemas/bingo_sdhdf_v1.0.json`; the decision record is
 - `NUMBER_OF_POLARISATIONS` semantics (per feed vs per band) came up during the
   review; item 3 fixed the *product type* (`XRYR`) but the count field is still
   worth a confirmation when the first real BINGO file is produced.
-- The acquisition plan (`examples/observation.toml`) currently lists **2 RF
+- The acquisition plan (`examples/observation.toml` in the UIRAPURU
+  repository) currently lists **2 RF
   chains**; the review mentions **4** for BINGO — to be reconciled when the real
   signal-chain layout is confirmed (no schema impact).

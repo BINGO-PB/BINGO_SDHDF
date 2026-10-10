@@ -52,33 +52,26 @@ Python 2.7-compatible legacy line (`sdhdf_27`), test-suite completion
   serve the catalog JSON API (`/api/v1`), with session login over the catalog
   passwords (see [ADR-0008](docs/adr/0008-catalog-gui-stack.md) and the
   [catalog GUI guide](docs/user-guide/catalog-gui.md)).
-- **Acquisition System (Uirapuru)** — three decoupled apps
-  ([ADR-0005](docs/adr/0005-acquisition-system.md),
-  [ADR-0006](docs/adr/0006-sdhdf-next-sprint.md)): `uirapuru_acquire/`
-  (SKARAB controller in a Python 2.7-compatible subset; loads the FPG,
-  reports status with ANSI colors, streams data over UDP or **Unix sockets**
-  with a large buffer; `--mode bram|spead` selects the data source via a DI
-  factory), `uirapuru_record/` (Python ≥ 3.12 client that saves the stream to
-  SDHDF via `bingo_sdhdf` — with chunked flushing, per-write history and
-  gzip compression — and registers it in the catalog), and
-  `uirapuru_orchestrator/` (starts/stops both). `--simulate` runs the whole
-  pipeline without hardware. The engine also supports best-effort parallel
-  write (`make env-mpi` builds the MPI h5py env).
+- **Acquisition System (Uirapuru)** — the telescope-side applications
+  (`uirapuru_control`, `uirapuru_acquire`, `uirapuru_record`,
+  `uirapuru_orchestrator`; [ADR-0005](docs/adr/0005-acquisition-system.md),
+  [ADR-0006](docs/adr/0006-sdhdf-next-sprint.md)) live in the separate
+  **UIRAPURU** repository (`src/uirapuru_telescope/` uv workspace), which
+  consumes this engine as a dependency. What stays here is the engine-side
+  support they rely on: chunked/history writes, gzip compression and the
+  best-effort parallel write (`make env-mpi` builds the MPI h5py env).
 
 ## Project layout
 
 ```
 src/bingo_sdhdf/     # library source (hexagonal architecture)
-src/bingo_sdhdf_files/ # decoupled DB ACCESS / observation-management app (CLI)
-uirapuru_acquire/    # Acquisition System: SKARAB controller (Python 2.7 subset)
-uirapuru_record/     # Acquisition System: UDP -> SDHDF recorder (Python >= 3.12)
-uirapuru_orchestrator/ # Acquisition System: start/stop the processes
+bingo_sdhdf_files/   # decoupled DB ACCESS / observation-management app (CLI)
+bingo_sdhdf_catalog/ # catalog web GUI + JSON API (FastAPI)
 schemas/             # JSON structural schema(s) for SDHDF v4.0 (+ BINGO variant)
-tests/               # unit / integration / performance / legacy / acquisition tests
+tests/               # unit / integration / performance / legacy / catalog tests
 refs/                # reference paper + canonical v4.0 template file
 tools/               # schema generators + module-header checker
 sdhdf_27/            # frozen Python 2.7-compatible legacy line
-Observations/        # observation data + Uirapuru reference scripts
 docs/                # user & API documentation (mkdocs)
 ```
 

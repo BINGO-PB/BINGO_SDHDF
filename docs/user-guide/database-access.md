@@ -108,10 +108,11 @@ empty. The `db` extra of `bingo_sdhdf_files` provides the `psycopg` driver.
 
 CI runs the `postgres`-marked tests against a `postgres:16-alpine` service (job
 `postgres`): `tests/operations/test_postgres_integration.py` (provisioning,
-`db status`, OS-identity user flow and the full `run` → close cycle) plus the
-acquisition E2E in `tests/control/integration/test_e2e_simulate.py`, where the
-control plane drives `uirapuru_orchestrator`/`uirapuru_record` with `--db-url`
-pointing at PostgreSQL. Locally, set `BINGO_TEST_POSTGRES_URL` to a database
+`db status`, OS-identity user flow and the full `run` → close cycle). The
+acquisition E2E (the control plane driving `uirapuru_orchestrator`/
+`uirapuru_record` with `--db-url` pointing at PostgreSQL) moved with those
+applications to the UIRAPURU repository, where it runs in that project's own
+CI. Locally, set `BINGO_TEST_POSTGRES_URL` to a database
 whose name contains `test` (the fixtures drop and recreate the catalog tables
 and refuse to touch any other database), then run `pytest -m postgres`.
 

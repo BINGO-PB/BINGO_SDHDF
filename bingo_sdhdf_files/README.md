@@ -23,6 +23,6 @@ The pre-S7 script name `bingooperations` is still installed as a deprecated
 alias, and the legacy `BINGO_OPERATIONS_DB_URL` env var is still honoured
 (deprecated) in favour of `BINGO_SDHDF_FILES_DB_URL`.
 
-The engine (`bingo_sdhdf`) is declared as a path dependency (uv resolves it
-from the repository root; see `uirapuru_telescope/pyproject.toml` for the
-workspace wiring) and must be installed in the same environment.
+The engine (`bingo_sdhdf`) is declared as a dependency (uv resolves the
+standalone engine project and, in the Uirapuru workspace, wires it through the
+workspace `[tool.uv.sources]`) and must be installed in the same environment.

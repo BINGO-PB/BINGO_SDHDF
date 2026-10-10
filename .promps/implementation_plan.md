@@ -429,6 +429,12 @@ the decoupled **BingoOperations** application (`src/bingo_operations/`):
   acquisition-loop consumer.
 
 ### Phase 12 — Acquisition System (Uirapuru) 🚧 in progress (skeleton ✅)
+
+> **Relocated (2026-09-20).** The applications described in this phase now
+> live in the separate **UIRAPURU** project (`src/uirapuru_telescope/`) and
+> consume this engine as a git dependency; the paths below are the historical
+> in-repo ones. See `.promps/barosil.md` §5.4.
+
 Architecture in [ADR-0005](../adr/0005-acquisition-system.md); scope from
 `todo.md` § Acquisition System. **Initial testable skeleton delivered** in
 three decoupled top-level applications:
@@ -541,11 +547,12 @@ Architecture in [ADR-0006](../adr/0006-sdhdf-next-sprint.md); scope from
     `ALT`/`AZ`/`UTC_END` schema additions, SHA-256 hashing, and
     `tests/operations/`. Remaining: PostgreSQL CI, per-beam ALT/AZ, re-open
     product policy, GUI, acquisition-loop consumer.
-11. 🚧 Phase 12 Acquisition System (Uirapuru) — **testable skeleton delivered**
-    in `uirapuru_acquire/` (py2.7 controller), `uirapuru_record/` (py3.12 →
-    SDHDF + catalog) and `uirapuru_orchestrator/`, with an end-to-end
-    `--simulate` test. Remaining: conda py2.7 env + `casperfpga`, real
-    SKARAB/FPG validation, real SPEAD parser.
+11. ✅ Phase 12 Acquisition System (Uirapuru) — delivered in the **UIRAPURU**
+    repository (`uirapuru_acquire` py2.7 controller, `uirapuru_record` py3 →
+    SDHDF + catalog, `uirapuru_orchestrator`, `uirapuru_control`), with real
+    SPEAD-64-48 and an end-to-end `--simulate` test plus the E2E notebook.
+    Remaining: conda py2.7 env + `casperfpga`, real SKARAB/FPG validation on
+    hardware.
 12. 🚧 Phase 13 SDHDF & Acquisition NEXT SPRINT — **storage block delivered**
     (gzip/bitshuffle compression, best-effort parallel write via
     `make env-mpi`, `FILE_CREATED`/`FILE_SIZE`) and **acquisition block

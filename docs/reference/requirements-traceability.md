@@ -75,27 +75,35 @@ See the [database access user guide](../user-guide/database-access.md).
 
 ## Acquisition System — traceability
 
-The **Acquisition System** (Uirapuru) is delivered as a **testable skeleton**
-in three decoupled top-level applications. Design rationale:
+> **Relocated (2026-09).** The acquisition system no longer lives in this
+> repository: the Uirapuru applications (`uirapuru_control`,
+> `uirapuru_acquire`, `uirapuru_record`, `uirapuru_orchestrator`) are the
+> `src/uirapuru_telescope/` uv workspace of the **UIRAPURU** project (the
+> CASPER/SKARAB environment repository), which consumes this engine as a git
+> dependency. Paths below are relative to that workspace unless they start
+> with `src/bingo_sdhdf` or `tools/`.
+
+The **Acquisition System** is delivered as decoupled applications in a uv
+workspace. Design rationale:
 [ADR-0005](../adr/0005-acquisition-system.md). The controller runs from a
 conda Python 2.7 environment (code written in the py2.7+py3 common subset,
 like `sdhdf_27`); the recorder runs under Python ≥ 3.12 on the same machine.
 
 | # | Requirement (todo) | Status | Code |
 |---|--------------------|--------|------|
-| A1 | Decoupled app(s) in the same workspace | ✅ Delivered (skeleton) | `uirapuru_acquire/`, `uirapuru_record/`, `uirapuru_orchestrator/` |
-| A2 | Python 2.7 in a conda env (controller) | 🚧 Written in py2.7+py3 subset; conda py2.7 env to be created | `uirapuru_acquire/` (+ `tests/acquire/test_py27_syntax.py` guard) |
-| A3 | Starting point = `Observations/Uirapuru_24h_31082026/inpe_decimation8_1k.py` | ✅ Reference kept | `Observations/Uirapuru_24h_31082026/` |
-| A4 | CLI `uirapuru-skarab-control`; TOML or CLI params; `--daemon`; logger → stdout + `/var/log/uirapuru/` | ✅ Delivered (skeleton) | `uirapuru_acquire/skarab/uirapuru_acquire.py`, `skarab/config.py`, `skarab/daemon.py`, `skarab/logger.py` |
-| A5 | Load FPG on SKARAB, initial values, status/properties with ANSI colors; start/stop acquisition | ✅ Delivered (skeleton) | `uirapuru_acquire/application/acquire.py`, `adapters/casperfpga_adapter.py`, `adapters/fake_skarab.py`, `ansi.py` |
-| A6 | Data via UDP SPEAD CASPER | 🚧 Socket receiver in place; real SPEAD parser is an adapter swap | `uirapuru_acquire/adapters/spead_receiver.py`, `frame.py` |
-| A7 | UDP/ZMQ server with big buffer streaming to a client (py3.12, same machine) | ✅ Delivered (UDP with 16 MiB send / 64 MiB receive buffers) | `uirapuru_acquire/adapters/udp_stream_server.py`, `uirapuru_record/adapters/udp_receiver.py` |
-| A8 | Client saves data to HD in SDHDF | ✅ Delivered (skeleton) | `uirapuru_record/adapters/sdhdf_writer.py` (via `bingo_sdhdf`) |
-| A9 | Orchestrator to concatenate start/end of processes | ✅ Delivered (skeleton) | `uirapuru_orchestrator/` |
-| A10 | DI: ports & adapters for several backends | ✅ `build_pipeline(cfg)` composition root | `uirapuru_acquire/application/factory.py`, `uirapuru_acquire/ports.py` |
-| A11 | Two acquisition modes: BRAM or SPEAD | ✅ `--mode bram\|spead` | `uirapuru_acquire/adapters/bram_source.py` (BRAM poll), `spead_receiver.py` (SPEAD) |
-| A12 | Stream via Unix sockets (same machine) or SPEAD/UDP (point-to-point) | ✅ `--transport udp\|unix` | `uirapuru_acquire/adapters/unix_stream_server.py`, `uirapuru_record/adapters/unix_receiver.py` |
-| A13 | Chunked acquisition cycle with a history line per write | ✅ `--flush-interval N` writes `metadata/history` per flush | `uirapuru_record/adapters/sdhdf_writer.py` (`SdhdfRecordSink`) |
+| A1 | Decoupled app(s) in the same workspace | ✅ Delivered | `apps/uirapuru_acquire/`, `apps/uirapuru_record/`, `apps/uirapuru_orchestrator/`, `apps/uirapuru_control/` |
+| A2 | Python 2.7 in a conda env (controller) | 🚧 Written in py2.7+py3 subset; conda py2.7 env built by the UIRAPURU `Makefile` | `apps/uirapuru_acquire/` (+ `tests/acquire/test_py27_syntax.py` guard) |
+| A3 | Starting point = the PERALEX-derived controller script | ✅ Reference kept, renamed: `uirapuru_decimation8_1k.py` + `uirapuru_decimation8_1k.config.yaml` (the original `inpe_decimation8_1k.py` and its `.slx` were dropped) | `observations/Uirapuru_24h_31082026/`, `pipelines/` (UIRAPURU) |
+| A4 | CLI `uirapuru-skarab-control`; TOML or CLI params; `--daemon`; logger → stdout + `/var/log/uirapuru/` | ✅ Delivered | `apps/uirapuru_acquire/src/uirapuru_acquire/skarab/uirapuru_skarab_control.py`, `skarab/config.py`, `skarab/daemon.py`, `skarab/logger.py` |
+| A5 | Load FPG on SKARAB, initial values, status/properties with ANSI colors; start/stop acquisition | ✅ Delivered | `apps/uirapuru_acquire/src/uirapuru_acquire/skarab/application/acquire.py`, `adapters/casperfpga_adapter.py`, `adapters/fake_skarab.py`, `ansi.py` |
+| A6 | Data via UDP SPEAD CASPER | ✅ Real INAF / SPEAD-64-48 decoder in place (`SpeadStreamServer` ↔ `SpeadFrameSource`); the payload layout itself is provisional pending hardware validation | `apps/uirapuru_acquire/src/uirapuru_acquire/receiver/spead_source.py`, `receiver/payload.py`, `skarab/adapters/spead_stream_server.py` |
+| A7 | UDP/ZMQ server with big buffer streaming to a client (py3.12, same machine) | ✅ Delivered (UDP with 16 MiB send / 64 MiB receive buffers) | `apps/uirapuru_acquire/src/uirapuru_acquire/udp_stream_server.py`, `apps/uirapuru_record/src/uirapuru_record/adapters/udp_receiver.py` |
+| A8 | Client saves data to HD in SDHDF | ✅ Delivered | `apps/uirapuru_record/src/uirapuru_record/adapters/sdhdf_writer.py` (via `bingo_sdhdf`) |
+| A9 | Orchestrator to concatenate start/end of processes | ✅ Delivered | `apps/uirapuru_orchestrator/` |
+| A10 | DI: ports & adapters for several backends | ✅ `build_pipeline(cfg)` composition root | `apps/uirapuru_acquire/src/uirapuru_acquire/skarab/application/factory.py`, `ports.py` |
+| A11 | Two acquisition modes: BRAM or SPEAD | ✅ `--mode bram\|spead` | `apps/uirapuru_acquire/src/uirapuru_acquire/adapters/bram_source.py` (BRAM poll), `spead_receiver.py` (SPEAD) |
+| A12 | Stream via Unix sockets (same machine) or SPEAD/UDP (point-to-point) | ✅ `--transport udp\|unix` | `apps/uirapuru_acquire/src/uirapuru_acquire/adapters/unix_stream_server.py`, `apps/uirapuru_record/src/uirapuru_record/adapters/unix_receiver.py` |
+| A13 | Chunked acquisition cycle with a history line per write | ✅ `--flush-interval N` writes `metadata/history` per flush | `apps/uirapuru_record/src/uirapuru_record/adapters/sdhdf_writer.py` (`SdhdfRecordSink`) |
 | A14 | Compression gzip (+ bitshuffle) and best-effort parallel write | ✅ `--compression gzip`, `--parallel`, `Makefile` env MPI | `src/bingo_sdhdf/` (schema/data/writer), `tools/build_parallel_h5py.sh` |
 | A15 | `primary_header` with file size, UTC creation, acquisition start | ✅ `FILE_CREATED`, `FILE_SIZE`, `UTC_START` | `src/bingo_sdhdf/adapters/hdf5_h5py/writer.py`, `tools/generate_bingo_schema.py` |
 
@@ -107,6 +115,8 @@ the **Unix-socket transport** (`--transport unix`) with chunked flushing and
 gzip compression, producing a valid SDHDF with one `metadata/history` line
 per chunk (`tests/acquire/test_unix_stream.py`,
 `tests/record/test_unix_receiver.py`, `tests/record/test_sdhdf_writer.py`).
+The same assertions run in the UIRAPURU repository, where those tests now
+live, together with the control-plane E2E (`tests/control/integration/`).
 
 ## Gaps & next steps
 

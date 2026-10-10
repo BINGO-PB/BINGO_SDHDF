@@ -32,9 +32,16 @@ Vamos desenvolver um formato json compatível com SDHDF e construir um engine pa
 
 # Acquisition System
 
+> **Relocated (2026-09-20).** The acquisition system and its applications
+> (`uirapuru_acquire`, `uirapuru_record`, `uirapuru_orchestrator`,
+> `uirapuru_control`) now live in the separate **UIRAPURU** repository
+> (`src/uirapuru_telescope/`), which consumes this engine as a git dependency.
+> The items below are kept as the historical checklist; paths refer to the
+> former in-repo layout. See `.promps/barosil.md` §5.4.
+
 - [x] Aplicação desacoplada, convivendo no mesmo workspace
 - [x] python27 rodando em um ambiente conda (código no subset py2.7+py3; env conda py2.7 a criar)
-- [x] starting point é Observations/Uirapuru_24h_31082026/inpe_decimation8_1k.py (referência)
+- [x] starting point é Observations/Uirapuru_24h_31082026/uirapuru_decimation8_1k.py (renomeado; o `inpe_decimation8_1k.py` e o `.slx` originais saíram do repo)
 - [x] nome da aplicação cli uirapuru_acquire.py
 - [x] deve aceitar parametros via toml ou cli
 - [x] opção --daemon para rodar em background

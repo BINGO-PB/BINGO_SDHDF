@@ -6,8 +6,60 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The Uirapuru applications left this repository (2026-09-20).**
+  `uirapuru_control`, `uirapuru_acquire`, `uirapuru_record` and
+  `uirapuru_orchestrator` (the former top-level `uirapuru_telescope/` uv
+  workspace) now live in the separate **UIRAPURU** project, together with
+  their tests, the E2E notebook, the observation plans of `examples/` and the
+  Uirapuru design documents. They consume this engine (and the catalog) as git
+  dependencies of this repository, so `bingo-sdhdf` is a **pure standalone
+  engine/library** again: the wheel, the ruff/mypy scope, the pytest suite,
+  the CI jobs (the `control`, `uv workspace` and four member `uv build`
+  entries are gone), the mkdocs site and the `spead2` dev dependency were all
+  trimmed accordingly. Historical records (ADR-0005/0006/0008, the older
+  changelog entries below) are kept as written, with relocation notes.
+
 ### Added
 
+- **Device profile: the hardware truth is read where the file lives
+  (2026-09-20).** `observation.toml` names the profile
+  (`[acquisition] device_profile` → `<launcher.profile_dir>/<name>.config.yaml`
+  on the acquisition machine) and the SKARAB app reads it: board IP(s), the FPG
+  path and `upload`, and the register values now come from that one file, which
+  the plan never repeats. The app gained `--profile`/`--profile-dir`,
+  `--spead-dest-host`/`--spead-dest-port` (filling the `spead.registers` slots
+  the profile ships as `null`, so the board is finally told where the receiver
+  listens) and `--no-upload` (drive the design already loaded:
+  `upload_to_ram_and_program` vs `get_system_information`). IPv4 register values
+  are coerced to the 32-bit integer the firmware expects, which also fixes
+  `--init dest_ip=10.0.7.20`. Precedence is **defaults < profile < TOML < CLI**;
+  a profile that is named but missing is fatal on real hardware and only a
+  warning under `--simulate`. The control plane carries the facts through
+  `ObservationRequest` → `AcquisitionSpec` → `uirapuru_orchestrator`
+  (`--device-profile`, `--device-profile-dir`, `--spead-dest-host`,
+  `--spead-dest-port`, `--no-upload`). New `profile` extra (`pyyaml`) on the
+  acquire member.
+- **Payload layout of the SPEAD data item `0x1800` (decided 2026-09-20).** The
+  item is handled as an **addressed data item** (address `0` = start of the heap
+  data area, reassembled by `spead2` from `0x8002`/`0x8003`/`0x8004`) and its
+  bytes are kept verbatim before any decoding, so the raw payload can be
+  inspected for every heap. Decoding goes through
+  `uirapuru_acquire.receiver.payload.PayloadLayout`: each clock cycle carries
+  **two channels of four products** -- `XX`, `YY`, `Re XY*`, `Im XY*` -- so the
+  payload is a stream of `channels x 4 products`. The auto-correlations keep the
+  unsigned transport dtype and the two cross products are re-viewed as signed
+  (`>i4`), so no byte is touched. `words()` is the raw bus view, `channels()`
+  splits the four products, `n_channels()` counts them and `spectrum()` projects
+  one product (or the raw order) onto the `URPU` spectrum. Three points remain
+  **pending a capture**: the byte order inside each word, the channels per heap
+  (8192 B = **512** channels by this layout, against `nchannels = 1024` in the
+  plan) and whether the payload needs the BRAM interleave + `fftshift`. The
+  conformance tests stay skipped until the capture lands in
+  `tests/acquire/data/`. **Known gap:** the fake emitter still writes a flat
+  pol-major payload, so the loopback exercises the plumbing rather than the
+  channel/product layout.
 - **Uirapuru acquisition over real SPEAD (INAF / SPEAD-64-48, 2026-09-15).**
   The acquisition chain now carries a genuine SPEAD stream instead of
   synthetic in-process frames:
@@ -18,7 +70,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
     `uirapuru-skarab-control` and `uirapuru-acquire`.
   - new `SpeadStreamServer` emits the INAF item map (heap counter/length,
     payload offset/length as 48-bit immediates, timestamp/centre frequency/
-    integration time/sync/clock, and the `0x1800` payload pointer) with
+    integration time/sync/clock, and the `0x1800` addressed data item) with
     `spead2.Flavour(4, 64, 48, 0)` — byte-identical to the captured reference
     header `0x530402060000000b`;
   - new `SpeadFrameSource` decodes that stream (`ItemGroup` declared locally,
@@ -40,6 +92,19 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **One configuration file: `observation.toml` is the single source of truth
+  (2026-09-19).** `uirapuru_control.toml` was **removed** (it existed in three
+  identical copies) and its sections — `control`, `scheduler`, `launcher`,
+  `metrics`, `telemetry` — moved into the observation plan, which is what
+  `run`/`status`/`check-remote` now parse: `--config` is gone and `--plan` is
+  required by all three. `[hosts.*]` (informational only, duplicating the
+  launcher and the monitor) and `[devices.*]` (hardware values) were removed:
+  the hardware now lives in the **device profile YAML** on the acquisition
+  machine, named by `[acquisition] device_profile`, and the plan keeps only the
+  decisions the run owns (`source`, `stream_transport`, `spead_host`/
+  `spead_port`, `upload_fpg`). `SkarabConfig` gained `profile`; its resolved
+  `fpg`/`registers` stay empty until a run reads the profile YAML. Plans using
+  a removed section now fail with the exact replacement to use.
 - The control launchers now **pump the subprocess output into the control
   logs** (it used to be discarded), so the fake board, the receiver and the
   recorder are visible while a session runs.

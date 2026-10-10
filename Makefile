@@ -1,9 +1,10 @@
 # Makefile — development environment tooling for BINGO_SDHDF.
 #
-# The main SDHDF engine runs in the project venv (.venv); the acquisition
-# controller (uirapuru_acquire) runs in a conda Python 2.7 env. This Makefile
-# additionally builds an optional MPI-enabled h5py environment for parallel
-# writes and the bitshuffle filter (see tools/build_parallel_h5py.sh).
+# The main SDHDF engine runs in the project venv (.venv); the telescope
+# control/acquisition applications (and their conda Python 2.7 field runtime)
+# live in the separate UIRAPURU project. This Makefile additionally builds an
+# optional MPI-enabled h5py environment for parallel writes and the bitshuffle
+# filter (see tools/build_parallel_h5py.sh).
 
 .PHONY: env-mpi test lint
 

@@ -46,7 +46,8 @@ Details:
   is hard to cover with the repository's CI gates. A future Streamlit page can
   consume `/api/v1` without duplicating catalog logic.
 - **Extending the stdlib HTTP server** used by the control plane
-  (`uirapuru_control.adapters.http_metrics`) — adequate for one JSON endpoint
+  (`uirapuru_control.adapters.http_metrics`, now in the UIRAPURU repository) —
+  adequate for one JSON endpoint
   and a static dashboard; forms, sessions, templating and input validation
   would all be hand-rolled.
 - **Django** — batteries included (admin, ORM, auth) but heavyweight for a

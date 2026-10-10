@@ -1,5 +1,10 @@
 # ADR-0006 — SDHDF NEXT SPRINT: compression, metadata, parallel write & acquisition backends
 
+> **Note (2026-09).** The acquisition-backend section below describes work that
+> now lives in the **UIRAPURU** repository (`src/uirapuru_telescope/`), which
+> consumes this engine as a dependency. The storage-engine items (compression,
+> metadata, parallel write) remain in this repository.
+
 - **Status:** accepted — delivered and tested
 - **Date:** 2026-09
 - **Deciders:** BINGO collaboration software group

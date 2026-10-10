@@ -22,9 +22,6 @@ jobs:
           pip install -e ".[dev]"
           pip install -e "bingo_sdhdf_files"
           pip install -e "bingo_sdhdf_catalog"
-          for m in uirapuru_control uirapuru_record uirapuru_orchestrator uirapuru_acquire; do
-            pip install -e "uirapuru_telescope/apps/$m"
-          done
 
       - name: Lint (ruff)
         run: |
@@ -34,15 +31,11 @@ jobs:
       - name: Check module docstring headers
         run: >
           find src tests tools bingo_sdhdf_files/src bingo_sdhdf_catalog/src
-          uirapuru_telescope/apps/*/src
           -name "*.py" -print0 | xargs -0 python tools/check_module_header.py
 
       - name: Type check (mypy)
         run: >
           mypy src bingo_sdhdf_files/src bingo_sdhdf_catalog/src
-          uirapuru_telescope/apps/uirapuru_control/src
-          uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/receiver
-          uirapuru_telescope/apps/uirapuru_acquire/src/uirapuru_acquire/uirapuru_acquire.py
 
   test:
     name: test (Python ${{ matrix.python-version }})
@@ -64,81 +57,15 @@ jobs:
           pip install -e ".[dev]"
           pip install -e "bingo_sdhdf_files"
           pip install -e "bingo_sdhdf_catalog"
-          for m in uirapuru_control uirapuru_record uirapuru_orchestrator uirapuru_acquire; do
-            pip install -e "uirapuru_telescope/apps/$m"
-          done
 
       - name: Test (pytest, incl. unit/integration/performance/legacy)
         run: pytest
 
-  control:
-    # Explicit coverage of the uirapuru_control plane (Fase 8): the full
-    # suite above already runs tests/control on 3.11-3.13; this job gives a
-    # fast, focused signal on the control package (incl. E2E simulate and
-    # the SIGTERM service test).
-    name: control (tests/control)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install package with dev dependencies
-        run: |
-          pip install -e ".[dev]"
-          pip install -e "bingo_sdhdf_files"
-          for m in uirapuru_control uirapuru_record uirapuru_orchestrator uirapuru_acquire; do
-            pip install -e "uirapuru_telescope/apps/$m"
-          done
-
-      - name: Control-plane tests (E2E simulate + service)
-        run: pytest tests/control
-
-  uv-workspace:
-    # S6: validates the uirapuru_telescope uv workspace end-to-end — the
-    # committed lock is in sync, the external path deps (engine at the repo
-    # root, bingo_sdhdf_files catalog) resolve/build, and the member CLIs
-    # smoke from the workspace venv. The pip-based test jobs above remain
-    # authoritative for pytest.
-    name: uv workspace (sync + smoke)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install uv
-        run: pip install uv
-
-      - name: Lock is in sync
-        run: uv lock --project uirapuru_telescope --check
-
-      - name: Sync workspace (builds engine + catalog path deps)
-        run: uv sync --project uirapuru_telescope
-
-      - name: Smoke imports + CLIs from the workspace venv
-        run: |
-          cd uirapuru_telescope
-          uv run python -c "import bingo_sdhdf, bingo_sdhdf_files, uirapuru_acquire, uirapuru_control, uirapuru_orchestrator, uirapuru_record"
-          uv run python -c "from bingo_sdhdf.adapters.json_schema.repository import JsonSchemaRepository; assert JsonSchemaRepository().available_versions() == ('4.0', 'bingo-1.0')"
-          uv run bingo-sdhdf-files --help >/dev/null
-          uv run bingooperations --help >/dev/null   # deprecated pre-S7 alias
-          uv run uirapuru-acquire --help >/dev/null
-          uv run uirapuru_control --help >/dev/null
-          uv run uirapuru-record --help >/dev/null
-          uv run uirapuru-orchestrator --help >/dev/null
-
   uv-build:
-    # S9: builds every distribution with uv and asserts the wheel contents — a
-    # per-member packaging matrix. Guards the real packaging regressions: the
-    # engine wheel must bundle the JSON schemas (see Fase 9) and each project
-    # wheel its package modules.
+    # S9: builds every distribution of this repository with uv and asserts the
+    # wheel contents. Guards the real packaging regressions: the engine wheel
+    # must bundle the JSON schemas (see Fase 9) and each project wheel its
+    # package modules.
     name: uv build (${{ matrix.name }})
     runs-on: ubuntu-latest
     strategy:
@@ -153,22 +80,6 @@ jobs:
             path: bingo_sdhdf_files
             wheel: bingo_sdhdf_files-0.1.0-py3-none-any.whl
             contains: bingo_sdhdf_files/cli/main.py
-          - name: uirapuru-acquire
-            path: uirapuru_telescope/apps/uirapuru_acquire
-            wheel: uirapuru_acquire-0.1.0-py3-none-any.whl
-            contains: uirapuru_acquire/skarab/uirapuru_skarab_control.py
-          - name: uirapuru-control
-            path: uirapuru_telescope/apps/uirapuru_control
-            wheel: uirapuru_control-0.1.0-py3-none-any.whl
-            contains: uirapuru_control/cli/main.py
-          - name: uirapuru-orchestrator
-            path: uirapuru_telescope/apps/uirapuru_orchestrator
-            wheel: uirapuru_orchestrator-0.1.0-py3-none-any.whl
-            contains: uirapuru_orchestrator/uirapuru_orchestrator.py
-          - name: uirapuru-record
-            path: uirapuru_telescope/apps/uirapuru_record
-            wheel: uirapuru_record-0.1.0-py3-none-any.whl
-            contains: uirapuru_record/uirapuru_record.py
           - name: bingo-sdhdf-catalog (GUI)
             path: bingo_sdhdf_catalog
             wheel: bingo_sdhdf_catalog-0.1.0-py3-none-any.whl
@@ -202,11 +113,10 @@ jobs:
           PY
 
   postgres:
-    # S7/S8: exercises the catalog and the acquisition path (control →
-    # orchestrator → record) against a real PostgreSQL server (the default
+    # S7: exercises the catalog against a real PostgreSQL server (the default
     # test matrix only uses SQLite). The service mirrors the local dev
     # container (postgres:16-alpine); BINGO_TEST_POSTGRES_URL activates the
-    # `postgres`-marked tests (tests/operations + the control E2E).
+    # `postgres`-marked tests (tests/operations + tests/catalog).
     name: postgres (catalog integration)
     runs-on: ubuntu-latest
     services:
@@ -231,16 +141,13 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install engine, catalog (with db extra), GUI and members
+      - name: Install engine, catalog (with db extra) and GUI
         run: |
           pip install -e ".[dev]"
           pip install -e "bingo_sdhdf_files[db]"
           pip install -e "bingo_sdhdf_catalog"
-          for m in uirapuru_control uirapuru_record uirapuru_orchestrator uirapuru_acquire; do
-            pip install -e "uirapuru_telescope/apps/$m"
-          done
 
-      - name: Catalog + acquisition integration tests (PostgreSQL)
+      - name: Catalog integration tests (PostgreSQL)
         env:
           BINGO_TEST_POSTGRES_URL: postgresql+psycopg://bingo:bingo@localhost:5432/bingo_sdhdf_test
         run: pytest -m postgres -q
@@ -263,9 +170,6 @@ jobs:
           pip install -e ".[docs]"
           pip install -e "bingo_sdhdf_files"
           pip install -e "bingo_sdhdf_catalog"
-          for m in uirapuru_control uirapuru_record uirapuru_orchestrator uirapuru_acquire; do
-            pip install -e "uirapuru_telescope/apps/$m"
-          done
 
       - name: Build documentation site
         run: mkdocs build

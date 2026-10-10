@@ -1,5 +1,12 @@
 # ADR-0005 — Acquisition System (Uirapuru)
 
+> **Relocated (2026-09).** The acquisition applications described here
+> (`uirapuru_acquire`, `uirapuru_record`, `uirapuru_orchestrator` and the
+> control plane `uirapuru_control`) now live in the **UIRAPURU** repository
+> (`src/uirapuru_telescope/`), which consumes this engine as a dependency.
+> This ADR is kept as the record of the original decision; paths in the
+> "Decision" section refer to the previous in-repo layout.
+
 - **Status:** accepted — initial testable skeleton delivered
 - **Date:** 2026-08
 - **Deciders:** BINGO collaboration software group
