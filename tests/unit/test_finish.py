@@ -37,7 +37,7 @@ def test_band_shape_creates_empty_arrays_of_the_declared_size(tmp_path: Path) ->
         assert handle[DATA].shape == (0, 1, 64, 1)
         assert handle[TIME].shape == (0,)
         assert handle[FREQ].shape == (0, 64)
-        row = handle[f"{BAND}/metadata/band_parameters"][:]
+        row = handle["beam_0/metadata/band_parameters"][:]
         assert row["NUMBER_OF_CHANNELS"][0] == 64
         assert row["NUMBER_OF_POLARISATIONS"][0] == 1
         # still appendable: the shape is what changes, not the layout
@@ -71,7 +71,7 @@ def test_frequency_block_must_match_the_axis(tmp_path: Path) -> None:
     output = tmp_path / "session.hdf"
     factory.create_sdhdf(output, bands=1, band_shape=BandShape(channels=64))
 
-    with pytest.raises(ValueError, match="frequency axis"):
+    with pytest.raises(ValueError, match="block, got"):
         factory.append_integrations(
             output,
             band=BAND,

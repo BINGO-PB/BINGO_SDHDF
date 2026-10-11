@@ -186,8 +186,7 @@ def _append_frequency_axis(
     block = np.asarray(frequencies, dtype=axis.dtype)
     if block.ndim != 2 or block.shape != (added, int(axis.shape[1])):
         message = (
-            f"{frequency_path}: expected a ({added}, {int(axis.shape[1])}) block, got "
-            f"{block.shape}"
+            f"{frequency_path}: expected a ({added}, {int(axis.shape[1])}) block, got {block.shape}"
         )
         raise ValueError(message)
     axis.resize(start + block.shape[0], axis=0)
