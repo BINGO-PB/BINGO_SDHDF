@@ -280,7 +280,7 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 > em `0f2e552` (`tests`) e vai até o HEAD de `main`; remote
 > `origin = git@github.com:BINGO-PB/BINGO_SDHDF.git`.
 
-- **2026-10-11 · `sprint/2026-10-recorder-incremental` (repo UIRAPURU)** — o
+- **2026-10-11 · `sprint/2026-10-recorder-append-time` (repo UIRAPURU)** — o
   `uirapuru_record` **adota** o contrato incremental do engine: flush por
   **append** (nunca mais read-modify-write do arquivo), **eixo de tempo MJD** por
   integração (UNIX→MJD do timestamp SPEAD) e **eixo de canais** vindo da banda da
@@ -292,8 +292,18 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   novos) e a suíte **completa** do telescópio verde — inclusive os E2E
   (`tests/orchestrator`, `tests/control/integration`) que estavam instáveis: o
   rewrite por flush era o suspeito, e agora o flush custa o que acrescenta.
-  Nota de infraestrutura: enquanto a revisão do engine não é publicada, o
-  workspace aponta para o checkout local (`[tool.uv.sources]` com `path`).
+  **Retrabalho de integração (mesmo dia):** o `origin/main` do UIRAPURU havia
+  avançado ~35 commits com trabalho de campo sobre o **mesmo** sink (eixo de
+  produtos, `existing=refuse|overwrite|append`, `--leave-open`, checkpoint por
+  `flush_seconds`, status do run e os fatos de fim de sessão). A adoção foi
+  **portada** sobre esse sink em vez de mesclada (o cherry-pick conflitava em
+  `sdhdf_writer.py` e em dois testes), preservando todas as features do autor;
+  6 testes novos guardam o eixo de tempo, o flush que só anexa, o `--append` e os
+  status `closed`/`open`/`aborted`. O fecho de sessão continua num **único**
+  read-modify-write por sessão (deliberado: é metadado, não append). Merge
+  fast-forward em `main` e push (`6017896..7435636`) — a revisão do engine já
+  está publicada, então o workspace usa a dependência git com `uv.lock` em
+  `e5aa368` e **nenhum** `path` source local é necessário.
 - **2026-10-11 · `sprint/2026-10-incremental-write-time-repair`** — revisão do
   código aplicada no engine: (1) **escrita incremental** — o layout (`maxshape`/
   `chunks`) e o `dtype` dos datasets passam a ser declarados no schema e honrados
@@ -523,7 +533,8 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   a escala de frequência escrita pelo recorder era **inventada**
   (`np.linspace(980.0, 1260.0)`) — precisa vir do plano/DDC.
 - **wiring ADOTADO (2026-10-11, repo UIRAPURU, branch
-  `sprint/2026-10-recorder-incremental`):** o `uirapuru_record` passou a (1)
+  `sprint/2026-10-recorder-append-time`, portado sobre o `main` do autor e
+  mesclado em `main` — ver §9):** o `uirapuru_record` passou a (1)
   **anexar** por flush (`append_integrations`) em vez de ler-e-reescrever o
   arquivo inteiro; (2) gravar o **eixo MJD** de cada integração (UNIX→MJD, a
   partir do timestamp que o receptor reconstrói dos immediates SPEAD) e o eixo
