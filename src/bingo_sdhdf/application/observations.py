@@ -32,7 +32,7 @@ from pathlib import Path
 import h5py
 import numpy as np
 
-from bingo_sdhdf.application.create import SdhdfBuilder
+from bingo_sdhdf.application.create import BandShape, SdhdfBuilder
 from bingo_sdhdf.domain.data_model import DatasetNode
 from bingo_sdhdf.ports.schema_repository import SchemaRepositoryPort
 from bingo_sdhdf.ports.storage import StorageWriterPort
@@ -203,6 +203,7 @@ def build_observation(
     bands: int = 1,
     compression: str | None = None,
     compression_opts: int | None = None,
+    band_shape: BandShape | None = None,
 ) -> SdhdfBuilder:
     """Build an :class:`SdhdfBuilder` initialized from ``metadata`` (an
     observation-metadata template) and ``system_info`` (live controller facts
@@ -211,7 +212,9 @@ def build_observation(
     ``beams``/``bands`` control how many ``beam_{n}``/``band_{n}`` instances
     are created, and ``primary_header.NUMBER_OF_BEAMS`` is set to ``beams`` to
     stay consistent with the instancing. ``compression`` (e.g. ``"gzip"``)
-    applies the HDF5 filter to the data-array datasets.
+    applies the HDF5 filter to the data-array datasets. ``band_shape`` declares
+    the dimensions the *data* will have (channels/polarisations/bins), so the
+    file is born consistent with what will be written into it.
     """
     builder = SdhdfBuilder(
         schema_repository,
@@ -220,6 +223,7 @@ def build_observation(
         bands=bands,
         compression=compression,
         compression_opts=compression_opts,
+        band_shape=band_shape,
     )
     builder.fill_defaults()
 
@@ -254,6 +258,7 @@ def init_observation(
     include_system: bool = True,
     compression: str | None = None,
     compression_opts: int | None = None,
+    band_shape: BandShape | None = None,
 ) -> None:
     """Create an SDHDF file at ``path`` from an observation-metadata template.
 
@@ -261,7 +266,8 @@ def init_observation(
     ``metadata`` (a dict). When ``include_system`` is true (default), live
     controller facts are collected with :func:`collect_system_info` and merged
     into the controller row. ``compression`` (e.g. ``"gzip"``) applies the
-    HDF5 filter to the data-array datasets.
+    HDF5 filter to the data-array datasets. ``band_shape`` declares the data
+    dimensions the recording will produce (see :class:`BandShape`).
     """
     if metadata is None:
         if metadata_path is None:
@@ -277,5 +283,6 @@ def init_observation(
         bands=bands,
         compression=compression,
         compression_opts=compression_opts,
+        band_shape=band_shape,
     )
     builder.write(path, writer=writer)

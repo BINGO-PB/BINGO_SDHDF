@@ -69,11 +69,12 @@ def append_integrations(
     band: str,
     payload: np.ndarray,
     times_mjd: Sequence[float] | None = None,
+    frequencies_mhz: np.ndarray | None = None,
     appender: StorageAppenderPort,
     data_group: str = ASTRONOMY_DATA,
     update_declared_count: bool = True,
 ) -> AppendResult:
-    """Append ``payload`` to ``band``'s waterfall (and its MJD time axis).
+    """Append ``payload`` to ``band``'s waterfall (and its axes).
 
     Args:
         path: the SDHDF file to grow (must use the schema's resizable layout).
@@ -82,6 +83,8 @@ def append_integrations(
             rank (``(n, pol, channels, bins)``).
         times_mjd: MJD (UTC) of each new integration; written to the band's
             ``time`` scale so the waterfall always has a time axis.
+        frequencies_mhz: ``(integrations, channels)`` channel centres for the
+            new integrations; written to the band's ``frequency`` scale.
         appender: the storage adapter that performs the resize + write.
         data_group: ``astronomy_data`` (default) or ``calibrator_data``.
         update_declared_count: keep ``NUMBER_OF_INTEGRATIONS`` in the band's
@@ -91,12 +94,15 @@ def append_integrations(
     block = np.asarray(payload)
     data_path = f"{band}/{data_group}/data"
     time_path = f"{band}/{data_group}/time"
+    frequency_path = f"{band}/{data_group}/frequency"
     total = appender.append_waterfall(
         path,
         data_path=data_path,
         payload=block,
         time_path=time_path if times_mjd is not None else None,
         times_mjd=times_mjd,
+        frequency_path=frequency_path if frequencies_mhz is not None else None,
+        frequencies_mhz=frequencies_mhz,
     )
     if update_declared_count:
         target = _parameters_target(band, data_group)

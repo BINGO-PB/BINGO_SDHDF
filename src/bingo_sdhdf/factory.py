@@ -33,7 +33,8 @@ from bingo_sdhdf.application.append import (
 from bingo_sdhdf.application.append import (
     append_software_version as _append_software_version,
 )
-from bingo_sdhdf.application.create import SdhdfBuilder
+from bingo_sdhdf.application.create import BandShape, SdhdfBuilder
+from bingo_sdhdf.application.finish import finish_sdhdf as _finish_sdhdf
 from bingo_sdhdf.application.history import HistoryEntry, HistoryRecorder, SoftwareVersion
 from bingo_sdhdf.application.history import query_history as _query_history
 from bingo_sdhdf.application.history import query_software_versions as _query_software_versions
@@ -98,6 +99,7 @@ def create_sdhdf(
     beams: int = 1,
     bands: int = 1,
     fill_defaults: bool = True,
+    band_shape: BandShape | None = None,
 ) -> None:
     """Create an (empty) SDHDF file from the schema contract.
 
@@ -107,8 +109,18 @@ def create_sdhdf(
         beams: number of ``beam`` instances to create.
         bands: number of ``band`` instances per beam.
         fill_defaults: fill tables with schema-default rows before writing.
+        band_shape: dimensions of the data arrays a producer will write;
+            ``None`` keeps the schema's defaults and one placeholder row (a
+            template), a shape creates truly empty arrays sized for the data
+            (what a recording wants: appends then only grow the time axis).
     """
-    builder = SdhdfBuilder(default_schema_repository(), version=version, beams=beams, bands=bands)
+    builder = SdhdfBuilder(
+        default_schema_repository(),
+        version=version,
+        beams=beams,
+        bands=bands,
+        band_shape=band_shape,
+    )
     if fill_defaults:
         builder.fill_defaults()
     builder.write(path, writer=default_writer())
@@ -137,21 +149,53 @@ def append_integrations(
     band: str,
     payload: np.ndarray,
     times_mjd: Sequence[float] | None = None,
+    frequencies_mhz: np.ndarray | None = None,
     data_group: str = "astronomy_data",
 ) -> AppendResult:
     """Append integrations to ``band`` of ``path`` with the default appender.
 
     This is the incremental path: the file is grown in place, so a flush costs
     the new frames instead of the whole waterfall (see
-    :mod:`bingo_sdhdf.application.append`).
+    :mod:`bingo_sdhdf.application.append`). ``times_mjd`` and
+    ``frequencies_mhz`` grow the band's axes with the data.
     """
     return _append_integrations(
         path,
         band=band,
         payload=payload,
         times_mjd=times_mjd,
+        frequencies_mhz=frequencies_mhz,
         appender=default_appender(),
         data_group=data_group,
+    )
+
+
+def finish_sdhdf(
+    path: str | Path,
+    *,
+    status: str = "closed",
+    utc_end: str,
+    process: str,
+    description: str | None = None,
+    arguments: str | None = None,
+    host: str | None = None,
+) -> int:
+    """Declare a session finished: status, ``UTC_END`` and a history row.
+
+    Metadata only, written in place: the waterfall that was just recorded is not
+    touched. ``status`` is ``closed`` (default) or ``aborted``. Returns the
+    number of history rows after the append.
+    """
+    return _finish_sdhdf(
+        path,
+        status=status,
+        utc_end=utc_end,
+        appender=default_appender(),
+        schema_repository=default_schema_repository(),
+        process=process,
+        description=description,
+        arguments=arguments,
+        host=host,
     )
 
 
@@ -314,6 +358,7 @@ def init_observation(
     include_system: bool = True,
     compression: str | None = None,
     compression_opts: int | None = None,
+    band_shape: BandShape | None = None,
 ) -> None:
     """Create an SDHDF file from an observation-metadata template.
 
@@ -321,6 +366,8 @@ def init_observation(
     (a dict). Live controller facts are collected and merged into the
     controller row unless ``include_system=False``. ``compression`` (e.g.
     ``"gzip"``) applies the HDF5 filter to the data-array datasets.
+    ``band_shape`` declares the data dimensions the recording will produce, so
+    the arrays are born the right size and the appends only grow the time axis.
     """
     _init_observation(
         path,
@@ -334,4 +381,5 @@ def init_observation(
         include_system=include_system,
         compression=compression,
         compression_opts=compression_opts,
+        band_shape=band_shape,
     )

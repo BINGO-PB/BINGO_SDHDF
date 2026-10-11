@@ -53,12 +53,14 @@ class Hdf5Appender:
         payload: np.ndarray,
         time_path: str | None = None,
         times_mjd: Sequence[float] | None = None,
+        frequency_path: str | None = None,
+        frequencies_mhz: np.ndarray | None = None,
     ) -> int:
         """Append ``payload`` along axis 0 of the waterfall at ``data_path``.
 
-        Returns the total number of integrations after the append. When a time
-        axis is given it is grown by the same amount, so the waterfall and its
-        time scale never disagree about how many integrations exist.
+        Returns the total number of integrations after the append. The time and
+        frequency axes, when given, grow by the same amount, so the waterfall
+        and its scales never disagree about how many integrations exist.
         """
         block = np.asarray(payload)
         with h5py.File(path, "r+") as handle:
@@ -76,6 +78,10 @@ class Hdf5Appender:
             total = int(dataset.shape[0])
             if time_path is not None and times_mjd is not None:
                 _append_time_axis(handle, time_path, times_mjd, start, block.shape[0])
+            if frequency_path is not None and frequencies_mhz is not None:
+                _append_frequency_axis(
+                    handle, frequency_path, frequencies_mhz, start, block.shape[0]
+                )
         return total
 
     def append_table_rows(self, path: str | Path, *, table_path: str, rows: np.ndarray) -> int:
@@ -153,3 +159,36 @@ def _append_time_axis(
         raise ValueError(message)
     axis.resize(start + times.shape[0], axis=0)
     axis[start:] = times
+
+
+def _append_frequency_axis(
+    handle: h5py.File,
+    frequency_path: str,
+    frequencies: np.ndarray,
+    start: int,
+    added: int,
+) -> None:
+    """Grow the per-integration channel axis to match the waterfall.
+
+    The frequency axis is ``(integrations, channels)`` in SDHDF v4.0, so it
+    grows with the data: a channel drift between integrations stays
+    representable instead of being flattened into one row that no longer
+    describes them.
+    """
+    axis = handle[frequency_path]
+    _require_appendable(axis, frequency_path)
+    if int(axis.shape[0]) != start:
+        message = (
+            f"{frequency_path}: {int(axis.shape[0])} rows for {start} integrations; "
+            "the frequency axis and the waterfall disagree"
+        )
+        raise ValueError(message)
+    block = np.asarray(frequencies, dtype=axis.dtype)
+    if block.ndim != 2 or block.shape != (added, int(axis.shape[1])):
+        message = (
+            f"{frequency_path}: expected a ({added}, {int(axis.shape[1])}) block, got "
+            f"{block.shape}"
+        )
+        raise ValueError(message)
+    axis.resize(start + block.shape[0], axis=0)
+    axis[start:] = block

@@ -71,12 +71,17 @@ class StorageAppenderPort(Protocol):
         payload: np.ndarray,
         time_path: str | None = None,
         times_mjd: Sequence[float] | None = None,
+        frequency_path: str | None = None,
+        frequencies_mhz: np.ndarray | None = None,
     ) -> int:
         """Append ``payload`` along axis 0 of the waterfall at ``data_path``.
 
         When ``time_path``/``times_mjd`` are given, the per-integration time
-        scale is grown with it, so the data and its time axis never disagree.
-        Returns the total number of integrations after the append.
+        scale is grown with it, and when ``frequency_path``/``frequencies_mhz``
+        are given the per-integration channel axis is grown too — so the data,
+        its time axis and its frequency axis never disagree about how many
+        integrations exist. Returns the total number of integrations after the
+        append.
         """
         ...
 
