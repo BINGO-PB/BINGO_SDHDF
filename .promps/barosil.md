@@ -280,6 +280,20 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 > em `0f2e552` (`tests`) e vai até o HEAD de `main`; remote
 > `origin = git@github.com:BINGO-PB/BINGO_SDHDF.git`.
 
+- **2026-10-11 · `sprint/2026-10-recorder-incremental` (repo UIRAPURU)** — o
+  `uirapuru_record` **adota** o contrato incremental do engine: flush por
+  **append** (nunca mais read-modify-write do arquivo), **eixo de tempo MJD** por
+  integração (UNIX→MJD do timestamp SPEAD) e **eixo de canais** vindo da banda da
+  metadata (sem banda → placeholder **com aviso**), arquivo criado com
+  `BandShape(channels, polarisations=1)` (arrays, `band_parameters` e dados
+  concordando, `NUMBER_OF_INTEGRATIONS` seguindo cada append) e **fecho de
+  sessão** (`OBSERVATION_STATUS`/`UTC_END` + history) antes de validar/registrar.
+  `_mark_calibration` virou carimbo in-place. Testes: 22 no `tests/record` (7
+  novos) e a suíte **completa** do telescópio verde — inclusive os E2E
+  (`tests/orchestrator`, `tests/control/integration`) que estavam instáveis: o
+  rewrite por flush era o suspeito, e agora o flush custa o que acrescenta.
+  Nota de infraestrutura: enquanto a revisão do engine não é publicada, o
+  workspace aponta para o checkout local (`[tool.uv.sources]` com `path`).
 - **2026-10-11 · `sprint/2026-10-incremental-write-time-repair`** — revisão do
   código aplicada no engine: (1) **escrita incremental** — o layout (`maxshape`/
   `chunks`) e o `dtype` dos datasets passam a ser declarados no schema e honrados
@@ -508,11 +522,27 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   **anexado à dim 0 do waterfall**, como o `frequency` já era. Achado adjacente:
   a escala de frequência escrita pelo recorder era **inventada**
   (`np.linspace(980.0, 1260.0)`) — precisa vir do plano/DDC.
-- **pendência de wiring (fora deste repo):** o `uirapuru_record` (UIRAPURU) tem
-  de adotar isto — gravar o eixo MJD, usar `append_integrations` por flush no
-  lugar do read-modify-write, preencher a frequência real e estampar
-  `OBSERVATION_STATUS`/`UTC_END` no close. Enquanto isso os arquivos ficam
-  `status = open`, que é exatamente o que o `repair` reporta (e o
-  `--rebuild-layout` conserta). Restam abertos: truncar integração parcialmente
-  gravada (hoje é **reportado**, não truncado) e preencher
-  `observation_parameters` por integração (o slot existe e é redimensionável).
+- **wiring ADOTADO (2026-10-11, repo UIRAPURU, branch
+  `sprint/2026-10-recorder-incremental`):** o `uirapuru_record` passou a (1)
+  **anexar** por flush (`append_integrations`) em vez de ler-e-reescrever o
+  arquivo inteiro; (2) gravar o **eixo MJD** de cada integração (UNIX→MJD, a
+  partir do timestamp que o receptor reconstrói dos immediates SPEAD) e o eixo
+  de canais vindo da banda declarada na metadata (`LOW_FREQUENCY`/
+  `HIGH_FREQUENCY`; sem banda → eixo *placeholder* **com aviso**, nunca
+  silencioso); (3) criar o arquivo com `BandShape(channels=nchannels,
+  polarisations=1)`, de modo que arrays, `band_parameters` e dados concordem, com
+  `NUMBER_OF_INTEGRATIONS` seguindo cada append; e (4) **fechar a sessão**
+  (`OBSERVATION_STATUS`/`UTC_END` + linha de history) antes de validar/registrar.
+  Testes: 22 no `tests/record` (7 novos: eixo de tempo, eixo de canais,
+  dimensões declaradas, status fechado, placeholder avisado, flush que só anexa,
+  passe de calibração no mesmo arquivo) e a suíte **completa** do telescópio
+  verde (244+ testes, incluindo os E2E `tests/orchestrator` e
+  `tests/control/integration` que antes estavam instáveis — o read-modify-write
+  por flush era o suspeito: agora o flush custa o que acrescenta).
+- **o que resta aberto (engine):** truncar integração parcialmente gravada (hoje
+  é **reportado** pelo `repair`, não truncado) e preencher
+  `observation_parameters` por integração (o slot existe, é redimensionável e
+  agora pode receber linhas por append). No lado do catálogo, o reparo de um
+  arquivo ainda não re-fecha o run/re-hasheia o produto automaticamente
+  (`uirapuru-catalog run close --re-register` + `verify` continuam sendo o
+  caminho do operador).
