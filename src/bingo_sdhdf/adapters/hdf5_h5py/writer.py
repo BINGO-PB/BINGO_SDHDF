@@ -45,8 +45,16 @@ from bingo_sdhdf.domain.schema_model import FieldSchema
 
 # The class whose datasets are dimension scales in SDHDF v4.0.
 _FREQUENCY_CLASS = "sdhdf_frequency"
+# The class of the per-integration time scale (BINGO extension, ADR-0011): the
+# ``TIME`` dimension of a waterfall, in MJD.
+_TIMESTAMP_CLASS = "sdhdf_timestamp"
 # The class whose datasets attach a frequency scale (the waterfall payload).
 _WATERFALL_CLASS = "sdhdf_waterfall"
+# (dataset name, class, dimension label) of the scales a waterfall attaches.
+_WATERFALL_SCALES = (
+    ("frequency", _FREQUENCY_CLASS, "frequency"),
+    ("time", _TIMESTAMP_CLASS, "time"),
+)
 # Path (relative to root) of the primary-header table that may carry the
 # auto-stamped FILE_CREATED / FILE_SIZE fields.
 _PRIMARY_HEADER_PATH = "metadata/primary_header"
@@ -180,8 +188,28 @@ def _write_group(h5group: h5py.Group, node: GroupNode) -> None:
         _write_dataset(h5group, name, ds_node)
 
 
+def _layout_kwargs(node: DatasetNode) -> dict[str, object]:
+    """h5py ``create_dataset`` kwargs for the schema-declared on-disk layout.
+
+    ``maxshape`` is what makes a dataset *appendable*: the reference template
+    declares the waterfall arrays resizable with one integration per chunk, so
+    honouring the schema here is what keeps a file writable in chunks instead
+    of forcing a full rewrite (ADR-0011).
+    """
+    layout = node.layout
+    if layout is None:
+        return {}
+    kwargs: dict[str, object] = {}
+    if layout.maxshape is not None:
+        kwargs["maxshape"] = layout.maxshape
+    if layout.chunks is not None:
+        kwargs["chunks"] = layout.chunks
+    return kwargs
+
+
 def _write_dataset(h5group: h5py.Group, name: str, node: DatasetNode) -> None:
     kwargs = _compression_kwargs(node)
+    kwargs.update(_layout_kwargs(node))
     if node.fields is not None:
         table_dtype = _build_table_dtype(node.fields)
         data = _materialize(node.data)
@@ -259,24 +287,25 @@ def _build_table_dtype(fields: tuple[FieldSchema, ...]) -> np.dtype:
 
 
 def _wire_dimension_scales(h5group: h5py.Group, node: GroupNode) -> None:
-    # Pass 1: dimension labels on every dataset, and make frequency scales.
+    # Pass 1: dimension labels on every dataset, and make the scales.
     for name, ds_node in node.datasets.items():
         ds = h5group[name]
         _set_dimension_labels(ds, ds_node.dimension_labels)
-        if ds_node.sdhdf_class == _FREQUENCY_CLASS:
+        if ds_node.sdhdf_class in (_FREQUENCY_CLASS, _TIMESTAMP_CLASS):
             ds.make_scale()
             if "NAME" in ds.attrs:
                 del ds.attrs["NAME"]
-    # Pass 2: attach the sibling frequency scale to waterfall payloads.
+    # Pass 2: attach the declared sibling scales to waterfall payloads.
     for name, ds_node in node.datasets.items():
         if ds_node.sdhdf_class != _WATERFALL_CLASS:
             continue
-        freq = node.datasets.get("frequency")
-        if freq is None or freq.sdhdf_class != _FREQUENCY_CLASS:
-            continue
-        index = _label_index(ds_node.dimension_labels, "frequency")
-        if index is not None:
-            h5group[name].dims[index].attach_scale(h5group["frequency"])
+        for scale_name, scale_class, label in _WATERFALL_SCALES:
+            scale = node.datasets.get(scale_name)
+            if scale is None or scale.sdhdf_class != scale_class:
+                continue
+            index = _label_index(ds_node.dimension_labels, label)
+            if index is not None:
+                h5group[name].dims[index].attach_scale(h5group[scale_name])
     for name, child in node.groups.items():
         _wire_dimension_scales(h5group[name], child)
 

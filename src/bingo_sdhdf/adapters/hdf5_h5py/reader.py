@@ -29,7 +29,7 @@ from bingo_sdhdf.domain.data_model import (
     SdhdfDocument,
     TripletAttribute,
 )
-from bingo_sdhdf.domain.schema_model import FieldSchema
+from bingo_sdhdf.domain.schema_model import DatasetLayout, FieldSchema
 
 # SDHDF attributes that are not ``(description, unit, default)`` triplets:
 # HDF5-managed reference/dimension metadata plus the class/description pairs
@@ -139,6 +139,10 @@ def _read_dataset(ds: h5py.Dataset, name: str, file: h5py.File, lazy: bool) -> D
     # Preserve the HDF5 filter so a read-modify-write keeps the compression.
     compression = ds.compression if isinstance(ds.compression, str) else None
     compression_opts = ds.compression_opts if isinstance(ds.compression_opts, int) else None
+    # Preserve the layout too: a chunked, resizable waterfall must stay
+    # appendable after a read-modify-write (otherwise round-tripping a file
+    # silently freezes its shape, which is how real files ended up contiguous).
+    layout = _read_layout(ds)
 
     if ds.dtype.names:
         fields = tuple(_read_field(field_name, ds) for field_name in ds.dtype.names)
@@ -152,6 +156,7 @@ def _read_dataset(ds: h5py.Dataset, name: str, file: h5py.File, lazy: bool) -> D
             shape=tuple(ds.shape),
             compression=compression,
             compression_opts=compression_opts,
+            layout=layout,
             attributes=attributes,
             fields=fields,
             data=data,
@@ -166,9 +171,20 @@ def _read_dataset(ds: h5py.Dataset, name: str, file: h5py.File, lazy: bool) -> D
         shape=tuple(ds.shape),
         compression=compression,
         compression_opts=compression_opts,
+        layout=layout,
         attributes=attributes,
         fields=None,
         data=data,
+    )
+
+
+def _read_layout(ds: h5py.Dataset) -> DatasetLayout | None:
+    """Return the dataset's layout, or ``None`` when it is contiguous."""
+    if ds.chunks is None or ds.maxshape is None:
+        return None
+    return DatasetLayout(
+        maxshape=tuple(None if size is None else int(size) for size in ds.maxshape),
+        chunks=tuple(int(size) for size in ds.chunks),
     )
 
 

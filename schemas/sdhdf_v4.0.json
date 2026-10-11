@@ -75,7 +75,22 @@
                       "frequency",
                       "bin"
                     ],
+                    "dtype": "float32",
                     "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        1,
+                        2,
+                        1024,
+                        1
+                      ],
+                      "maxshape": [
+                        null,
+                        null,
+                        null,
+                        null
+                      ]
+                    },
                     "sdhdf_class": "sdhdf_waterfall",
                     "unit": "counts"
                   },
@@ -119,7 +134,22 @@
                       "",
                       ""
                     ],
+                    "dtype": "float32",
                     "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        1,
+                        2,
+                        1024,
+                        1
+                      ],
+                      "maxshape": [
+                        null,
+                        null,
+                        null,
+                        null
+                      ]
+                    },
                     "sdhdf_class": "sdhdf_flags"
                   },
                   "frequency": {
@@ -155,6 +185,7 @@
                       "time",
                       "frequency"
                     ],
+                    "dtype": "float32",
                     "kind": "dataset",
                     "sdhdf_class": "sdhdf_frequency",
                     "unit": "MHz"
@@ -204,7 +235,22 @@
                       "",
                       ""
                     ],
+                    "dtype": "float32",
                     "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        1,
+                        2,
+                        1024,
+                        1
+                      ],
+                      "maxshape": [
+                        null,
+                        null,
+                        null,
+                        null
+                      ]
+                    },
                     "sdhdf_class": "sdhdf_weights",
                     "unit": "dimensionless"
                   }
@@ -277,7 +323,22 @@
                       "frequency",
                       "bin"
                     ],
+                    "dtype": "float32",
                     "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        1,
+                        2,
+                        1024,
+                        1
+                      ],
+                      "maxshape": [
+                        null,
+                        null,
+                        null,
+                        null
+                      ]
+                    },
                     "sdhdf_class": "sdhdf_waterfall",
                     "unit": "counts"
                   },
@@ -321,7 +382,22 @@
                       "",
                       ""
                     ],
+                    "dtype": "float32",
                     "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        1,
+                        2,
+                        1024,
+                        1
+                      ],
+                      "maxshape": [
+                        null,
+                        null,
+                        null,
+                        null
+                      ]
+                    },
                     "sdhdf_class": "sdhdf_flags"
                   },
                   "frequency": {
@@ -357,6 +433,7 @@
                       "time",
                       "frequency"
                     ],
+                    "dtype": "float32",
                     "kind": "dataset",
                     "sdhdf_class": "sdhdf_frequency",
                     "unit": "MHz"
@@ -406,7 +483,22 @@
                       "",
                       ""
                     ],
+                    "dtype": "float32",
                     "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        1,
+                        2,
+                        1024,
+                        1
+                      ],
+                      "maxshape": [
+                        null,
+                        null,
+                        null,
+                        null
+                      ]
+                    },
                     "sdhdf_class": "sdhdf_weights",
                     "unit": "dimensionless"
                   }

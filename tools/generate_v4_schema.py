@@ -3,6 +3,12 @@
 One-off script: build ``schemas/sdhdf_v4.0.json`` from the canonical
 reference template (``refs/sdhdf_template_v4.0.hdf``).
 
+The template is the source of truth for *structure and layout*: besides the
+groups/datasets/fields contract, each dataset records its ``dtype`` and its
+on-disk ``layout`` (``maxshape``/``chunks``) — the waterfall arrays are
+declared resizable with one integration per chunk, so the schema has to carry
+that or the writer cannot reproduce it (see docs/adr/0011).
+
 Not part of the installed package. Re-run manually if the template is
 updated:
 
@@ -95,6 +101,28 @@ def _build_fields(ds: h5py.Dataset) -> list[dict[str, Any]]:
     return fields
 
 
+def _build_layout(ds: h5py.Dataset) -> dict[str, Any] | None:
+    """Capture the dataset's on-disk layout, when it is chunked.
+
+    ``maxshape`` is what makes a dataset appendable, and the reference template
+    declares the waterfall arrays with ``maxshape=(None, ...)`` and one
+    integration per chunk — i.e. the format is *built* for incremental writes —
+    so recording the layout here is what lets a writer reproduce it instead of
+    writing every dataset contiguously.
+
+    A **contiguous** dataset has no layout to record: its ``maxshape`` is just
+    its current shape (the template ships one row per metadata table, which is
+    an artefact of the template, not a contract that a file may never hold
+    more rows). Returning ``None`` there keeps the schema honest.
+    """
+    if ds.chunks is None:
+        return None
+    return {
+        "maxshape": [None if size is None else int(size) for size in ds.maxshape],
+        "chunks": [int(size) for size in ds.chunks],
+    }
+
+
 def _build_dataset(ds: h5py.Dataset) -> dict[str, Any]:
     sdhdf_class, description = _class_and_description(ds)
     node: dict[str, Any] = {
@@ -103,12 +131,16 @@ def _build_dataset(ds: h5py.Dataset) -> dict[str, Any]:
         "description": description,
         "attributes": {},
     }
+    layout = _build_layout(ds)
+    if layout is not None:
+        node["layout"] = layout
     if ds.dtype.names:
         fields = _build_fields(ds)
         node["fields"] = fields
         node["attributes"] = _build_attributes(ds, exclude=frozenset(f["name"] for f in fields))
     else:
         node["attributes"] = _build_attributes(ds)
+        node["dtype"] = str(ds.dtype)
         unit = ds.attrs.get("UNIT")
         if unit is not None:
             node["unit"] = _decode(unit[0][2]) if hasattr(unit[0], "__getitem__") else _decode(unit)

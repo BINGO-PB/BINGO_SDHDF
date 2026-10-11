@@ -280,6 +280,20 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
 > em `0f2e552` (`tests`) e vai até o HEAD de `main`; remote
 > `origin = git@github.com:BINGO-PB/BINGO_SDHDF.git`.
 
+- **2026-10-11 · `sprint/2026-10-incremental-write-time-repair`** — revisão do
+  código aplicada no engine: (1) **escrita incremental** — o layout (`maxshape`/
+  `chunks`) e o `dtype` dos datasets passam a ser declarados no schema e honrados
+  por writer/reader, com `StorageAppenderPort`/`Hdf5Appender` e
+  `append_integrations`/`append_history` (1 ms por integração contra 659 ms de um
+  rewrite; `NUMBER_OF_INTEGRATIONS` e o eixo de tempo crescem juntos); (2)
+  **tempo nos espectros** — novo dataset-escala `time` (MJD, UTC) em
+  `astronomy_data`/`calibrator_data`, anexado à dim 0; (3) **status do arquivo e
+  reparo** — `OBSERVATION_STATUS` (`open`/`closed`/`aborted`) no header e o
+  endpoint `bingo-sdhdf-files repair` (`--check`/`--dry-run`/`--status`/
+  `--rebuild-layout`) sobre `inspect_sdhdf`/`repair_sdhdf`. Entregues: ADR-0011,
+  CHANGELOG, geradores dos dois schemas, 22 testes novos (append incremental,
+  reparo e CLI). Gates: suíte do engine verde com 95% de cobertura, `ruff` e
+  `mypy --strict` limpos. Pendente: adotar no `uirapuru_record` (repo UIRAPURU).
 - **2026-09-20 · relocação do Uirapuru para o projeto UIRAPURU** — o
   `bingo_sdhdf` volta a ser **engine standalone puro**: as quatro aplicações
   (`uirapuru_control`, `uirapuru_acquire`, `uirapuru_record`,
@@ -453,3 +467,52 @@ uirapuru_telescope/            # uv workspace raiz do meta-pacote
   (artefatos gerados), criação do `.promps/barosil.md` e do esqueleto
   `uirapuru_telescope/` (uv workspace multi-membro). Migração de código nas
   sprints S2–S5.
+
+
+
+## Revisão do código
+
+- Verificar se o engin realiza escrita incremental. É fundamental que o faça.
+  - **verificado e corrigido (2026-10-11, ADR-0011)** — o engine **não** fazia:
+    `Hdf5Writer` abria com `h5py.File(path, "w")` e o "append" de history era
+    read-modify-write do arquivo inteiro. Medido num arquivo de 69,6 MB: **659 ms
+    por flush** contra **1,0 ms** para acrescentar a mesma integração (×670), e o
+    custo crescia com o arquivo (numa sessão de 24 h isso são segundos por flush
+    e centenas de GB de I/O). O achado decisivo: o **template SDHDF v4.0 já
+    declara** os waterfalls redimensionáveis (`maxshape=(None,…)`, chunks
+    `(1,2,1024,1)` = 1 integração por chunk) e o layout era simplesmente
+    ignorado. Agora o `layout` (`maxshape`/`chunks`) e o `dtype` são declarados
+    **no schema** (fonte de verdade), o writer e o reader os honram, e existe
+    `StorageAppenderPort`/`Hdf5Appender` + `append_integrations`/`append_history`:
+    o arquivo cresce no lugar, com `NUMBER_OF_INTEGRATIONS` e o eixo de tempo
+    crescendo junto. Arquivo antigo (contíguo) é recusado
+    (`AppendNotSupportedError`) e `record_history` cai para read-modify-write
+    **com aviso**, apontando `repair --rebuild-layout`.
+- criar um endpoint específico para corrigir arquivos hdf gerados com problemas, por exemplo, durante uma aquisição que foi interrompida que manteve o status do arquivo como aberto.
+  - **feito (2026-10-11, ADR-0011)** — `bingo-sdhdf-files repair <arquivo>` com
+    `--check` (exit 1 quando há algo a corrigir), `--dry-run`, `--status
+    closed|aborted`, `--utc-end` e `--rebuild-layout`, sobre `inspect_sdhdf` /
+    `repair_sdhdf` no engine. Antes disso o arquivo **não sabia** dizer que estava
+    aberto: o recorder nunca preenchia `UTC_END` (num arquivo real do E2E ele é
+    `b'None'` mesmo numa sessão concluída) e não havia campo de status. O reparo
+    estampa `OBSERVATION_STATUS`, preenche `UTC_END` (da última integração, via
+    MJD), registra uma linha `sdhdf repair` no history (com os achados em
+    `PROCESS_ARGUMENTS`) e, com `--rebuild-layout`, dá ao arquivo o layout
+    redimensionável. **Nada é descartado** e o reparo nunca é silencioso.
+- **tempo nos espectros (achado novo da mesma revisão, corrigido junto):** o
+  SDHDF v4.0 nomeia a dimensão 0 como `time` mas **não carrega valores** (só
+  existe escala de `frequency`), e o recorder **descartava** os timestamps que já
+  recebia (`for index, (_acc, _ts, spectrum) in …`). Agora existe
+  `astronomy_data/time` e `calibrator_data/time` (`sdhdf_class="sdhdf_timestamp"`,
+  float64, **MJD**, unidade `d`, `TIME_SYSTEM = UTC`), feito escala de dimensão e
+  **anexado à dim 0 do waterfall**, como o `frequency` já era. Achado adjacente:
+  a escala de frequência escrita pelo recorder era **inventada**
+  (`np.linspace(980.0, 1260.0)`) — precisa vir do plano/DDC.
+- **pendência de wiring (fora deste repo):** o `uirapuru_record` (UIRAPURU) tem
+  de adotar isto — gravar o eixo MJD, usar `append_integrations` por flush no
+  lugar do read-modify-write, preencher a frequência real e estampar
+  `OBSERVATION_STATUS`/`UTC_END` no close. Enquanto isso os arquivos ficam
+  `status = open`, que é exatamente o que o `repair` reporta (e o
+  `--rebuild-layout` conserta). Restam abertos: truncar integração parcialmente
+  gravada (hoje é **reportado**, não truncado) e preencher
+  `observation_parameters` por integração (o slot existe e é redimensionável).

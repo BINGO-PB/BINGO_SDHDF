@@ -31,7 +31,7 @@ from bingo_sdhdf.ports.storage import StorageWriterPort
 
 # Data-array SDHDF classes whose payloads are materialized as empty arrays.
 _DATA_ARRAY_CLASSES = frozenset(
-    {"sdhdf_waterfall", "sdhdf_frequency", "sdhdf_flags", "sdhdf_weights"}
+    {"sdhdf_waterfall", "sdhdf_frequency", "sdhdf_timestamp", "sdhdf_flags", "sdhdf_weights"}
 )
 _DEFAULT_ARRAY_DTYPE = "float32"
 
@@ -75,6 +75,9 @@ def _int_default(dataset: DatasetSchema, field_name: str) -> int:
 
 
 def _default_array_shape(sdhdf_class: str, params: Mapping[str, int]) -> tuple[int, ...]:
+    if sdhdf_class == "sdhdf_timestamp":
+        # one value per integration: the axis the waterfall's dim 0 indexes
+        return (params["integrations"],)
     if sdhdf_class == "sdhdf_frequency":
         return (params["integrations"], params["channels"])
     return (

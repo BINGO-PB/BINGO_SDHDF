@@ -59,10 +59,34 @@ class FieldSchema(BaseModel):
     values: tuple[str, ...] | None = None
 
 
+class DatasetLayout(BaseModel):
+    """The HDF5 on-disk layout of a dataset.
+
+    Declared in the JSON schema (single source of truth) because it is part of
+    the format, not a writer preference: the reference template
+    (``refs/sdhdf_template_v4.0.hdf``) gives the waterfall arrays
+    ``maxshape=(None, ...)`` with one integration per chunk, i.e. the format is
+    *built* for incremental writes. ``maxshape`` is what makes a dataset
+    appendable; ``chunks`` is the granularity of that append.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    #: Per-axis maximum sizes (``None`` = unlimited, i.e. resizable).
+    maxshape: tuple[int | None, ...] | None = None
+    #: Chunk sizes for the chunked storage layout; ``None`` = contiguous.
+    chunks: tuple[int, ...] | None = None
+
+    @property
+    def resizable(self) -> bool:
+        """True when at least one axis can grow (so appends are possible)."""
+        return self.maxshape is not None and any(size is None for size in self.maxshape)
+
+
 class DatasetSchema(BaseModel):
     """A leaf HDF5 dataset: either a table (has ``fields``) or a data array
-    (``sdhdf_waterfall`` / ``sdhdf_frequency`` / ``sdhdf_flags`` /
-    ``sdhdf_weights``)."""
+    (``sdhdf_waterfall`` / ``sdhdf_frequency`` / ``sdhdf_timestamp`` /
+    ``sdhdf_flags`` / ``sdhdf_weights``)."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -70,9 +94,14 @@ class DatasetSchema(BaseModel):
     sdhdf_class: str
     description: str | None = None
     unit: str | None = None
+    #: numpy dtype of a data array (tables carry their dtype in ``fields``).
+    dtype: str | None = None
     dimension_labels: tuple[str, ...] = ()
     attributes: dict[str, AttributeSchema] = Field(default_factory=dict)
     fields: tuple[FieldSchema, ...] | None = None
+    #: On-disk layout (resizable? chunked?); ``None`` means "whatever h5py
+    #: infers", which for an array written in one go is contiguous.
+    layout: DatasetLayout | None = None
     # HDF5 dataset filters, declared in the JSON schema (single source of
     # truth) or applied per-write: "gzip" (with ``compression_opts`` as the
     # level) or "bitshuffle" (via the optional ``hdf5plugin`` filter).

@@ -27,6 +27,7 @@ import numpy as np
 
 from bingo_sdhdf.domain.schema_model import (
     AttributeSchema,
+    DatasetLayout,
     DatasetSchema,
     FieldSchema,
     GroupSchema,
@@ -89,6 +90,8 @@ class DatasetNode:
     shape: tuple[int, ...] = ()
     compression: str | None = None
     compression_opts: int | None = None
+    #: Declared on-disk layout (resizable/chunked), copied from the schema.
+    layout: DatasetLayout | None = None
     attributes: dict[str, TripletAttribute] = field(default_factory=dict)
     fields: tuple[FieldSchema, ...] | None = None
     data: np.ndarray | LazyDataset | None = None
@@ -185,10 +188,11 @@ def _build_dataset(schema_dataset: DatasetSchema, name: str) -> DatasetNode:
         description=schema_dataset.description,
         unit=unit,
         dimension_labels=schema_dataset.dimension_labels,
-        dtype=None,
+        dtype=schema_dataset.dtype,
         shape=(),
         compression=schema_dataset.compression,
         compression_opts=schema_dataset.compression_opts,
+        layout=schema_dataset.layout,
         attributes=attributes,
         fields=schema_dataset.fields,
         data=None,

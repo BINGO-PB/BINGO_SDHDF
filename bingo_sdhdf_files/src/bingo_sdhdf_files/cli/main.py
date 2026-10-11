@@ -15,6 +15,12 @@ Typer CLI entry point for Bingo Sdhdf Files.
   identity — there is **no auto-registration**).
 - ``bingo-sdhdf-files db init`` / ``db status`` provision and inspect the
   catalog schema (S7).
+- ``bingo-sdhdf-files repair <file>`` diagnoses a file whose acquisition did
+  not end cleanly and finishes it: it stamps ``OBSERVATION_STATUS``
+  (``closed``/``aborted``), fills ``UTC_END`` from the last integration's time,
+  appends a history row naming the repair and — with ``--rebuild-layout`` —
+  rewrites the file with the schema's resizable layout so it can be appended to
+  again (``--check`` only reports, and exits 1 when something is wrong).
 
 Catalog policy (S10): re-running an observation that is already **closed** is
 refused unless ``--re-register`` is given (the products are then merged).
@@ -33,6 +39,8 @@ from pathlib import Path
 
 import typer
 
+from bingo_sdhdf import factory as sdhdf_factory
+from bingo_sdhdf.application.repair import RepairReport
 from bingo_sdhdf_files.adapters.postgres.schema import initialize_schema, schema_status
 from bingo_sdhdf_files.application.run import run_observation
 from bingo_sdhdf_files.factory import (
@@ -122,6 +130,87 @@ def run(
         f"  hashes: {result.hashes or 'none'}"
     )
     typer.echo(message)
+
+
+def _print_report(report: RepairReport) -> None:
+    """Print a file's diagnosis in the operator's terms."""
+    state = "readable" if report.openable else "NOT readable"
+    typer.echo(f"file    : {report.path}  ({state})")
+    typer.echo(
+        f"status  : {report.status or '-'}   utc: {report.utc_start or '-'} -> "
+        f"{report.utc_end or '-'}"
+    )
+    typer.echo(
+        f"data    : {report.integrations} integration(s), last {report.last_utc or '-'}"
+        f"   (declared: {report.declared_integrations})"
+    )
+    typer.echo(f"history : {report.history_rows} row(s)")
+    typer.echo(f"layout  : {'appendable' if report.appendable else 'contiguous (not appendable)'}")
+    if report.problems:
+        typer.echo(f"findings: {len(report.problems)}")
+        for problem in report.problems:
+            typer.echo(f"  - {problem}")
+    else:
+        typer.echo("findings: none")
+
+
+@app.command()
+def repair(
+    path: Path = typer.Argument(..., help="SDHDF file to diagnose or finish."),
+    check: bool = typer.Option(
+        False, "--check", help="Report only; exit 1 when the file needs repair."
+    ),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Show the diagnosis and write nothing."),
+    status: str = typer.Option(
+        "closed", "--status", help="Verdict to stamp: closed (usable) or aborted."
+    ),
+    utc_end: str | None = typer.Option(
+        None, "--utc-end", help="End time to record (default: the last integration's)."
+    ),
+    rebuild_layout: bool = typer.Option(
+        False,
+        "--rebuild-layout",
+        help="Also rewrite the file with the schema layout so it can be appended to.",
+    ),
+) -> None:
+    """Diagnose (``--check``) or finish an interrupted SDHDF file.
+
+    An interrupted acquisition leaves a file whose ``OBSERVATION_STATUS`` is
+    still ``open`` and whose ``UTC_END`` is empty: nothing in the file says the
+    session is over. The repair records the verdict (status, end time, a history
+    row) and, with ``--rebuild-layout``, gives the file the resizable layout the
+    schema declares so a later append costs the new data instead of the whole
+    file. Nothing is discarded, and the repair is always visible in the history
+    table.
+    """
+    report = sdhdf_factory.inspect_sdhdf(path)
+    if check:
+        _print_report(report)
+        if report.needs_repair:
+            typer.echo("verdict : needs repair")
+            raise typer.Exit(code=1)
+        typer.echo("verdict : healthy")
+        return
+    try:
+        after = sdhdf_factory.repair_sdhdf(
+            path,
+            status=status,
+            utc_end=utc_end,
+            host=default_machine_identity().username(),
+            rebuild_layout=rebuild_layout,
+            dry_run=dry_run,
+        )
+    except ValueError as exc:
+        typer.echo(f"refused: {exc}")
+        raise typer.Exit(code=1) from exc
+    if dry_run:
+        typer.echo("dry run: nothing was written; the diagnosis above is the current state")
+        return
+    _print_report(after)
+    if after.needs_repair:
+        typer.echo("verdict : repaired, findings remain (see above)")
+        raise typer.Exit(code=1)
+    typer.echo("verdict : repaired")
 
 
 @_users.command("add")

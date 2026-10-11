@@ -249,7 +249,13 @@ def test_observation_parameters_replaced(bingo: SdhdfSchema) -> None:
 
 
 # BINGO-specific datasets added on top of the v4.0 tree.
-_BINGO_ONLY_PATHS = {"/configuration/controller_configuration"}
+_BINGO_ONLY_PATHS = {
+    "/configuration/controller_configuration",
+    # the per-integration time axis (MJD UTC): v4.0 names the time dimension
+    # but carries no scale for it (see docs/adr/0011)
+    "/beam/band/astronomy_data/time",
+    "/beam/band/calibrator_data/time",
+}
 
 
 def test_structure_is_identical_to_base(bingo: SdhdfSchema, base: SdhdfSchema) -> None:
@@ -271,8 +277,9 @@ def test_data_contracts_inherited(bingo: SdhdfSchema, base: SdhdfSchema) -> None
         for part in group_path.split("/"):
             bingo_group = bingo_group.group(part)
             base_group = base_group.group(part)
-        assert set(bingo_group.datasets) == set(base_group.datasets)
-        for dataset_name in bingo_group.datasets:
+        # the only BINGO addition is the time scale
+        assert set(bingo_group.datasets) - set(base_group.datasets) == {"time"}
+        for dataset_name in base_group.datasets:
             assert (
                 bingo_group.dataset(dataset_name).sdhdf_class
                 == base_group.dataset(dataset_name).sdhdf_class
@@ -281,6 +288,39 @@ def test_data_contracts_inherited(bingo: SdhdfSchema, base: SdhdfSchema) -> None
                 bingo_group.dataset(dataset_name).dimension_labels
                 == base_group.dataset(dataset_name).dimension_labels
             )
+
+
+def test_time_scale_is_declared(bingo: SdhdfSchema) -> None:
+    """The time axis carries MJD values, one per integration (ADR-0011)."""
+    for group_path in ("beam/band/astronomy_data", "beam/band/calibrator_data"):
+        group = bingo.root
+        for part in group_path.split("/"):
+            group = group.group(part)
+        time_axis = group.dataset("time")
+        assert time_axis.sdhdf_class == "sdhdf_timestamp"
+        assert time_axis.dtype == "float64"
+        assert time_axis.unit == "d"
+        assert time_axis.dimension_labels == ("time",)
+        assert time_axis.layout is not None and time_axis.layout.resizable
+
+
+def test_growable_datasets_are_declared_resizable(bingo: SdhdfSchema) -> None:
+    """A session appends to these; a contiguous dataset cannot grow."""
+    metadata = bingo.root.group("metadata")
+    for name in ("history", "software_versions"):
+        layout = metadata.dataset(name).layout
+        assert layout is not None and layout.resizable
+    waterfall = bingo.root.group("beam").group("band").group("astronomy_data").dataset("data")
+    assert waterfall.layout is not None
+    assert waterfall.layout.maxshape == (None, None, None, None)
+    assert waterfall.layout.chunks == (1, 2, 1024, 1)
+
+
+def test_observation_status_is_declared(bingo: SdhdfSchema) -> None:
+    header = bingo.root.group("metadata").dataset("primary_header")
+    status = header.field("OBSERVATION_STATUS")
+    assert status.default == "open"
+    assert status.values == ("open", "closed", "aborted")
 
 
 def test_history_and_software_versions_unchanged(bingo: SdhdfSchema, base: SdhdfSchema) -> None:

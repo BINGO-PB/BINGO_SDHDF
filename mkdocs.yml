@@ -70,6 +70,7 @@ nav:
       - 0006 SDHDF next sprint: adr/0006-sdhdf-next-sprint.md
       - 0008 Catalog GUI stack (accepted): adr/0008-catalog-gui-stack.md
       - 0009 BINGO v1.0 schema review (accepted): adr/0009-bingo-v1-schema-review.md
+      - 0011 Incremental writes, time and repair (accepted): adr/0011-incremental-writes-time-and-repair.md
   - Reference:
       - Requirements traceability: reference/requirements-traceability.md
       - Glossary: reference/glossary.md

@@ -12,12 +12,27 @@ default for ``sdhdf_3x``.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import warnings
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from bingo_sdhdf.adapters.hdf5_h5py import Hdf5Reader, Hdf5Writer
+import numpy as np
+
+from bingo_sdhdf.adapters.hdf5_h5py import Hdf5Appender, Hdf5Reader, Hdf5Writer
 from bingo_sdhdf.adapters.json_schema import JsonSchemaRepository
 from bingo_sdhdf.adapters.netcdf4 import NetcdfExporter
+from bingo_sdhdf.application.append import (
+    AppendResult,
+)
+from bingo_sdhdf.application.append import (
+    append_history as _append_history,
+)
+from bingo_sdhdf.application.append import (
+    append_integrations as _append_integrations,
+)
+from bingo_sdhdf.application.append import (
+    append_software_version as _append_software_version,
+)
 from bingo_sdhdf.application.create import SdhdfBuilder
 from bingo_sdhdf.application.history import HistoryEntry, HistoryRecorder, SoftwareVersion
 from bingo_sdhdf.application.history import query_history as _query_history
@@ -27,6 +42,9 @@ from bingo_sdhdf.application.observations import init_observation as _init_obser
 from bingo_sdhdf.application.observations import (
     load_observation_metadata as _load_observation_metadata,
 )
+from bingo_sdhdf.application.repair import RepairReport
+from bingo_sdhdf.application.repair import inspect_sdhdf as _inspect_sdhdf
+from bingo_sdhdf.application.repair import repair_sdhdf as _repair_sdhdf
 from bingo_sdhdf.application.sdhdf import (
     read_sdhdf as _read,
 )
@@ -37,6 +55,7 @@ from bingo_sdhdf.application.validate import ValidationReport
 from bingo_sdhdf.application.validate import validate_sdhdf as _validate
 from bingo_sdhdf.application.visualize import visualize_sdhdf as _visualize
 from bingo_sdhdf.domain.data_model import SdhdfDocument
+from bingo_sdhdf.ports.storage import AppendNotSupportedError
 
 
 def default_reader() -> Hdf5Reader:
@@ -49,6 +68,12 @@ def default_writer() -> Hdf5Writer:
     """Return a default :class:`~bingo_sdhdf.ports.storage.StorageWriterPort`
     implementation (h5py backend)."""
     return Hdf5Writer()
+
+
+def default_appender() -> Hdf5Appender:
+    """Return a default :class:`~bingo_sdhdf.ports.storage.StorageAppenderPort`
+    implementation (h5py backend)."""
+    return Hdf5Appender()
 
 
 def default_schema_repository() -> JsonSchemaRepository:
@@ -106,6 +131,30 @@ def visualize_sdhdf(path: str | Path) -> str:
     return _visualize(path, reader=default_reader())
 
 
+def append_integrations(
+    path: str | Path,
+    *,
+    band: str,
+    payload: np.ndarray,
+    times_mjd: Sequence[float] | None = None,
+    data_group: str = "astronomy_data",
+) -> AppendResult:
+    """Append integrations to ``band`` of ``path`` with the default appender.
+
+    This is the incremental path: the file is grown in place, so a flush costs
+    the new frames instead of the whole waterfall (see
+    :mod:`bingo_sdhdf.application.append`).
+    """
+    return _append_integrations(
+        path,
+        band=band,
+        payload=payload,
+        times_mjd=times_mjd,
+        appender=default_appender(),
+        data_group=data_group,
+    )
+
+
 def record_history(
     path: str | Path,
     *,
@@ -116,17 +165,41 @@ def record_history(
     log: str | None = None,
     date: str | None = None,
 ) -> None:
-    """Append a ``metadata/history`` row to ``path`` (read-modify-write)."""
-    document = read_sdhdf(path, lazy=False)
-    HistoryRecorder(document).record_history(
-        process=process,
-        description=description,
-        arguments=arguments,
-        host=host,
-        log=log,
-        date=date,
-    )
-    write_sdhdf(document, path)
+    """Append a ``metadata/history`` row to ``path``.
+
+    Appends in place when the file carries the schema's resizable layout (the
+    cost is the row, not the file). A file written before that layout existed is
+    rewritten instead (read-modify-write), which
+    ``sdhdf repair --rebuild-layout`` fixes permanently.
+    """
+    try:
+        _append_history(
+            path,
+            process=process,
+            description=description,
+            arguments=arguments,
+            host=host,
+            log=log,
+            date=date,
+            appender=default_appender(),
+            schema_repository=default_schema_repository(),
+        )
+    except AppendNotSupportedError:
+        message = (
+            f"{path}: history is not appendable (fixed layout); rewriting the whole file. "
+            "Run ``sdhdf repair --rebuild-layout`` once to make it incremental."
+        )
+        warnings.warn(message, stacklevel=2)
+        document = read_sdhdf(path, lazy=False)
+        HistoryRecorder(document).record_history(
+            process=process,
+            description=description,
+            arguments=arguments,
+            host=host,
+            log=log,
+            date=date,
+        )
+        write_sdhdf(document, path)
 
 
 def record_software_version(
@@ -137,16 +210,31 @@ def record_software_version(
     description: str | None = None,
     version: str | None = None,
 ) -> None:
-    """Append a ``metadata/software_versions`` row to ``path``
-    (read-modify-write)."""
-    document = read_sdhdf(path, lazy=False)
-    HistoryRecorder(document).record_software_version(
-        process=process,
-        software=software,
-        description=description,
-        version=version,
-    )
-    write_sdhdf(document, path)
+    """Append a ``metadata/software_versions`` row to ``path`` (append-first)."""
+    try:
+        _append_software_version(
+            path,
+            process=process,
+            software=software,
+            description=description,
+            version=version,
+            appender=default_appender(),
+            schema_repository=default_schema_repository(),
+        )
+    except AppendNotSupportedError:
+        message = (
+            f"{path}: software_versions is not appendable (fixed layout); rewriting the "
+            "whole file. Run ``sdhdf repair --rebuild-layout`` once to make it incremental."
+        )
+        warnings.warn(message, stacklevel=2)
+        document = read_sdhdf(path, lazy=False)
+        HistoryRecorder(document).record_software_version(
+            process=process,
+            software=software,
+            description=description,
+            version=version,
+        )
+        write_sdhdf(document, path)
 
 
 def query_history(path: str | Path) -> tuple[HistoryEntry, ...]:
@@ -174,6 +262,40 @@ def export_netcdf(path: str | Path, output: str | Path | None = None) -> None:
 def load_observation_metadata(path: str | Path) -> dict[str, object]:
     """Load an observation-metadata JSON template (see ``refs/``)."""
     return _load_observation_metadata(path)
+
+
+def inspect_sdhdf(path: str | Path) -> RepairReport:
+    """Report what is wrong with ``path`` (read-only; safe on a live file)."""
+    return _inspect_sdhdf(path, reader=default_reader())
+
+
+def repair_sdhdf(
+    path: str | Path,
+    *,
+    status: str = "closed",
+    utc_end: str | None = None,
+    host: str | None = None,
+    rebuild_layout: bool = False,
+    dry_run: bool = False,
+    version: str = "bingo-1.0",
+) -> RepairReport:
+    """Finish an interrupted file: status, ``UTC_END``, history row.
+
+    ``rebuild_layout`` also rewrites the file with the schema's resizable layout
+    (the file becomes appendable/incremental). Nothing is discarded.
+    """
+    return _repair_sdhdf(
+        path,
+        reader=default_reader(),
+        writer=default_writer(),
+        status=status,
+        utc_end=utc_end,
+        host=host,
+        rebuild_layout=rebuild_layout,
+        dry_run=dry_run,
+        schema_repository=default_schema_repository(),
+        version=version,
+    )
 
 
 def collect_system_info() -> dict[str, str]:

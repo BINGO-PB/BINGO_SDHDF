@@ -106,13 +106,19 @@ def test_materialize_arrays_sets_dtype_and_shape(repository: JsonSchemaRepositor
     builder = SdhdfBuilder(repository, "bingo-1.0")
     data = builder.document.find("beam_0/band_0/astronomy_data/data")
     assert isinstance(data, DatasetNode)
-    assert data.dtype is None and data.shape == ()
+    # the dtype is the schema's (single source of truth), the shape is derived
+    # from band_parameters
+    assert data.dtype == "float32" and data.shape == ()
     builder._materialize_arrays()
     assert data.dtype == "float32"
     assert data.shape == (1, 2, 1500, 1)
     frequency = builder.document.find("beam_0/band_0/astronomy_data/frequency")
     assert isinstance(frequency, DatasetNode)
     assert frequency.shape == (1, 1500)
+    time_axis = builder.document.find("beam_0/band_0/astronomy_data/time")
+    assert isinstance(time_axis, DatasetNode)
+    assert time_axis.dtype == "float64"
+    assert time_axis.shape == (1,)
 
 
 def test_set_table_data_on_non_table_raises(repository: JsonSchemaRepository) -> None:

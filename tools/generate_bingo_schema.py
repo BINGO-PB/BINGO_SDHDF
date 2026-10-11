@@ -16,7 +16,12 @@ The BINGO schema inherits the full v4.0 tree and only:
   controller (host/network, OS and toolchain, acquisition software and
   library versions);
 - adds BINGO fields to ``beam_parameters`` / ``band_parameters`` and
-  project metadata (real user, project) to ``primary_header``.
+  project metadata (real user, project) to ``primary_header``;
+- adds the **per-integration time axis** (``time``, MJD UTC) next to
+  ``frequency`` and the ``OBSERVATION_STATUS`` lifecycle flag, and makes the
+  datasets a session grows (waterfalls, ``history``, ``software_versions``,
+  ``observation_parameters``) resizable/chunked so they can be *appended* to
+  instead of rewritten (see ``docs/adr/0011``).
 
 BINGO files therefore stay valid SDHDF v4.0 while carrying BINGO metadata.
 See ``docs/bingo_schema.md`` for the full proposal (status: for review).
@@ -99,6 +104,29 @@ _INSTRUMENT_CONFIGURATION = [
 _CONFIGURATION = ["root", "groups", "configuration"]
 _HISTORY = ["root", "groups", "metadata", "datasets", "history"]
 _SOFTWARE_VERSIONS = ["root", "groups", "metadata", "datasets", "software_versions"]
+_ASTRONOMY_DATA = ["root", "groups", "beam", "groups", "band", "groups", "astronomy_data"]
+_CALIBRATOR_DATA = ["root", "groups", "beam", "groups", "band", "groups", "calibrator_data"]
+_ASTRONOMY_FREQUENCY = _ASTRONOMY_DATA + ["datasets", "frequency"]
+_CALIBRATOR_FREQUENCY = _CALIBRATOR_DATA + ["datasets", "frequency"]
+
+# The per-integration time axis: SDHDF v4.0 names the axis (``TIME``) and
+# carries the ``frequency`` scale, but nothing carries the *time* values, so a
+# waterfall cannot be turned into a time series. BINGO adds the missing scale
+# (MJD, UTC) right next to ``frequency`` (ADR-0011).
+_TIME_ATTRIBUTES: dict[str, dict[str, str | None]] = {
+    "DATA_TYPE": {"description": "Data type", "unit": None, "default": "float64"},
+    "TIME": {
+        "description": "Integrations, data array dimension 0",
+        "unit": None,
+        "default": "time",
+    },
+    "TIME_SYSTEM": {
+        "description": "Time system of the time axis",
+        "unit": None,
+        "default": "UTC",
+    },
+    "UNIT": {"description": "Data unit", "unit": None, "default": "d"},
+}
 
 
 def _field(
@@ -193,6 +221,16 @@ ADD_FIELDS: list[tuple[list[str], list[dict[str, str | None]]]] = [
                 "|S19",
                 unit="YYYY-MM-DD-hh:mm:ss",
                 description="UTC time the observation ended (auto-populated on close)",
+            ),
+            _field(
+                "OBSERVATION_STATUS",
+                "|S8",
+                default="open",
+                values=("open", "closed", "aborted"),
+                description=(
+                    "File lifecycle: open (being acquired), closed (finished), "
+                    "aborted (interrupted; see the repair path)"
+                ),
             ),
             _field(
                 "FILE_CREATED",
@@ -476,6 +514,59 @@ ADD_DATASETS: list[tuple[list[str], str, str, str, list[dict[str, str | None]]]]
     ),
 ]
 
+# (parent group path, name, sdhdf_class, dtype, unit, description, dimension
+# labels, attributes, layout) — add a BINGO *data array* (no ``fields``).
+ADD_ARRAYS: list[
+    tuple[
+        list[str],
+        str,
+        str,
+        str,
+        str | None,
+        str,
+        list[str],
+        dict[str, dict[str, str | None]],
+        dict[str, list[int | None]],
+    ]
+] = [
+    (
+        _ASTRONOMY_DATA,
+        "time",
+        "sdhdf_timestamp",
+        "float64",
+        "d",
+        "MJD (UTC) of the centre of each integration",
+        ["time"],
+        _TIME_ATTRIBUTES,
+        {"maxshape": [None], "chunks": [1024]},
+    ),
+    (
+        _CALIBRATOR_DATA,
+        "time",
+        "sdhdf_timestamp",
+        "float64",
+        "d",
+        "MJD (UTC) of the centre of each integration",
+        ["time"],
+        _TIME_ATTRIBUTES,
+        {"maxshape": [None], "chunks": [1024]},
+    ),
+]
+
+# (dataset path, layout) — make a dataset appendable. A contiguous dataset
+# cannot grow, so a resizable (chunked) layout is what lets the engine add
+# integrations — and history/software rows — without rewriting the whole file
+# (ADR-0011 §incremental). ``history`` keeps one row per chunk: the append
+# granularity is what the writer and the recorder work in.
+SET_LAYOUT: list[tuple[list[str], dict[str, list[int | None]]]] = [
+    (_HISTORY, {"maxshape": [None], "chunks": [1]}),
+    (_SOFTWARE_VERSIONS, {"maxshape": [None], "chunks": [1]}),
+    (_ASTRONOMY_FREQUENCY, {"maxshape": [None, None], "chunks": [1, 1500]}),
+    (_CALIBRATOR_FREQUENCY, {"maxshape": [None, None], "chunks": [1, 1500]}),
+    (_OBSERVATION_PARAMETERS, {"maxshape": [None], "chunks": [256]}),
+    (_CAL_OBSERVATION_PARAMETERS, {"maxshape": [None], "chunks": [256]}),
+]
+
 
 def _get(schema: dict[str, object], path: list[str]) -> dict[str, object]:
     node: dict[str, object] = schema
@@ -542,6 +633,40 @@ def _add_dataset(
     }
 
 
+def _add_array(
+    parent: dict[str, object],
+    name: str,
+    sdhdf_class: str,
+    dtype: str,
+    unit: str | None,
+    description: str,
+    dimension_labels: list[str],
+    attributes: dict[str, dict[str, str | None]],
+    layout: dict[str, list[int | None]],
+) -> None:
+    """Add a data-array dataset (no ``fields``) to a group."""
+    datasets = parent.get("datasets")
+    if not isinstance(datasets, dict):
+        raise ValueError("group has no datasets dict")
+    if name in datasets:
+        raise ValueError(f"dataset {name!r} already exists")
+    datasets[name] = {
+        "kind": "dataset",
+        "sdhdf_class": sdhdf_class,
+        "description": description,
+        "unit": unit,
+        "dtype": dtype,
+        "dimension_labels": dimension_labels,
+        "attributes": attributes,
+        "layout": layout,
+    }
+
+
+def _set_layout(dataset: dict[str, object], layout: dict[str, list[int | None]]) -> None:
+    """Override a dataset's on-disk layout (resizable/chunked)."""
+    dataset["layout"] = layout
+
+
 def _apply(schema: dict[str, object]) -> None:
     schema["version"] = BINGO_VERSION
     for path, name, default in FIELD_DEFAULTS:
@@ -554,6 +679,30 @@ def _apply(schema: dict[str, object]) -> None:
         _get(schema, path)["fields"] = fields
     for path, name, sdhdf_class, description, fields in ADD_DATASETS:
         _add_dataset(_get(schema, path), name, sdhdf_class, description, fields)
+    for path, layout in SET_LAYOUT:
+        _set_layout(_get(schema, path), layout)
+    for (
+        path,
+        name,
+        sdhdf_class,
+        dtype,
+        unit,
+        description,
+        labels,
+        attributes,
+        layout,
+    ) in ADD_ARRAYS:
+        _add_array(
+            _get(schema, path),
+            name,
+            sdhdf_class,
+            dtype,
+            unit,
+            description,
+            labels,
+            attributes,
+            layout,
+        )
 
 
 def main() -> None:

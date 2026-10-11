@@ -75,7 +75,22 @@
                       "frequency",
                       "bin"
                     ],
+                    "dtype": "float32",
                     "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        1,
+                        2,
+                        1024,
+                        1
+                      ],
+                      "maxshape": [
+                        null,
+                        null,
+                        null,
+                        null
+                      ]
+                    },
                     "sdhdf_class": "sdhdf_waterfall",
                     "unit": "counts"
                   },
@@ -119,7 +134,22 @@
                       "",
                       ""
                     ],
+                    "dtype": "float32",
                     "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        1,
+                        2,
+                        1024,
+                        1
+                      ],
+                      "maxshape": [
+                        null,
+                        null,
+                        null,
+                        null
+                      ]
+                    },
                     "sdhdf_class": "sdhdf_flags"
                   },
                   "frequency": {
@@ -155,9 +185,60 @@
                       "time",
                       "frequency"
                     ],
+                    "dtype": "float32",
                     "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        1,
+                        1500
+                      ],
+                      "maxshape": [
+                        null,
+                        null
+                      ]
+                    },
                     "sdhdf_class": "sdhdf_frequency",
                     "unit": "MHz"
+                  },
+                  "time": {
+                    "attributes": {
+                      "DATA_TYPE": {
+                        "default": "float64",
+                        "description": "Data type",
+                        "unit": null
+                      },
+                      "TIME": {
+                        "default": "time",
+                        "description": "Integrations, data array dimension 0",
+                        "unit": null
+                      },
+                      "TIME_SYSTEM": {
+                        "default": "UTC",
+                        "description": "Time system of the time axis",
+                        "unit": null
+                      },
+                      "UNIT": {
+                        "default": "d",
+                        "description": "Data unit",
+                        "unit": null
+                      }
+                    },
+                    "description": "MJD (UTC) of the centre of each integration",
+                    "dimension_labels": [
+                      "time"
+                    ],
+                    "dtype": "float64",
+                    "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        1024
+                      ],
+                      "maxshape": [
+                        null
+                      ]
+                    },
+                    "sdhdf_class": "sdhdf_timestamp",
+                    "unit": "d"
                   },
                   "weights": {
                     "attributes": {
@@ -204,7 +285,22 @@
                       "",
                       ""
                     ],
+                    "dtype": "float32",
                     "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        1,
+                        2,
+                        1024,
+                        1
+                      ],
+                      "maxshape": [
+                        null,
+                        null,
+                        null,
+                        null
+                      ]
+                    },
                     "sdhdf_class": "sdhdf_weights",
                     "unit": "dimensionless"
                   }
@@ -277,7 +373,22 @@
                       "frequency",
                       "bin"
                     ],
+                    "dtype": "float32",
                     "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        1,
+                        2,
+                        1024,
+                        1
+                      ],
+                      "maxshape": [
+                        null,
+                        null,
+                        null,
+                        null
+                      ]
+                    },
                     "sdhdf_class": "sdhdf_waterfall",
                     "unit": "counts"
                   },
@@ -321,7 +432,22 @@
                       "",
                       ""
                     ],
+                    "dtype": "float32",
                     "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        1,
+                        2,
+                        1024,
+                        1
+                      ],
+                      "maxshape": [
+                        null,
+                        null,
+                        null,
+                        null
+                      ]
+                    },
                     "sdhdf_class": "sdhdf_flags"
                   },
                   "frequency": {
@@ -357,9 +483,60 @@
                       "time",
                       "frequency"
                     ],
+                    "dtype": "float32",
                     "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        1,
+                        1500
+                      ],
+                      "maxshape": [
+                        null,
+                        null
+                      ]
+                    },
                     "sdhdf_class": "sdhdf_frequency",
                     "unit": "MHz"
+                  },
+                  "time": {
+                    "attributes": {
+                      "DATA_TYPE": {
+                        "default": "float64",
+                        "description": "Data type",
+                        "unit": null
+                      },
+                      "TIME": {
+                        "default": "time",
+                        "description": "Integrations, data array dimension 0",
+                        "unit": null
+                      },
+                      "TIME_SYSTEM": {
+                        "default": "UTC",
+                        "description": "Time system of the time axis",
+                        "unit": null
+                      },
+                      "UNIT": {
+                        "default": "d",
+                        "description": "Data unit",
+                        "unit": null
+                      }
+                    },
+                    "description": "MJD (UTC) of the centre of each integration",
+                    "dimension_labels": [
+                      "time"
+                    ],
+                    "dtype": "float64",
+                    "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        1024
+                      ],
+                      "maxshape": [
+                        null
+                      ]
+                    },
+                    "sdhdf_class": "sdhdf_timestamp",
+                    "unit": "d"
                   },
                   "weights": {
                     "attributes": {
@@ -406,7 +583,22 @@
                       "",
                       ""
                     ],
+                    "dtype": "float32",
                     "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        1,
+                        2,
+                        1024,
+                        1
+                      ],
+                      "maxshape": [
+                        null,
+                        null,
+                        null,
+                        null
+                      ]
+                    },
                     "sdhdf_class": "sdhdf_weights",
                     "unit": "dimensionless"
                   }
@@ -446,6 +638,14 @@
                       }
                     ],
                     "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        256
+                      ],
+                      "maxshape": [
+                        null
+                      ]
+                    },
                     "sdhdf_class": "sdhdf_table"
                   },
                   "observation_parameters": {
@@ -475,6 +675,14 @@
                       }
                     ],
                     "kind": "dataset",
+                    "layout": {
+                      "chunks": [
+                        256
+                      ],
+                      "maxshape": [
+                        null
+                      ]
+                    },
                     "sdhdf_class": "sdhdf_table"
                   }
                 },
@@ -1139,6 +1347,14 @@
               }
             ],
             "kind": "dataset",
+            "layout": {
+              "chunks": [
+                1
+              ],
+              "maxshape": [
+                null
+              ]
+            },
             "sdhdf_class": "sdhdf_table"
           },
           "primary_header": {
@@ -1286,6 +1502,18 @@
                 "unit": "YYYY-MM-DD-hh:mm:ss"
               },
               {
+                "default": "open",
+                "description": "File lifecycle: open (being acquired), closed (finished), aborted (interrupted; see the repair path)",
+                "dtype": "|S8",
+                "name": "OBSERVATION_STATUS",
+                "unit": null,
+                "values": [
+                  "open",
+                  "closed",
+                  "aborted"
+                ]
+              },
+              {
                 "default": "0",
                 "description": "UTC time the file was created (stamped on write)",
                 "dtype": "|S19",
@@ -1349,6 +1577,14 @@
               }
             ],
             "kind": "dataset",
+            "layout": {
+              "chunks": [
+                1
+              ],
+              "maxshape": [
+                null
+              ]
+            },
             "sdhdf_class": "sdhdf_table"
           }
         },

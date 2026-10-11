@@ -6,6 +6,38 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Incremental writes, per-integration time and the repair endpoint
+  (2026-10-11, ADR-0011).** Three review findings, fixed together because they
+  are the same question — what the *file* says about the session that produced
+  it:
+  - **the schema now declares the on-disk layout** (`dtype`, `maxshape`,
+    `chunks`) for every dataset, read from the reference template, and the
+    writer/reader honour it. The waterfall was being written contiguous even
+    though SDHDF v4.0's own template declares it resizable with one integration
+    per chunk — which is why every flush had to rewrite the file;
+  - **`StorageAppenderPort` + `Hdf5Appender`** (and `append_integrations`,
+    `append_history`, `append_software_version`, `factory.append_integrations`)
+    grow a file *in place*: one integration costs 1.0 ms against 659 ms for a
+    rewrite of the same 69.6 MB file. `NUMBER_OF_INTEGRATIONS` is kept truthful
+    on every append, and a legacy (contiguous) file raises
+    `AppendNotSupportedError` → `record_history` falls back to read-modify-write
+    with a warning naming `repair --rebuild-layout`;
+  - **a per-integration time axis**: `astronomy_data/time` and
+    `calibrator_data/time` (`sdhdf_class="sdhdf_timestamp"`, MJD, unit `d`,
+    `TIME_SYSTEM = UTC`), made a dimension scale and attached to the waterfall's
+    `time` dimension, exactly like `frequency`. SDHDF v4.0 labels the axis but
+    carries no values for it;
+  - **`OBSERVATION_STATUS`** (`open`/`closed`/`aborted`) in
+    `metadata/primary_header`: an interrupted session is now *readable* as one
+    instead of being indistinguishable from a finished file;
+  - **`bingo-sdhdf-files repair`**: `--check` (read-only diagnosis, exit 1 when
+    the file needs repair), `--dry-run`, `--status closed|aborted`, `--utc-end`
+    and `--rebuild-layout`. The engine exposes `inspect_sdhdf`/`repair_sdhdf`:
+    read-only findings, then status + `UTC_END` (from the last integration's
+    MJD) + a `sdhdf repair` history row. Nothing is ever discarded.
+
 ### Changed
 
 - **The Uirapuru applications left this repository (2026-09-20).**
