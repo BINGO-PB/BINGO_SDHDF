@@ -30,7 +30,5 @@ packages = ["src/bingo_sdhdf_catalog"]
 [project.scripts]
 bingo-sdhdf-catalog = "bingo_sdhdf_catalog.main:main"
 
-# Path resolution for the catalog library when this project is pulled in as a
-# path dependency (uv workspace / sibling checkout, barosil §5.2).
-[tool.uv.sources]
-bingo-sdhdf-files = { path = "../bingo_sdhdf_files" }
+[project.urls]
+Repository = "https://github.com/BINGO-PB/BINGO_SDHDF"

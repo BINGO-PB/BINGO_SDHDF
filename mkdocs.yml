@@ -1,7 +1,7 @@
 site_name: BINGO_SDHDF
 site_description: Schema-driven SDHDF v4.0 read/write/validate/inspect engine for the BINGO radio telescope collaboration.
-site_url: https://bingo-collaboration.github.io/bingo-sdhdf/
-repo_url: https://github.com/bingo-collaboration/bingo-sdhdf
+site_url: https://bingo-pb.github.io/BINGO_SDHDF/
+repo_url: https://github.com/BINGO-PB/BINGO_SDHDF
 copyright: BSD-3-Clause — BINGO Collaboration
 
 theme:

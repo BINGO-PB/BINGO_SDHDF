@@ -93,23 +93,25 @@ and the [ADR-0005 acquisition system](docs/adr/0005-acquisition-system.md)).
 To preview it locally:
 
 ```bash
-pip install -e ".[docs]"
-mkdocs serve
+uv sync --group docs
+uv run mkdocs serve
 ```
 
 ## Development setup
 
+This repository is a **uv workspace**: the engine (root), the companion
+catalog (`bingo_sdhdf_files/`) and the catalog GUI (`bingo_sdhdf_catalog/`)
+share one `uv.lock`.
+
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-pip install -e "bingo_sdhdf_files[db]"   # db extra = PostgreSQL driver (companion catalog)
-pre-commit install
-pytest
+uv sync                 # the three projects + the `dev` dependency group
+uv run pre-commit install
+uv run pytest
 ```
 
-Quality gates: `ruff check .` · `ruff format --check .` · `mypy src` ·
-`pytest` · `pre-commit run --all-files`. See
+Quality gates: `uv run ruff check .` · `uv run ruff format --check .` ·
+`uv run mypy src bingo_sdhdf_files/src bingo_sdhdf_catalog/src` ·
+`uv run pytest` · `uv run pre-commit run --all-files`. See
 [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) before opening a
 PR.
 

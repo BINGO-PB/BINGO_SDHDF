@@ -12,30 +12,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.12"
+          enable-cache: true
 
-      - name: Install package with dev dependencies
-        run: |
-          pip install -e ".[dev]"
-          pip install -e "bingo_sdhdf_files"
-          pip install -e "bingo_sdhdf_catalog"
+      # One workspace, one lockfile: `--locked` fails when uv.lock is stale, so
+      # the job also guards the lock being committed and up to date.
+      - name: Sync workspace (locked)
+        run: uv sync --locked --python 3.12
 
       - name: Lint (ruff)
         run: |
-          ruff check .
-          ruff format --check .
+          uv run --no-sync ruff check .
+          uv run --no-sync ruff format --check .
 
       - name: Check module docstring headers
         run: >
           find src tests tools bingo_sdhdf_files/src bingo_sdhdf_catalog/src
-          -name "*.py" -print0 | xargs -0 python tools/check_module_header.py
+          -name "*.py" -print0 | xargs -0 uv run --no-sync python tools/check_module_header.py
 
       - name: Type check (mypy)
         run: >
-          mypy src bingo_sdhdf_files/src bingo_sdhdf_catalog/src
+          uv run --no-sync mypy src bingo_sdhdf_files/src bingo_sdhdf_catalog/src
 
   test:
     name: test (Python ${{ matrix.python-version }})
@@ -47,19 +46,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
         with:
-          python-version: ${{ matrix.python-version }}
+          enable-cache: true
 
-      - name: Install package with dev dependencies
-        run: |
-          pip install -e ".[dev]"
-          pip install -e "bingo_sdhdf_files"
-          pip install -e "bingo_sdhdf_catalog"
+      - name: Sync workspace (locked)
+        run: uv sync --locked --python ${{ matrix.python-version }}
 
       - name: Test (pytest, incl. unit/integration/performance/legacy)
-        run: pytest
+        run: uv run --no-sync pytest
 
   uv-build:
     # S9: builds every distribution of this repository with uv and asserts the
@@ -87,20 +83,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
       - name: Install uv
-        run: pip install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
 
       - name: Build wheel + sdist
         run: uv build "${{ matrix.path }}" --out-dir dist
 
       - name: Assert wheel contents
         run: |
-          python - "${{ matrix.wheel }}" "${{ matrix.contains }}" <<'PY'
+          uv run --no-project python - "${{ matrix.wheel }}" "${{ matrix.contains }}" <<'PY'
           import pathlib
           import sys
           import zipfile
@@ -136,21 +129,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.12"
+          enable-cache: true
 
-      - name: Install engine, catalog (with db extra) and GUI
-        run: |
-          pip install -e ".[dev]"
-          pip install -e "bingo_sdhdf_files[db]"
-          pip install -e "bingo_sdhdf_catalog"
+      # The `dev` group already installs both companions with their `db` extras
+      # (psycopg), which is what the PostgreSQL tests need.
+      - name: Sync workspace (locked)
+        run: uv sync --locked --python 3.12
 
       - name: Catalog integration tests (PostgreSQL)
         env:
           BINGO_TEST_POSTGRES_URL: postgresql+psycopg://bingo:bingo@localhost:5432/bingo_sdhdf_test
-        run: pytest -m postgres -q
+        run: uv run --no-sync pytest -m postgres -q
 
   docs:
     # Build the mkdocs site (Fase 8): fails when a new page/ADR/nav entry or
@@ -160,19 +152,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.12"
+          enable-cache: true
 
-      - name: Install package with docs dependencies
-        run: |
-          pip install -e ".[docs]"
-          pip install -e "bingo_sdhdf_files"
-          pip install -e "bingo_sdhdf_catalog"
+      - name: Sync workspace with the docs group (locked)
+        run: uv sync --locked --python 3.12 --group docs
 
       - name: Build documentation site
-        run: mkdocs build
+        run: uv run --no-sync mkdocs build
 
   legacy-sdhdf-27:
     # The frozen Python 2.7-compatible line, exercised in an isolated py2.7

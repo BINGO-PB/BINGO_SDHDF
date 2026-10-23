@@ -19,16 +19,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.12"
+          enable-cache: true
 
       - name: Verify tag matches version and CHANGELOG entry
         run: |
           set -euo pipefail
           tag="${GITHUB_REF#refs/tags/}"
-          version="$(python -c 'import tomllib, pathlib; print(tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"])')"
+          version="$(uv run --no-project python -c 'import tomllib, pathlib; print(tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"])')"
           if [[ "$tag" != "v$version" ]]; then
             echo "tag '$tag' does not match project version 'v$version'" >&2
             exit 1
@@ -39,19 +39,16 @@ jobs:
           fi
           echo "OK: tag '$tag' matches version 'v$version' and CHANGELOG entry exists"
 
-      - name: Install build tooling
-        run: pip install build twine
-
-      - name: Build wheel + sdist
-        run: python -m build
+      - name: Build wheel + sdist (workspace root = engine)
+        run: uv build --out-dir dist
 
       - name: Check distributions
-        run: twine check dist/*
+        run: uvx twine check dist/*
 
       - name: Smoke-install wheel and import
         run: |
-          python -m venv /tmp/venv
-          /tmp/venv/bin/pip install dist/*.whl
+          uv venv /tmp/venv
+          uv pip install --python /tmp/venv/bin/python dist/*.whl
           /tmp/venv/bin/python -c "import bingo_sdhdf; print('import OK', bingo_sdhdf.__version__)"
           echo "wheel smoke OK (bingo_sdhdf wheel)"
 

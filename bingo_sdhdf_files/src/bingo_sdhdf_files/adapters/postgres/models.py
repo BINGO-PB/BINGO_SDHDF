@@ -18,8 +18,7 @@ Table names follow the ERD; ``users`` avoids the reserved PostgreSQL keyword
 
 from __future__ import annotations
 
-from datetime import datetime
-
+from pydantic import NaiveDatetime
 from sqlmodel import Field, SQLModel
 
 
@@ -67,8 +66,14 @@ class Observation(SQLModel, table=True):
     observer: str | None = None
     receiver_diagram: str | None = None
     backend_file: str | None = None
-    date_start: datetime | None = None
-    date_end: datetime | None = None
+    # The catalog stores UTC without an offset (the SDHDF header format is
+    # ``YYYY-MM-DDThh:mm:ss``), so the columns are annotated as *naive* on
+    # purpose. SQLModel >= 0.0.43 maps a plain ``datetime`` field to a
+    # timezone-aware column and then refuses the naive values the CLI and the
+    # recorder hand it; ``NaiveDatetime`` is the supported way to keep the
+    # column naive (and to reject an aware value at the boundary).
+    date_start: NaiveDatetime | None = None
+    date_end: NaiveDatetime | None = None
     # Newline-separated ``kind:path`` product summary registered on close.
     products: str | None = None
 

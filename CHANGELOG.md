@@ -42,6 +42,32 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Repository URLs point at the real org (2026-10-23).** `[project.urls]` (the
+  engine and both companion distributions), `mkdocs.yml` (`repo_url`/
+  `site_url`) and the slide deck named `bingo-collaboration/bingo-sdhdf`; the
+  repository is `BINGO-PB/BINGO_SDHDF`.
+- **One uv workspace, one `uv.lock`, and uv-based CI (2026-10-23).** The
+  engine (`bingo-sdhdf`, root), `bingo-sdhdf-files` and `bingo-sdhdf-catalog`
+  now form a uv workspace (`pyproject.toml`): the two companions resolve the
+  engine through `[tool.uv.sources]` (`workspace = true`) instead of a path
+  dependency, `[dependency-groups] dev/docs` describe the development
+  environment (`uv sync`, `uv sync --group docs`), and a single committed
+  `uv.lock` pins all three distributions for every Python version in the
+  matrix. CI and the release workflow use `uv sync --locked` / `uv run` /
+  `uv build` instead of `pip install -e` + `python -m build`, so the pipeline
+  installs exactly what a developer installs — the previous unpinned install
+  is what let CI pick up SQLAlchemy 2.1/SQLModel 0.0.48 alone and fail with
+  *"Datetime values must have timezone information"*. A local `uv-lock`
+  pre-commit hook keeps the lockfile fresh, and `check-yaml` runs with
+  `--unsafe` so `mkdocs.yml`'s `!!python/name:` tag no longer fails the hook.
+  The `dev`/`docs`/`netcdf` extras stay declared for pip consumers.
+- **The catalog's datetime columns are declared `NaiveDatetime` (2026-10-23).**
+  `Observations.date_start`/`date_end` store UTC without an offset (the SDHDF
+  header format is `YYYY-MM-DDThh:mm:ss`). SQLModel ≥ 0.0.43 maps a plain
+  `datetime` field to a timezone-aware column and then rejects the naive
+  values the CLI, the engine and the recorder hand it; annotating the fields
+  with pydantic's `NaiveDatetime` states the intent and keeps them working
+  with current SQLModel/SQLAlchemy instead of pinning them back.
 - **The per-integration time axis is now seconds since `UTC_START`
   (2026-10-23, ADR-0011 §3).** `astronomy_data/time` and
   `calibrator_data/time` carried MJD (`float64`, unit `d`); because the

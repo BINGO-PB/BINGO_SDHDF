@@ -29,7 +29,7 @@ style: |
 
 Project overview for the collaboration
 
-**Repository:** `bingo-collaboration/bingo-sdhdf`
+**Repository:** `BINGO-PB/BINGO_SDHDF`
 **Status:** engine + catalog + acquisition stack implemented; field validation pending
 
 ---
@@ -1022,7 +1022,7 @@ no f-strings inside logging calls, `_` for unused loop variables.
 
 # Thank you
 
-**Repository:** `bingo-collaboration/bingo-sdhdf`
+**Repository:** `BINGO-PB/BINGO_SDHDF`
 **Docs:** `docs/` (mkdocs site, 8 ADRs, user guides, API reference)
 **Plan & progress:** `.promps/barosil.md`
 

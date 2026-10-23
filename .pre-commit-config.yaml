@@ -30,6 +30,9 @@ repos:
       - id: end-of-file-fixer
         exclude: ^slides/project-overview\.(html|pdf)$
       - id: check-yaml
+        # mkdocs.yml carries pymdownx's `!!python/name:` tag: without --unsafe
+        # PyYAML refuses the file and the hook fails on a valid config.
+        args: [--unsafe]
       - id: check-added-large-files
         # Scientific/reference artifacts (.slx, design PDFs) legitimately exceed
         # 2 MB; raise the ceiling so "commit everything" snapshots stay possible.
@@ -37,6 +40,13 @@ repos:
       - id: detect-private-key
   - repo: local
     hooks:
+      - id: uv-lock
+        name: uv-lock
+        description: "Keep uv.lock in sync with the workspace pyprojects"
+        entry: uv lock --check
+        language: system
+        files: ^(uv\.lock|pyproject\.toml|bingo_sdhdf_files/pyproject\.toml|bingo_sdhdf_catalog/pyproject\.toml)$
+        pass_filenames: false
       - id: check-module-header
         name: check-module-header
         description: "Validate module docstring header (path + BINGO Collaboration markers), see AGENTS.md"

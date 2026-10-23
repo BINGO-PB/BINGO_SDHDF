@@ -87,12 +87,13 @@ visualize, history, netCDF export, legacy line, test-suite completion).
 
 ## Development setup
 
+This repository is a uv workspace (engine + `bingo_sdhdf_files` +
+`bingo_sdhdf_catalog`) with a single `uv.lock`:
+
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev,docs]"
-pre-commit install
-pytest
+uv sync
+uv run pre-commit install
+uv run pytest
 ```
 
 To build and preview these docs locally:

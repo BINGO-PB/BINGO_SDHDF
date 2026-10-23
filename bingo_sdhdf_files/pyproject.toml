@@ -4,9 +4,18 @@ version = "0.1.0"
 description = "Bingo Sdhdf Files: catalog database + file init/close services as a companion of the standalone bingo_sdhdf engine."
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["typer>=0.12", "sqlmodel>=0.0.22", "bingo-sdhdf"]
-# The standalone engine (`bingo-sdhdf`) is a runtime dependency (the file
-# creator adapter imports its factory); wired as a uv path dependency since S6.
+# The engine (`bingo-sdhdf`) is a runtime dependency; the uv workspace at the
+# repository root resolves it to this checkout ([tool.uv.sources]).
+# `sqlalchemy` is declared explicitly because the repository adapters import it
+# directly (SQLModel would bring it in anyway). The datetime columns are
+# annotated `NaiveDatetime` (see adapters/postgres/models.py), so no version
+# cap is needed against the newer SQLModel/SQLAlchemy datetime rules.
+dependencies = [
+    "typer>=0.12",
+    "sqlmodel>=0.0.22",
+    "sqlalchemy>=2.0.14",
+    "bingo-sdhdf",
+]
 
 [project.optional-dependencies]
 db = ["psycopg[binary]>=3.1"]
@@ -23,7 +32,5 @@ bingo-sdhdf-files = "bingo_sdhdf_files.cli.main:app"
 # Deprecated pre-S7 alias; kept for a deprecation window (see ADR-0004/docs).
 bingooperations = "bingo_sdhdf_files.cli.main:app"
 
-# Path resolution for the engine when this project is pulled into the uv
-# workspace as a path dependency (barosil §5.2/S6).
-[tool.uv.sources]
-bingo-sdhdf = { path = ".." }
+[project.urls]
+Repository = "https://github.com/BINGO-PB/BINGO_SDHDF"

@@ -15,35 +15,44 @@
 
 ## Local setup
 
-The repository holds three projects: the standalone engine (`bingo-sdhdf`, at
-the root), the companion catalog (`bingo_sdhdf_files/`) and the catalog web GUI
-(`bingo_sdhdf_catalog/`). The Uirapuru telescope applications live in the
-separate **UIRAPURU** repository and consume the engine as a dependency.
-Install all three editable in one venv:
+The repository is a **uv workspace**: the standalone engine (`bingo-sdhdf`, at
+the root) and its two companion distributions — the catalog
+(`bingo_sdhdf_files/`) and the catalog web GUI (`bingo_sdhdf_catalog/`) — are
+developed together and share a single `uv.lock`. The Uirapuru telescope
+applications live in the separate **UIRAPURU** repository and consume the
+engine as a dependency.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -e .                        # engine (bingo-sdhdf)
-pip install -e "bingo_sdhdf_files[db]"  # catalog + psycopg (db extra)
-pip install -e "bingo_sdhdf_catalog"    # web GUI + JSON API
-pip install -e ".[dev]"
-pre-commit install
+uv sync                     # the three projects + the `dev` dependency group
+uv run pre-commit install
 ```
+
+Every tool runs inside that environment: `uv run pytest`,
+`uv run ruff check .`, `uv run mypy src bingo_sdhdf_files/src bingo_sdhdf_catalog/src`.
+The documentation toolchain is a separate group:
+`uv sync --group docs && uv run mkdocs build`.
+
+`uv.lock` is committed and belongs to the same change as any dependency edit
+(`uv lock`); the `uv-lock` pre-commit hook refuses a stale lockfile.
+
+`pip install -e .` still works for consumers outside this repository (the
+`dev`/`docs`/`netcdf` extras remain declared), but the workspace is the
+supported development path.
 
 The PostgreSQL integration tests need a real server and a **dedicated test
 database** (the fixtures drop and recreate the catalog tables):
 
 ```bash
 export BINGO_TEST_POSTGRES_URL=postgresql+psycopg://user:pass@localhost:5432/bingo_sdhdf_test
-pytest -m postgres
+uv run pytest -m postgres
 ```
 
 ## Before opening a PR
 
-- `ruff check .` and `ruff format --check .` pass.
-- `mypy src bingo_sdhdf_files/src bingo_sdhdf_catalog/src` passes (strict).
-- `pytest` passes, including any new unit/integration tests for the change.
+- `uv run ruff check .` and `uv run ruff format --check .` pass.
+- `uv run mypy src bingo_sdhdf_files/src bingo_sdhdf_catalog/src` passes (strict).
+- `uv run pytest` passes, including any new unit/integration tests for the change.
+- `uv.lock` is up to date (`uv lock --check`).
 - Public functions/classes have docstrings; new modules document their role
   in the hexagonal architecture (domain / application / ports / adapters).
 
