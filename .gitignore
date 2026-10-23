@@ -29,6 +29,11 @@ notebooks/_e2e_data/
 .env
 *.env
 .promps/.env
+# Local credential drop (GitHub App id / client secret used to wire CI):
+# untracked on purpose, and a private key must never enter the tree either.
+.secrets
+.secrets.*
+*.private-key.pem
 
 # Data (large binary artifacts, keep reference files tracked explicitly)
 *.hdf5
