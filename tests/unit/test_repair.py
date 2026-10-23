@@ -20,17 +20,17 @@ import numpy as np
 import pytest
 
 from bingo_sdhdf import factory
-from bingo_sdhdf.application.repair import mjd_to_utc
+from bingo_sdhdf.application.repair import offset_to_utc
 from bingo_sdhdf.ports.storage import StorageAppenderPort
 
 BAND = "beam_0/band_0"
 DATA = f"{BAND}/astronomy_data/data"
 TIME = f"{BAND}/astronomy_data/time"
 HISTORY = "metadata/history"
-#: MJD 61000.0 == 2025-11-21T00:00:00 UTC (1858-11-17 + 61000 d).
-_MJD_61000 = 61000.0
-_UTC_61000 = "2025-11-21T00:00:00"
-_UTC_61001 = "2025-11-22T00:00:00"
+#: The time axis counts seconds from the file's ``UTC_START`` (ADR-0011).
+_UTC_START = "2025-11-21T00:00:00"
+_OFFSETS_S = [0.0, 43200.0, 86400.0]
+_UTC_LAST = "2025-11-22T00:00:00"
 
 
 def _block(count: int, channels: int = 1500) -> np.ndarray:
@@ -41,16 +41,22 @@ def _block(count: int, channels: int = 1500) -> np.ndarray:
 def interrupted(tmp_path: Path) -> Path:
     """A file that looks like a session killed mid-acquisition."""
     output = tmp_path / "interrupted.hdf"
-    factory.create_sdhdf(output, bands=1)
-    factory.append_integrations(
-        output, band=BAND, payload=_block(3), times_mjd=[_MJD_61000, 61000.5, 61001.0]
+    factory.init_observation(
+        output,
+        metadata={"observation": {"UTC_START": _UTC_START}},
+        bands=1,
+        include_system=False,
     )
+    factory.append_integrations(output, band=BAND, payload=_block(3), times_s=_OFFSETS_S)
     return output
 
 
-def test_mjd_to_utc() -> None:
-    assert mjd_to_utc(_MJD_61000) == _UTC_61000
-    assert mjd_to_utc(61000.5) == "2025-11-21T12:00:00"
+def test_offset_to_utc() -> None:
+    assert offset_to_utc(_UTC_START, _OFFSETS_S[-1]) == _UTC_LAST
+    assert offset_to_utc(_UTC_START, 43200.0) == "2025-11-21T12:00:00"
+    # no origin, no absolute time: the axis is a pure offset
+    assert offset_to_utc(None, 10.0) is None
+    assert offset_to_utc("None", 10.0) is None
 
 
 def test_inspect_reports_an_unclosed_session(interrupted: Path) -> None:
@@ -60,7 +66,7 @@ def test_inspect_reports_an_unclosed_session(interrupted: Path) -> None:
     assert report.status == "open"
     assert report.utc_end is None
     assert report.integrations == 4  # the schema's placeholder row + 3 appended
-    assert report.last_utc == _UTC_61001
+    assert report.last_utc == _UTC_LAST
     assert report.appendable
     assert report.needs_repair
     assert any("OBSERVATION_STATUS" in problem for problem in report.problems)
@@ -96,7 +102,7 @@ def test_repair_stamps_status_and_end_time(interrupted: Path) -> None:
     after = factory.repair_sdhdf(interrupted, status="aborted", host="bingo-01")
 
     assert after.status == "aborted"
-    assert after.utc_end == _UTC_61001  # from the last integration's MJD
+    assert after.utc_end == _UTC_LAST  # last integration's offset + UTC_START
     assert after.history_rows == 1
     assert not any("UTC_END" in problem for problem in after.problems)
 

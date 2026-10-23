@@ -68,7 +68,7 @@ def append_integrations(
     *,
     band: str,
     payload: np.ndarray,
-    times_mjd: Sequence[float] | None = None,
+    times_s: Sequence[float] | None = None,
     frequencies_mhz: np.ndarray | None = None,
     appender: StorageAppenderPort,
     data_group: str = ASTRONOMY_DATA,
@@ -81,8 +81,11 @@ def append_integrations(
         band: band group path, e.g. ``beam_0/band_0``.
         payload: block shaped ``(integrations, ...)``, matching the waterfall's
             rank (``(n, pol, channels, bins)``).
-        times_mjd: MJD (UTC) of each new integration; written to the band's
-            ``time`` scale so the waterfall always has a time axis.
+        times_s: seconds since the file's ``UTC_START`` of each new
+            integration (float64); written to the band's ``time`` scale so the
+            waterfall always has a time axis. Seconds — not MJD days — because
+            the cadence is sub-second and a float64 MJD cannot resolve it
+            monotonically (ADR-0011).
         frequencies_mhz: ``(integrations, channels)`` channel centres for the
             new integrations; written to the band's ``frequency`` scale.
         appender: the storage adapter that performs the resize + write.
@@ -99,8 +102,8 @@ def append_integrations(
         path,
         data_path=data_path,
         payload=block,
-        time_path=time_path if times_mjd is not None else None,
-        times_mjd=times_mjd,
+        time_path=time_path if times_s is not None else None,
+        times_s=times_s,
         frequency_path=frequency_path if frequencies_mhz is not None else None,
         frequencies_mhz=frequencies_mhz,
     )

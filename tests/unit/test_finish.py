@@ -54,7 +54,7 @@ def test_declared_shape_and_appends_agree(tmp_path: Path) -> None:
         output,
         band=BAND,
         payload=payload,
-        times_mjd=[60000.0, 60000.5, 60001.0],
+        times_s=[0.0, 0.5, 1.0],
         frequencies_mhz=np.tile(frequencies, (3, 1)),
     )
 

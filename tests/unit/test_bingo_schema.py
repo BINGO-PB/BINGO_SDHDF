@@ -251,8 +251,8 @@ def test_observation_parameters_replaced(bingo: SdhdfSchema) -> None:
 # BINGO-specific datasets added on top of the v4.0 tree.
 _BINGO_ONLY_PATHS = {
     "/configuration/controller_configuration",
-    # the per-integration time axis (MJD UTC): v4.0 names the time dimension
-    # but carries no scale for it (see docs/adr/0011)
+    # the per-integration time axis (seconds since UTC_START): v4.0 names the
+    # time dimension but carries no scale for it (see docs/adr/0011)
     "/beam/band/astronomy_data/time",
     "/beam/band/calibrator_data/time",
 }
@@ -299,7 +299,12 @@ def test_time_scale_is_declared(bingo: SdhdfSchema) -> None:
         time_axis = group.dataset("time")
         assert time_axis.sdhdf_class == "sdhdf_timestamp"
         assert time_axis.dtype == "float64"
-        assert time_axis.unit == "d"
+        # seconds since UTC_START: a float64 MJD cannot resolve a sub-second
+        # cadence monotonically (ADR-0011)
+        assert time_axis.unit == "s"
+        assert time_axis.attributes["UNIT"].default == "s"
+        assert time_axis.attributes["EPOCH"].default == "UTC_START"
+        assert time_axis.attributes["TIME_SYSTEM"].default == "UTC"
         assert time_axis.dimension_labels == ("time",)
         assert time_axis.layout is not None and time_axis.layout.resizable
 

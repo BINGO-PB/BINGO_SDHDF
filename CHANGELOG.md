@@ -25,8 +25,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
     `AppendNotSupportedError` → `record_history` falls back to read-modify-write
     with a warning naming `repair --rebuild-layout`;
   - **a per-integration time axis**: `astronomy_data/time` and
-    `calibrator_data/time` (`sdhdf_class="sdhdf_timestamp"`, MJD, unit `d`,
-    `TIME_SYSTEM = UTC`), made a dimension scale and attached to the waterfall's
+    `calibrator_data/time` (`sdhdf_class="sdhdf_timestamp"`, seconds since
+    `UTC_START`, unit `s` — MJD before 2026-10-23, see *Changed* above),
+    made a dimension scale and attached to the waterfall's
     `time` dimension, exactly like `frequency`. SDHDF v4.0 labels the axis but
     carries no values for it;
   - **`OBSERVATION_STATUS`** (`open`/`closed`/`aborted`) in
@@ -36,10 +37,23 @@ project adheres to [Semantic Versioning](https://semver.org/).
     the file needs repair), `--dry-run`, `--status closed|aborted`, `--utc-end`
     and `--rebuild-layout`. The engine exposes `inspect_sdhdf`/`repair_sdhdf`:
     read-only findings, then status + `UTC_END` (from the last integration's
-    MJD) + a `sdhdf repair` history row. Nothing is ever discarded.
+    time offset resolved against `UTC_START`) + a `sdhdf repair` history row.
+    Nothing is ever discarded.
 
 ### Changed
 
+- **The per-integration time axis is now seconds since `UTC_START`
+  (2026-10-23, ADR-0011 §3).** `astronomy_data/time` and
+  `calibrator_data/time` carried MJD (`float64`, unit `d`); because the
+  acquisition cadence is sub-second, a `float64` MJD at ~6e4 days could not
+  represent adjacent integrations distinctly and the axis lost monotonicity.
+  The scale is now `float64` **seconds since the file's `UTC_START`**
+  (`UNIT = "s"`, new `EPOCH = "UTC_START"` attribute, description
+  "seconds since UTC_START"). `append_integrations`/`append_waterfall` take
+  `times_s` instead of `times_mjd`, `RepairReport.last_mjd` became
+  `last_offset_s`, `mjd_to_utc` became `offset_to_utc(utc_start, seconds)`, and
+  `inspect_sdhdf` reports a time axis whose `UTC_START` is empty as a finding.
+  Files written with the old MJD axis are not reinterpreted.
 - **The Uirapuru applications left this repository (2026-09-20).**
   `uirapuru_control`, `uirapuru_acquire`, `uirapuru_record` and
   `uirapuru_orchestrator` (the former top-level `uirapuru_telescope/` uv

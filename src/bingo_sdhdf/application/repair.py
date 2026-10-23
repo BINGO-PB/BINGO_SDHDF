@@ -12,9 +12,10 @@ the file does not. This module makes the file say what happened:
   read-only — safe to run on a file being triaged, and the input of ``--check``;
 - :func:`repair_sdhdf` records the verdict: it stamps ``OBSERVATION_STATUS``
   (``closed``/``aborted``), fills ``UTC_END`` (from the last integration's time
-  when the file has a time axis, else from the clock), appends a *history* row
-  naming the repair, and — with ``rebuild_layout`` — rewrites the file with the
-  schema's resizable layout so it becomes appendable/incremental.
+  offset resolved against ``UTC_START`` when the file has a time axis, else
+  from the clock), appends a *history* row naming the repair, and — with
+  ``rebuild_layout`` — rewrites the file with the schema's resizable layout so
+  it becomes appendable/incremental.
 
 A repair is never silent: it is a history row plus a status change, so a later
 reader can tell a finished session from a patched one. Nothing is discarded
@@ -47,9 +48,9 @@ from bingo_sdhdf.ports.storage import StorageReaderPort, StorageWriterPort
 DEFAULT_VERSION = "bingo-1.0"
 _PRIMARY_HEADER = "metadata/primary_header"
 _HISTORY_PATH = "metadata/history"
-#: MJD 0 in the usual (1858-11-17) convention.
-_MJD_EPOCH = datetime(1858, 11, 17, tzinfo=UTC)
 _UTC_FORMAT = "%Y-%m-%dT%H:%M:%S"
+#: Values SDHDF writes into a timestamp field that carries no time at all.
+_UNSET_UTC = frozenset({"0", "none", "null"})
 _CLOSED_STATUSES = frozenset({"closed", "aborted"})
 
 
@@ -64,7 +65,9 @@ class RepairReport:
     utc_end: str | None = None
     integrations: int = 0
     declared_integrations: int | None = None
-    last_mjd: float | None = None
+    #: Time of the last integration on the file's own axis: seconds since the
+    #: file's ``UTC_START`` (``float64``, so a sub-second cadence survives).
+    last_offset_s: float | None = None
     history_rows: int = 0
     appendable: bool = False
     problems: tuple[str, ...] = field(default_factory=tuple)
@@ -82,14 +85,35 @@ class RepairReport:
     @property
     def last_utc(self) -> str | None:
         """UTC of the last integration, when the file has a time axis."""
-        if self.last_mjd is None:
+        if self.last_offset_s is None:
             return None
-        return mjd_to_utc(self.last_mjd)
+        return offset_to_utc(self.utc_start, self.last_offset_s)
 
 
-def mjd_to_utc(mjd: float) -> str:
-    """Convert an MJD value to SDHDF's ``YYYY-MM-DDThh:mm:ss`` UTC string."""
-    moment = _MJD_EPOCH + timedelta(days=float(mjd))
+def _parse_utc(value: str | None) -> datetime | None:
+    """Parse an SDHDF ``YYYY-MM-DDThh:mm:ss`` field; ``None`` when unset."""
+    if value is None:
+        return None
+    text = value.strip()
+    if not text or text.lower() in _UNSET_UTC:
+        return None
+    try:
+        return datetime.strptime(text, _UTC_FORMAT).replace(tzinfo=UTC)
+    except ValueError:
+        return None
+
+
+def offset_to_utc(utc_start: str | None, seconds: float) -> str | None:
+    """Resolve a time-axis offset to SDHDF's ``YYYY-MM-DDThh:mm:ss`` UTC string.
+
+    The time axis counts ``seconds`` from the file's ``UTC_START`` (ADR-0011).
+    Returns ``None`` when ``UTC_START`` is empty or unreadable: the axis is then
+    a pure offset whose origin the file does not state.
+    """
+    origin = _parse_utc(utc_start)
+    if origin is None:
+        return None
+    moment = origin + timedelta(seconds=float(seconds))
     return moment.strftime(_UTC_FORMAT)
 
 
@@ -110,9 +134,15 @@ def inspect_sdhdf(path: str | Path, *, reader: StorageReaderPort) -> RepairRepor
 
     problems: list[str] = []
     status, utc_start, utc_end, declared = _header_facts(document, problems)
-    integrations, last_mjd, time_problems = _band_facts(document)
+    integrations, last_offset_s, time_problems = _band_facts(document)
     problems.extend(time_problems)
     history_rows = _table_rows(document, _HISTORY_PATH)
+
+    if last_offset_s is not None and _parse_utc(utc_start) is None:
+        problems.append(
+            "the time axis counts seconds from UTC_START, but UTC_START is empty or "
+            "unreadable (integration times cannot be resolved to UTC)"
+        )
 
     if status is None:
         problems.append("primary_header has no OBSERVATION_STATUS")
@@ -138,7 +168,7 @@ def inspect_sdhdf(path: str | Path, *, reader: StorageReaderPort) -> RepairRepor
         utc_end=utc_end,
         integrations=integrations,
         declared_integrations=declared,
-        last_mjd=last_mjd,
+        last_offset_s=last_offset_s,
         history_rows=history_rows,
         appendable=_is_appendable(document),
         problems=tuple(problems),
@@ -162,9 +192,10 @@ def repair_sdhdf(
 
     ``status`` is the verdict to stamp (``closed`` for a session whose data is
     usable, ``aborted`` for one that must not be trusted). ``utc_end`` overrides
-    the end time; by default it comes from the last integration's MJD, else from
-    the clock. ``rebuild_layout`` rewrites the file with the schema's resizable
-    layout (a repair that leaves the file contiguous cannot be appended to).
+    the end time; by default it comes from the last integration's time offset
+    resolved against ``UTC_START``, else from the clock. ``rebuild_layout``
+    rewrites the file with the schema's resizable layout (a repair that leaves
+    the file contiguous cannot be appended to).
     """
     if status not in _CLOSED_STATUSES:
         allowed = ", ".join(sorted(_CLOSED_STATUSES))
@@ -275,10 +306,14 @@ def _as_int(value: object) -> int | None:
 
 
 def _band_facts(document: SdhdfDocument) -> tuple[int, float | None, list[str]]:
-    """Integrations of band 0's astronomy data, its last MJD, and complaints."""
+    """Integrations of band 0's astronomy data, its last time offset, and complaints.
+
+    The offset is in seconds since the file's ``UTC_START`` — the unit of the
+    ``time`` scale (``UNIT = "s"``, ``EPOCH = "UTC_START"``, ADR-0011).
+    """
     problems: list[str] = []
     integrations = 0
-    last_mjd: float | None = None
+    last_offset_s: float | None = None
     for group_path, data_name in (
         ("beam_0/band_0", "astronomy_data"),
         ("beam_0/band_0", "calibrator_data"),
@@ -311,8 +346,8 @@ def _band_facts(document: SdhdfDocument) -> tuple[int, float | None, list[str]]:
             continue
         last = _last_value(time_axis)
         if last is not None:
-            last_mjd = max(last_mjd, last) if last_mjd is not None else last
-    return integrations, last_mjd, problems
+            last_offset_s = max(last_offset_s, last) if last_offset_s is not None else last
+    return integrations, last_offset_s, problems
 
 
 def _is_appendable(document: SdhdfDocument) -> bool:

@@ -148,7 +148,7 @@ def append_integrations(
     *,
     band: str,
     payload: np.ndarray,
-    times_mjd: Sequence[float] | None = None,
+    times_s: Sequence[float] | None = None,
     frequencies_mhz: np.ndarray | None = None,
     data_group: str = "astronomy_data",
 ) -> AppendResult:
@@ -156,14 +156,15 @@ def append_integrations(
 
     This is the incremental path: the file is grown in place, so a flush costs
     the new frames instead of the whole waterfall (see
-    :mod:`bingo_sdhdf.application.append`). ``times_mjd`` and
-    ``frequencies_mhz`` grow the band's axes with the data.
+    :mod:`bingo_sdhdf.application.append`). ``times_s`` (seconds since the
+    file's ``UTC_START``) and ``frequencies_mhz`` grow the band's axes with the
+    data.
     """
     return _append_integrations(
         path,
         band=band,
         payload=payload,
-        times_mjd=times_mjd,
+        times_s=times_s,
         frequencies_mhz=frequencies_mhz,
         appender=default_appender(),
         data_group=data_group,

@@ -17,9 +17,10 @@ The BINGO schema inherits the full v4.0 tree and only:
   library versions);
 - adds BINGO fields to ``beam_parameters`` / ``band_parameters`` and
   project metadata (real user, project) to ``primary_header``;
-- adds the **per-integration time axis** (``time``, MJD UTC) next to
-  ``frequency`` and the ``OBSERVATION_STATUS`` lifecycle flag, and makes the
-  datasets a session grows (waterfalls, ``history``, ``software_versions``,
+- adds the **per-integration time axis** (``time``, seconds since the
+  observation's ``UTC_START``) next to ``frequency`` and the
+  ``OBSERVATION_STATUS`` lifecycle flag, and makes the datasets a session grows
+  (waterfalls, ``history``, ``software_versions``,
   ``observation_parameters``) resizable/chunked so they can be *appended* to
   instead of rewritten (see ``docs/adr/0011``).
 
@@ -112,7 +113,14 @@ _CALIBRATOR_FREQUENCY = _CALIBRATOR_DATA + ["datasets", "frequency"]
 # The per-integration time axis: SDHDF v4.0 names the axis (``TIME``) and
 # carries the ``frequency`` scale, but nothing carries the *time* values, so a
 # waterfall cannot be turned into a time series. BINGO adds the missing scale
-# (MJD, UTC) right next to ``frequency`` (ADR-0011).
+# right next to ``frequency`` (ADR-0011).
+#
+# The scale is stored as **seconds since ``UTC_START``** (float64), not as MJD
+# days: the acquisition cadence is sub-second, and a float64 MJD at ~6e4 days
+# only resolves ~1 us — far too coarse for a monotonic axis once a recorder
+# rounds the UNIX->MJD conversion. Seconds-from-origin keeps full float64
+# resolution (1e-11 s near a 1 day session) and stays bounded, while ``EPOCH``
+# states where the origin is so the axis is still self-describing.
 _TIME_ATTRIBUTES: dict[str, dict[str, str | None]] = {
     "DATA_TYPE": {"description": "Data type", "unit": None, "default": "float64"},
     "TIME": {
@@ -125,7 +133,12 @@ _TIME_ATTRIBUTES: dict[str, dict[str, str | None]] = {
         "unit": None,
         "default": "UTC",
     },
-    "UNIT": {"description": "Data unit", "unit": None, "default": "d"},
+    "EPOCH": {
+        "description": "Origin of the time axis (the file's UTC_START)",
+        "unit": None,
+        "default": "UTC_START",
+    },
+    "UNIT": {"description": "Data unit", "unit": None, "default": "s"},
 }
 
 
@@ -534,8 +547,8 @@ ADD_ARRAYS: list[
         "time",
         "sdhdf_timestamp",
         "float64",
-        "d",
-        "MJD (UTC) of the centre of each integration",
+        "s",
+        "Seconds since UTC_START (UTC) of the centre of each integration",
         ["time"],
         _TIME_ATTRIBUTES,
         {"maxshape": [None], "chunks": [1024]},
@@ -545,8 +558,8 @@ ADD_ARRAYS: list[
         "time",
         "sdhdf_timestamp",
         "float64",
-        "d",
-        "MJD (UTC) of the centre of each integration",
+        "s",
+        "Seconds since UTC_START (UTC) of the centre of each integration",
         ["time"],
         _TIME_ATTRIBUTES,
         {"maxshape": [None], "chunks": [1024]},

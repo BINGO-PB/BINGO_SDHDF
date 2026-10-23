@@ -31,12 +31,18 @@ _runner = CliRunner()
 def session_file(tmp_path: Path) -> Path:
     """A file left behind by an acquisition that never closed."""
     output = tmp_path / "night01.hdf"
-    factory.create_sdhdf(output, bands=1)
+    factory.init_observation(
+        output,
+        metadata={"observation": {"UTC_START": "2025-11-21T00:00:00"}},
+        bands=1,
+        include_system=False,
+    )
     factory.append_integrations(
         output,
         band="beam_0/band_0",
         payload=np.zeros((2, 2, 1500, 1), dtype="<f4"),
-        times_mjd=[61000.0, 61000.5],
+        # seconds since UTC_START: the second integration is 12 h in
+        times_s=[0.0, 43200.0],
     )
     return output
 

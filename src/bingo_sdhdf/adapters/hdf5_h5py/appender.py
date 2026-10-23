@@ -52,7 +52,7 @@ class Hdf5Appender:
         data_path: str,
         payload: np.ndarray,
         time_path: str | None = None,
-        times_mjd: Sequence[float] | None = None,
+        times_s: Sequence[float] | None = None,
         frequency_path: str | None = None,
         frequencies_mhz: np.ndarray | None = None,
     ) -> int:
@@ -61,6 +61,7 @@ class Hdf5Appender:
         Returns the total number of integrations after the append. The time and
         frequency axes, when given, grow by the same amount, so the waterfall
         and its scales never disagree about how many integrations exist.
+        ``times_s`` are seconds since the file's ``UTC_START`` (float64).
         """
         block = np.asarray(payload)
         with h5py.File(path, "r+") as handle:
@@ -76,8 +77,8 @@ class Hdf5Appender:
             dataset.resize(start + block.shape[0], axis=0)
             dataset[start:] = block
             total = int(dataset.shape[0])
-            if time_path is not None and times_mjd is not None:
-                _append_time_axis(handle, time_path, times_mjd, start, block.shape[0])
+            if time_path is not None and times_s is not None:
+                _append_time_axis(handle, time_path, times_s, start, block.shape[0])
             if frequency_path is not None and frequencies_mhz is not None:
                 _append_frequency_axis(
                     handle, frequency_path, frequencies_mhz, start, block.shape[0]
@@ -131,13 +132,15 @@ class Hdf5Appender:
 
 
 def _append_time_axis(
-    handle: h5py.File, time_path: str, times_mjd: Sequence[float], start: int, added: int
+    handle: h5py.File, time_path: str, times_s: Sequence[float], start: int, added: int
 ) -> None:
     """Grow the per-integration time scale to match the waterfall.
 
     The axis must describe exactly the ``start`` integrations the waterfall had
     before this append, and exactly ``added`` times must be given: one time per
     new integration, which is what keeps the two axes from drifting apart.
+    ``times_s`` are seconds since the file's ``UTC_START``; they are stored in
+    the axis' own ``float64`` dtype, so a sub-second cadence stays exact.
     """
     axis = handle[time_path]
     _require_appendable(axis, time_path)
@@ -147,7 +150,7 @@ def _append_time_axis(
             "the time axis and the waterfall disagree"
         )
         raise ValueError(message)
-    times: np.ndarray = np.asarray(times_mjd, dtype=axis.dtype)
+    times: np.ndarray = np.asarray(times_s, dtype=axis.dtype)
     if times.ndim != 1:
         message = f"{time_path}: expected a 1-d sequence of times, got shape {times.shape}"
         raise ValueError(message)

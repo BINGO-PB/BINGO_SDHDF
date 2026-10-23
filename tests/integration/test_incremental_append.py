@@ -57,9 +57,7 @@ def test_append_grows_the_waterfall_in_place(file: Path) -> None:
     with h5py.File(file, "r") as handle:
         start = handle[DATA].shape[0]  # the schema default: one (empty) integration
 
-    result = append_integrations(
-        file, band=BAND, payload=_block(3), times_mjd=[60000.0, 60000.5, 60001.0]
-    )
+    result = append_integrations(file, band=BAND, payload=_block(3), times_s=[0.0, 0.5, 1.0])
 
     assert isinstance(result, AppendResult)
     assert result.first_index == start
@@ -71,23 +69,26 @@ def test_append_grows_the_waterfall_in_place(file: Path) -> None:
 
 
 def test_append_keeps_the_time_axis_in_step(file: Path) -> None:
-    """Every integration has its MJD; the axis grows with the waterfall."""
-    times = [60000.0 + 0.25 * index for index in range(4)]
+    """Every integration has its time (s since UTC_START); the axis grows with it."""
+    # a sub-second cadence: float64 seconds keep every sample distinct and
+    # strictly increasing, which a float64 MJD at ~6e4 days cannot (ADR-0011)
+    times = [100.0 + 0.2 * index for index in range(4)]
 
-    append_integrations(file, band=BAND, payload=_block(4), times_mjd=times)
+    append_integrations(file, band=BAND, payload=_block(4), times_s=times)
 
     with h5py.File(file, "r") as handle:
         axis = handle[TIME][:]
         assert axis.shape[0] == handle[DATA].shape[0]
         assert axis[-4:].tolist() == times
-        units = handle[TIME].attrs["UNIT"]
-        assert units[0][2] == b"d"
+        assert np.all(np.diff(axis[-4:]) > 0)
+        assert handle[TIME].attrs["UNIT"][0][2] == b"s"
+        assert handle[TIME].attrs["EPOCH"][0][2] == b"UTC_START"
         # the time scale is attached to the waterfall's ``time`` dimension
         assert list(handle[DATA].dims[0].keys())
 
 
 def test_append_declares_how_many_integrations_the_band_holds(file: Path) -> None:
-    append_integrations(file, band=BAND, payload=_block(5), times_mjd=[61000.0] * 5)
+    append_integrations(file, band=BAND, payload=_block(5), times_s=[0.0] * 5)
 
     with h5py.File(file, "r") as handle:
         declared = handle["beam_0/metadata/band_parameters"][:]["NUMBER_OF_INTEGRATIONS"][0]
@@ -96,7 +97,7 @@ def test_append_declares_how_many_integrations_the_band_holds(file: Path) -> Non
 
 def test_history_append_does_not_rewrite_the_waterfall(file: Path) -> None:
     """The waterfall payload is untouched by a provenance row."""
-    append_integrations(file, band=BAND, payload=_block(2), times_mjd=[62000.0, 62000.5])
+    append_integrations(file, band=BAND, payload=_block(2), times_s=[0.0, 0.5])
     with h5py.File(file, "r") as handle:
         payload_before = handle[DATA][:]
         mtime_shape = handle[DATA].shape
@@ -160,7 +161,7 @@ def test_read_modify_write_keeps_the_file_appendable(file: Path) -> None:
         assert handle[DATA].chunks is not None
         assert handle[DATA].maxshape[0] is None
 
-    append_integrations(file, band=BAND, payload=_block(1), times_mjd=[63000.0])
+    append_integrations(file, band=BAND, payload=_block(1), times_s=[0.0])
     with h5py.File(file, "r") as handle:
         assert handle[DATA].shape[0] == 2
 
@@ -174,7 +175,7 @@ def test_appender_is_usable_directly(file: Path) -> None:
         data_path=DATA,
         payload=_block(2),
         time_path=TIME,
-        times_mjd=[64000.0, 64000.5],
+        times_s=[0.0, 0.5],
     )
 
     assert total == 3
@@ -188,17 +189,17 @@ def test_appender_is_usable_directly(file: Path) -> None:
 
 def test_times_must_match_the_payload(file: Path) -> None:
     with pytest.raises(ValueError, match="disagree"):
-        append_integrations(file, band=BAND, payload=_block(3), times_mjd=[60000.0, 60000.5])
+        append_integrations(file, band=BAND, payload=_block(3), times_s=[0.0, 0.5])
 
 
 def test_time_axis_cannot_silently_lag(file: Path) -> None:
     """A waterfall grown behind the axis' back is refused, not mislabelled."""
-    append_integrations(file, band=BAND, payload=_block(2), times_mjd=[65000.0, 65000.5])
+    append_integrations(file, band=BAND, payload=_block(2), times_s=[0.0, 0.5])
     with h5py.File(file, "r+") as handle:
         handle[TIME].resize((1,))
 
     with pytest.raises(ValueError, match="disagree"):
-        append_integrations(file, band=BAND, payload=_block(1), times_mjd=[66000.0])
+        append_integrations(file, band=BAND, payload=_block(1), times_s=[1.0])
 
 
 def test_calibrator_data_has_its_own_time_axis_and_count(file: Path) -> None:
@@ -206,7 +207,7 @@ def test_calibrator_data_has_its_own_time_axis_and_count(file: Path) -> None:
         file,
         band=BAND,
         payload=_block(2),
-        times_mjd=[67000.0, 67000.5],
+        times_s=[0.0, 0.5],
         data_group="calibrator_data",
     )
 

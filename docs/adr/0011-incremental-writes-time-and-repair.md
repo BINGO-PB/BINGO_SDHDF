@@ -77,18 +77,26 @@ Three rules keep the file honest while it grows:
   `factory.record_history` falls back to the old read-modify-write with a
   `UserWarning` naming the migration (`repair --rebuild-layout`).
 
-### 3. The per-integration time axis is an MJD scale
+### 3. The per-integration time axis: seconds since `UTC_START`
 
 BINGO adds a `time` dataset next to `frequency` in `astronomy_data` and
-`calibrator_data`: `sdhdf_class = "sdhdf_timestamp"`, `float64`, unit `d`
-(days), dimension labels `["time"]`, attributes `DATA_TYPE`/`TIME`/
-`TIME_SYSTEM = UTC`/`UNIT`. It is made a dimension scale and **attached to the
-waterfall's `time` dimension**, exactly like `frequency` — a reader gets the
-time of each integration without a lookup table.
+`calibrator_data`: `sdhdf_class = "sdhdf_timestamp"`, `float64`, unit `s`,
+dimension labels `["time"]`, attributes `DATA_TYPE`/`TIME`/
+`TIME_SYSTEM = UTC`/`EPOCH = "UTC_START"`/`UNIT`. It is made a dimension scale
+and **attached to the waterfall's `time` dimension**, exactly like `frequency`
+— a reader gets the time of each integration without a lookup table, and the
+absolute instant is `primary_header.UTC_START + time`.
 
-MJD (not seconds-since-`UTC_START`) keeps the axis self-describing and
-comparable across files, and `OBSERVATION_STATUS`/`UTC_START` stay the only
-absolute anchors needed.
+**Revision (2026-10-23) — seconds, not MJD days.** The axis was first written
+as MJD (`float64`, unit `d`). The acquisition cadence is *sub-second*, and a
+`float64` MJD around 6e4 days already has a resolution of ~1 µs, before the
+UNIX→MJD conversion adds its own rounding: adjacent integrations could land on
+the same representable value and the axis stopped being strictly monotonic.
+Storing **seconds since `UTC_START`** keeps ~1e-11 s resolution across a
+day-long session (the magnitude is the session length, not 1.8e9 s or 5e9 s)
+and `EPOCH = "UTC_START"` keeps the axis self-describing. Only the seconds
+scale is interpreted: a dataset still marked `UNIT = "d"` is a pre-revision
+MJD axis and is not reinterpreted silently.
 
 The BINGO schema already had a per-integration slot (`observation_parameters`,
 one row per integration, with a `UTC` field) that nobody filled. The scale is the
@@ -113,10 +121,11 @@ finish, which is precisely what a reader (and the operator) needed to know.
   rows, appendable layout, and a list of human-readable findings. Safe to run on
   a file being triaged;
 - `repair_sdhdf(...)` — stamps the verdict (`closed`/`aborted`), fills `UTC_END`
-  (from the last integration's MJD, else the clock), appends a `sdhdf repair`
-  history row (with the findings as arguments), and — with `rebuild_layout` —
-  rewrites the file with the schema's resizable layout. `dry_run` reports
-  without writing; **nothing is ever discarded**.
+  (from the last integration's time offset resolved against `UTC_START`, else
+  from the clock), appends a `sdhdf repair` history row (with the findings as
+  arguments), and — with `rebuild_layout` — rewrites the file with the schema's
+  resizable layout. `dry_run` reports without writing; **nothing is ever
+  discarded**.
 
 The operator entry point is `bingo-sdhdf-files repair <file>` with `--check`
 (exit 1 when something is wrong), `--dry-run`, `--status closed|aborted`,

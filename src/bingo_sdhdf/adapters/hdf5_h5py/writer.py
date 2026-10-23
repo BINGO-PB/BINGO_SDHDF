@@ -46,7 +46,7 @@ from bingo_sdhdf.domain.schema_model import FieldSchema
 # The class whose datasets are dimension scales in SDHDF v4.0.
 _FREQUENCY_CLASS = "sdhdf_frequency"
 # The class of the per-integration time scale (BINGO extension, ADR-0011): the
-# ``TIME`` dimension of a waterfall, in MJD.
+# ``TIME`` dimension of a waterfall, in seconds since the file's ``UTC_START``.
 _TIMESTAMP_CLASS = "sdhdf_timestamp"
 # The class whose datasets attach a frequency scale (the waterfall payload).
 _WATERFALL_CLASS = "sdhdf_waterfall"

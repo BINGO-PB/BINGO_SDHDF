@@ -207,6 +207,11 @@
                         "description": "Data type",
                         "unit": null
                       },
+                      "EPOCH": {
+                        "default": "UTC_START",
+                        "description": "Origin of the time axis (the file's UTC_START)",
+                        "unit": null
+                      },
                       "TIME": {
                         "default": "time",
                         "description": "Integrations, data array dimension 0",
@@ -218,12 +223,12 @@
                         "unit": null
                       },
                       "UNIT": {
-                        "default": "d",
+                        "default": "s",
                         "description": "Data unit",
                         "unit": null
                       }
                     },
-                    "description": "MJD (UTC) of the centre of each integration",
+                    "description": "Seconds since UTC_START (UTC) of the centre of each integration",
                     "dimension_labels": [
                       "time"
                     ],
@@ -238,7 +243,7 @@
                       ]
                     },
                     "sdhdf_class": "sdhdf_timestamp",
-                    "unit": "d"
+                    "unit": "s"
                   },
                   "weights": {
                     "attributes": {
@@ -505,6 +510,11 @@
                         "description": "Data type",
                         "unit": null
                       },
+                      "EPOCH": {
+                        "default": "UTC_START",
+                        "description": "Origin of the time axis (the file's UTC_START)",
+                        "unit": null
+                      },
                       "TIME": {
                         "default": "time",
                         "description": "Integrations, data array dimension 0",
@@ -516,12 +526,12 @@
                         "unit": null
                       },
                       "UNIT": {
-                        "default": "d",
+                        "default": "s",
                         "description": "Data unit",
                         "unit": null
                       }
                     },
-                    "description": "MJD (UTC) of the centre of each integration",
+                    "description": "Seconds since UTC_START (UTC) of the centre of each integration",
                     "dimension_labels": [
                       "time"
                     ],
@@ -536,7 +546,7 @@
                       ]
                     },
                     "sdhdf_class": "sdhdf_timestamp",
-                    "unit": "d"
+                    "unit": "s"
                   },
                   "weights": {
                     "attributes": {
