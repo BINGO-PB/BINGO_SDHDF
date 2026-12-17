@@ -1,5 +1,9 @@
 # BINGO_SDHDF
 
+[![CI](https://github.com/BINGO-PB/BINGO_SDHDF/actions/workflows/ci.yml/badge.svg)](https://github.com/BINGO-PB/BINGO_SDHDF/actions/workflows/ci.yml)
+[![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
+
 Schema-driven engine to **read, write, validate, and inspect** files compliant
 with **SDHDF v4.0** (Spectral-Domain Hierarchical Data Format), built for the
 BINGO radio telescope collaboration.

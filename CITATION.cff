@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, please cite it using the metadata from this file
+  and reference the BINGO Collaboration.
+type: software
+title: "BINGO_SDHDF — SDHDF v4.0 engine for the BINGO collaboration"
+authors:
+  - name: "BINGO Collaboration"
+  - name: "BINGO-PB Team"
+    website: "https://bingotelescope.org"
+repository-code: "https://github.com/BINGO-PB/BINGO_SDHDF"
+url: "https://bingotelescope.org"
+abstract: >-
+  Schema-driven engine to read, write, validate and inspect SDHDF v4.0 files, with BINGO variant, provenance, catalog and GUI companion applications.
+keywords:
+  - radio astronomy
+  - cosmology
+  - BINGO telescope
+  - 21cm intensity mapping
+license: BSD-3-Clause
+version: "0.1.0"
+date-released: 2026-12-17
